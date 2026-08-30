@@ -841,6 +841,7 @@ S2 Pure mathematical guidance        = PASS
 S3 Independent Continuous-Stage task = PASS
 S4 1-env deterministic smoke         = PASS
 S5 16-env GPU Continuous-Stage smoke = PASS
+S6 Contact-point compensation benchmark = PASS
 ```
 
 S2 pure guidance 位于：
@@ -925,14 +926,48 @@ git diff --check              = PASS
 frozen historical source diff = 0
 ```
 
-**当前唯一允许的下一阶段是 S6：**
+S6 Off-center Contact-Point / Moving-Rotating Deck deterministic benchmark 已于 2026-08-30 PASS。Formal contract 位于 `docs/contact_point_compensation_benchmark_contract.md`，执行脚本为 `scripts/rl_games/benchmark_contact_point_compensation.py`。固定 `seed=42`、`device=cuda:0`，不使用训练或 learned actor；production proposed path 继续调用 `deck_contact_point_velocity(...)`，independent oracle 使用 `v_center + omega x r_world`。
 
 ```text
-moving / rotating deck formal benchmark
-+ center velocity vs contact-point rigid-body compensation comparison
+analytic oracle max component error = 1.4901161e-08 m/s
+mean center reconstruction error     = 0.04735394 m/s
+max center reconstruction error      = 0.07827561 m/s
+mean contact reconstruction error    = 1.0040428e-08 m/s
+max contact reconstruction error     = 1.5253518e-08 m/s
 ```
 
-本轮停止在 S5 PASS，不执行 S6。S6 之前仍禁止 PPO training、64/256-env candidate 和 PX4 SITL。
+Canonical flat-deck yaw case：`r_d=[0.20,0.00,0.02] m`、`omega_w=[0,0,+0.35] rad/s`，independent oracle 为 `[0,+0.07000000,0] m/s`，production equivalent 为 `[0,+0.07000002,0] m/s`。Zero-omega / zero-offset controls、pure yaw sign/frame、roll sign/frame、pitch sign/frame 和 combined motion 均 PASS，所有有效 `omega != 0 && r != 0` case 的 center baseline 均显式暴露 `omega x r` omission。
+
+成对 80-step moving/rotating closed-loop smoke 仅改变 feedforward：center vs contact point。相同 deck 同时包含 XY translation、heave、roll/pitch 与 `+20 deg/s` dynamic yaw；相同 off-center target、relative action、stage、terminal guidance、PX4-like controller、physics 和 seed。
+
+```text
+center RMS target-contact velocity error   = 0.18878890 m/s
+contact RMS target-contact velocity error  = 0.15783816 m/s
+reduction                                  = 16.3944 %
+center RMS contact relative velocity       = 0.18503185 m/s
+contact RMS contact relative velocity      = 0.16087196 m/s
+reduction                                  = 13.0571 %
+controller saturation ratio                = 0.0 / 0.0
+NaN/Inf                                    = false
+ground crash                               = false
+max contact attitude-reference yaw rate    = 0.34929198 rad/s
+```
+
+```text
+S6 targeted tests             = 8 passed
+full regression               = 189 passed + 21 subtests
+git diff --check              = PASS
+frozen historical source diff = 0
+S6                             = PASS
+```
+
+**当前唯一允许的下一阶段是 S7：**
+
+```text
+64-env / seed42 / 30-iteration PPO sanity
+```
+
+本轮停止在 S6 PASS，不执行 S7。S7 前仍禁止 256-env / 100-200 iteration candidate、PX4 SITL、ROS2/HIL/real vehicle。
 
 仍禁止：
 

@@ -1,6 +1,6 @@
 # Continuous-Stage PX4-Compatible Landing Task Contract
 
-> Scope: S3 independent task contract plus S4 1-env deterministic and S5 16-env GPU vectorization validation evidence. It does not claim PPO, formal S6/S11 rotating-deck benchmarks, SITL, HIL, or real-vehicle evidence.
+> Scope: S3 independent task contract plus S4 1-env deterministic, S5 16-env GPU vectorization, and S6 off-center moving/rotating contact-point compensation evidence. It does not claim PPO, S11 robustness/rotating-yaw campaign evidence, SITL, HIL, or real-vehicle evidence.
 
 ## Task identity and inheritance boundary
 
@@ -233,4 +233,63 @@ S5 status                     = PASS
 NEXT                          = S6 (not executed here)
 ```
 
-S5 establishes vectorized execution correctness/isolation only. It does not establish moving/rotating-deck superiority, contact-point-compensation benefit, PPO quality, SITL/HIL, or real-world deployment.
+S5 establishes vectorized execution correctness/isolation only. It does not by itself establish moving/rotating-deck superiority, contact-point-compensation benefit, PPO quality, SITL/HIL, or real-world deployment.
+
+## S6 off-center contact-point compensation benchmark evidence
+
+S6 was executed on 2026-08-30 with `seed=42`, `device=cuda:0`, deterministic scripted motion, no training, and no learned checkpoint. The preregistered benchmark is defined in `docs/contact_point_compensation_benchmark_contract.md` and implemented by `scripts/rl_games/benchmark_contact_point_compensation.py`.
+
+The pure kinematic matrix contains zero-omega and zero-offset negative controls, pure yaw at `+10/+20/-20 deg/s`, the canonical `omega_z=+0.35 rad/s` case, pure roll/pitch off-center cases, and a combined translation/heave/3-axis angular-motion case. The proposed path calls the production `deck_contact_point_velocity(...)`; the independent oracle uses `v_center + torch.cross(omega_w, r_world)` only inside the benchmark/test evidence.
+
+```text
+analytic oracle max component error = 1.4901161e-08 m/s
+mean center reconstruction error     = 0.04735394 m/s
+max center reconstruction error      = 0.07827561 m/s
+mean proposed reconstruction error   = 1.0040428e-08 m/s
+max proposed reconstruction error    = 1.5253518e-08 m/s
+mean-error relative reduction        = 99.9999788 %
+```
+
+Canonical flat-deck yaw case:
+
+```text
+r_d                         = [0.20, 0.00, 0.02] m
+omega_w                     = [0.00, 0.00, +0.35] rad/s
+expected omega x r          = [0.00, +0.07000000, 0.00] m/s
+production equivalent       = [0.00, +0.07000002, 0.00] m/s
+absolute component error    = 1.4901161e-08 m/s
+```
+
+This confirms the ENU/right-hand-rule sign: positive yaw with a positive deck-x lever arm produces positive world-y contact velocity. Both negative controls reconstruct exactly at float32 precision, while every preregistered non-zero `omega` + non-zero lever-arm case exhibits the expected center-velocity omission.
+
+A paired 80-step deterministic closed-loop smoke used identical initial state, deck trajectory, off-center target (`x=+0.20 m`), zero deck-relative XYZ action, terminal-stage command, controller, and physics. The only feedforward difference was center velocity versus the contact-point rigid-body velocity. The deck included XY translation, heave, small roll/pitch motion, and dynamic yaw at `+20 deg/s`.
+
+```text
+center RMS target-contact velocity error   = 0.18878890 m/s
+contact RMS target-contact velocity error  = 0.15783816 m/s
+relative reduction                         = 16.3944 %
+
+center RMS contact relative velocity       = 0.18503185 m/s
+contact RMS contact relative velocity      = 0.16087196 m/s
+relative reduction                         = 13.0571 %
+
+center terminal tangential rel speed       = 0.25202546 m/s
+contact terminal tangential rel speed      = 0.22595103 m/s
+max contact attitude-reference yaw rate    = 0.34929198 rad/s
+controller saturation ratio                = 0.0 / 0.0
+NaN/Inf                                    = false
+ground crash                               = false
+```
+
+The proposed run has higher controller-relative `velocity_reference - vehicle_velocity` RMS than the center baseline because it tracks the physically correct, more demanding reference; therefore S6 scientific comparison uses the independent target-contact velocity and surface-relative-velocity metrics rather than treating controller-reference error alone as superiority evidence.
+
+```text
+S6 targeted tests              = 8 passed
+full regression                = 189 passed + 21 subtests
+git diff --check               = PASS
+frozen historical source diff  = 0
+S6 status                      = PASS
+NEXT                           = S7 (not executed here)
+```
+
+S6 supports the thesis claim that known rigid-body contact-point motion should be embedded analytically in the high-level reference chain rather than relearned by the policy. It does not yet establish learned-policy quality, broad rotating-deck robustness, SITL/HIL, or real-world deployment.

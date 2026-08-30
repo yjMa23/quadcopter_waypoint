@@ -3,7 +3,7 @@
 > 项目：`/home/j/Isaac_RL_Projects/quadcopter_waypoint`
 > 冻结日期：2026-08-30
 > 文档性质：论文第一创新点的长期研究合同。它定义方法边界、阶段门、可证伪实验与允许/禁止的论文表述；历史 M0/M1/M2 benchmark 不因本文被改写。
-> 当前执行边界：S0–S4 已完成；下一唯一 gate 为 S5 16-env GPU smoke。S4 仅形成 1-env deterministic smoke 证据，不训练 PPO、不进入 PX4 SITL。
+> 当前执行边界：S0–S6 已完成；下一唯一 gate 为 S7 64-env / seed42 / 30-iteration PPO sanity。S6 已形成 contact-point rigid-body compensation 的 deterministic formal evidence，但本轮不执行 S7、不进入 PX4 SITL。
 
 ---
 
@@ -715,7 +715,7 @@ S5                             = PASS
 NEXT                           = S6
 ```
 
-本轮不执行 S6。
+S5 完成后按 gate 进入 S6；S6 实测证据如下。
 
 ### S6 — Off-center contact-point / rotating-deck deterministic benchmark
 
@@ -724,6 +724,63 @@ NEXT                           = S6
 **PASS**：`omega×r` 数学/仿真一致，contact-point compensation 在预注册运动条件下显著降低 contact-point velocity reconstruction error；无 physics inconsistency。
 **FAIL**：offset 太小导致不可分辨，或 pose/omega/heading 不一致。
 **Stop condition**：修 benchmark，不进入 PPO。
+
+#### S6 validation evidence — 2026-08-30
+
+Formal contract：`docs/contact_point_compensation_benchmark_contract.md`。执行脚本：`scripts/rl_games/benchmark_contact_point_compensation.py`。固定 `seed=42`、`device=cuda:0`，无 PPO、无 learned actor。Proposed path 复用 production `deck_contact_point_velocity(...)`，ground truth 独立使用刚体 oracle `v_center + omega x r_world`。
+
+预注册矩阵包括 zero-omega / zero-offset negative controls、`+10/+20/-20 deg/s` pure yaw、canonical `omega_z=+0.35 rad/s`、pure roll、pure pitch 与 combined motion。结果：
+
+```text
+analytic oracle max component error = 1.4901161e-08 m/s
+mean center reconstruction error     = 0.04735394 m/s
+max center reconstruction error      = 0.07827561 m/s
+mean proposed reconstruction error   = 1.0040428e-08 m/s
+max proposed reconstruction error    = 1.5253518e-08 m/s
+mean-error relative reduction        = 99.9999788 %
+```
+
+Canonical yaw：
+
+```text
+r_d                    = [0.20, 0.00, 0.02] m
+omega_w                = [0.00, 0.00, +0.35] rad/s
+expected omega x r     = [0.00, +0.07000000, 0.00] m/s
+production equivalent  = [0.00, +0.07000002, 0.00] m/s
+error                   = 1.4901161e-08 m/s
+```
+
+这正式验证了 ENU/right-hand-rule 下 pure yaw sign/frame，以及 roll/pitch/combined motion 中 production path 与独立 oracle 的一致性。所有有效 `omega != 0 && r != 0` case 的 center baseline 均出现预期 omission。
+
+成对 80-step deterministic closed-loop 使用相同 initial state、deck trajectory、`x=+0.20 m` off-center target、zero relative XYZ action、terminal stage、terminal attitude guidance、PX4-like controller、physics 与 seed；deck 同时包含 XY translation、heave、small roll/pitch 和 `yaw_rate=+20 deg/s`。唯一差别是 center feedforward vs contact-point feedforward。
+
+```text
+center RMS target-contact velocity error   = 0.18878890 m/s
+contact RMS target-contact velocity error  = 0.15783816 m/s
+reduction                                  = 16.3944 %
+
+center RMS contact relative velocity       = 0.18503185 m/s
+contact RMS contact relative velocity      = 0.16087196 m/s
+reduction                                  = 13.0571 %
+
+controller saturation ratio = 0.0 / 0.0
+NaN/Inf                    = false
+ground crash               = false
+max contact yaw ref rate   = 0.34929198 rad/s < 1.5 rad/s
+```
+
+注意：proposed run 的 controller-relative `||v_ref-v_uav||` RMS 高于 center baseline，因为 proposed reference 本身包含正确的额外 `omega x r` 速度分量；因此 S6 superiority 依据是 independent target-contact velocity error 与 physical surface-relative velocity，而不是把“更容易跟踪的错误参考”当成更优。
+
+```text
+S6 targeted tests             = 8 passed
+full regression               = 189 passed + 21 subtests
+git diff --check              = PASS
+frozen historical source diff = 0
+S6                             = PASS
+NEXT                           = S7
+```
+
+本轮停止在 S6 PASS，不执行 S7。
 
 ### S7 — 64-env / seed42 / 30-iteration PPO sanity
 
@@ -860,6 +917,7 @@ S2 Pure mathematical guidance        = PASS
 S3 Independent Continuous-Stage task = PASS
 S4 1-env deterministic smoke         = PASS
 S5 16-env GPU Continuous-Stage smoke = PASS
+S6 Contact-point compensation benchmark = PASS
 ```
 
 S3 已新增独立：
@@ -884,18 +942,17 @@ git diff --check    = PASS
 当前唯一允许的下一阶段：
 
 ```text
-S6
-moving / rotating deck formal benchmark
-+ center velocity vs contact-point rigid-body compensation comparison
+S7
+64-env / seed42 / 30-iteration PPO sanity
 ```
 
-S6 完成前仍禁止：
+S7 之前/期间仍禁止越级：
 
 ```text
-PPO training / checkpoint tuning
-64/256-env candidate training
+256-env candidate training
+100-200 iteration candidate
 PX4 SITL
 ROS2/HIL/real vehicle
 ```
 
-当前轮次明确停止在 S5 PASS，不执行 S6。
+当前轮次明确停止在 S6 PASS，不执行 S7。

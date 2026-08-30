@@ -1181,7 +1181,7 @@ relative angular velocity used by new touchdown contract
 
 # 28. Deterministic smoke plan
 
-S4 已于 2026-08-30 执行并 PASS；S5 仍未执行。
+S4、S5、S6 均已于 2026-08-30 执行并 PASS；本节保留 S4 smoke 的历史设计与证据，S6 正式 contact-point benchmark 见 `docs/contact_point_compensation_benchmark_contract.md`。
 
 至少 scripted cases：
 
@@ -1564,6 +1564,7 @@ S2 Pure mathematical guidance        = PASS
 S3 Independent Continuous-Stage task = PASS
 S4 1-env deterministic smoke         = PASS
 S5 16-env GPU Continuous-Stage smoke = PASS
+S6 Contact-point compensation benchmark = PASS
 ```
 
 S4 validation：
@@ -1603,12 +1604,30 @@ git diff --check              = PASS
 frozen historical source diff = 0
 ```
 
-下一阶段唯一允许工作：
+S6 validation：
 
 ```text
-S6
-moving / rotating deck formal benchmark
-+ center velocity vs contact-point rigid-body compensation comparison
+task ID        = Isaac-Quadcopter-ShipLanding-Px4ContinuousStage-Direct-v0
+seed           = 42
+device         = cuda:0
+analytic max component error = 1.4901161e-08 m/s
+mean center reconstruction error   = 0.04735394 m/s
+mean contact reconstruction error  = 1.0040428e-08 m/s
+max center reconstruction error    = 0.07827561 m/s
+max contact reconstruction error   = 1.5253518e-08 m/s
 ```
 
-本轮不执行 S6，也不进入 PPO training 或 PX4 SITL。
+Canonical flat-deck case uses `r_d=[0.20,0.00,0.02] m` and `omega_w=[0,0,+0.35] rad/s`; independent oracle gives `omega x r=[0,+0.07000000,0] m/s`, while the production contact-point path gives `[0,+0.07000002,0] m/s`, with maximum component error `1.49e-08 m/s`. Zero-omega and zero-offset controls are exact, and pure yaw/roll/pitch plus combined-motion frame/sign gates all PASS.
+
+The paired deterministic closed-loop smoke uses the same moving/rotating deck physics and differs only in center-velocity versus contact-point feedforward. Target-contact velocity RMS error decreases `0.18878890 -> 0.15783816 m/s` (`16.39%`), and contact relative-velocity RMS decreases `0.18503185 -> 0.16087196 m/s` (`13.06%`). Both runs have controller saturation ratio `0.0`, finite normalized attitude references, bounded dynamic-yaw attitude-reference rate (`max z ~= 0.3493 rad/s < 1.5 rad/s`), no NaN/Inf, and no ground crash.
+
+```text
+S6 targeted tests             = 8 passed
+full regression               = 189 passed + 21 subtests
+git diff --check              = PASS
+frozen historical source diff = 0
+S6                             = PASS
+NEXT                           = S7
+```
+
+下一阶段唯一允许工作是 S7 64-env / seed42 / 30-iteration PPO sanity；本轮停止在 S6 PASS，不执行 S7，也不进入 PX4 SITL。
