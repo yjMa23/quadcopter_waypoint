@@ -960,3 +960,26 @@ S7 retry allowed = NO
 ```
 
 当前唯一允许的下一步仍是 **diagnosis-only**，但问题已从“stage commitment 是否发生”缩小为 **terminal attitude guidance/reference interface conflict**：需要验证如何在保持 deck-relative terminal alignment 的同时保留 velocity loop 对移动 contact-point reference 的横向加速度/姿态控制权。禁止直接延长到 100/200 iterations、换 seed、改 reward、调 controller gain、调 stage filter/rate、改 success/contact threshold，或进入 S8/PX4 SITL/ROS2/HIL/real vehicle。详细证据见 `docs/continuous_stage_ppo_sanity_contract.md`。
+
+S7-Diagnosis-2 已完成三个最小 deterministic counterfactual。`production_full_blend` 复现 D4：force-direction conflict 最大 `0.2833 rad`、specific-force mismatch mean/max `0.9613/2.7692 m/s^2`、terminal tracking mean `0.6390 m/s`、peak `1.2275 m/s`、XY `1.9265 m`，无 contact 并 workspace crash。仅把 controller attitude reference 替换为 `q_velocity` 后，force conflict 最大降至 `0.0103 rad`、mismatch mean 降至 `0.00588 m/s^2`、tracking peak 降至 `0.3076 m/s`，并在 `XY=0.0346 m` 达到 physical deck contact。因此已建立：
+
+```text
+terminal attitude override
+→ force-direction / specific-force mismatch
+→ velocity tracking divergence
+→ XY drift
+→ no contact
+```
+
+的 causal chain。
+
+但 `contact_triggered_alignment_oracle` 在首次接触后启用现有 terminal attitude guidance 仍未 settle；首次接触 `safe_contact=false`，relative angular speed 为 `2.0444 rad/s`，随后 deck miss。正式分类：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-2 = T2
+S7 retry allowed = NO
+```
+
+这说明最终 terminal interface 必须保留 pre-contact velocity-loop force-direction authority，但本轮仍不选择/实现最终 authority allocator。下一步仅允许 **post-contact attitude / angular-rate / settle diagnosis**，继续禁止 PPO、S7 retry、S8 与任何 frozen tuning。

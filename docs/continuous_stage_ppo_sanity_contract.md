@@ -354,3 +354,24 @@ Most likely root cause:
 > **Terminal attitude guidance/reference interface conflict:** full deck-attitude blending under terminal commitment conflicts with the velocity-derived attitude needed to track the moving/rotating deck contact-point reference, causing a large tracking-error/XY divergence without controller saturation.
 
 The next minimum experiment must remain diagnosis-only and isolate this interface. It should compare the frozen production full-blend path against diagnostic attitude-reference compositions that preserve deck-normal/yaw alignment while retaining the lateral acceleration authority required by the velocity loop. This next experiment must not tune controller gains, reward coefficients, stage dynamics, success thresholds, or train a policy. Only after a deterministic terminal-reference composition can achieve stable contact/settle may an S7 retry be preregistered.
+
+### 10.8 Executed S7-Diagnosis-2 — Terminal Force / Attitude Authority
+
+The follow-up deterministic counterfactual was executed on the same Continuous-Stage task with `1 env / cuda:0 / seed145`, no policy checkpoint, no learning, and no production task/controller/reward/stage/threshold changes. Full runtime evidence is recorded in `docs/terminal_force_attitude_authority_diagnosis.md`; ignored runtime artifacts are under `logs/rl_games/quadcopter_ship_landing_px4_continuous_stage/s7_terminal_authority_diagnosis/`.
+
+`production_full_blend` reproduced D4: terminal alpha reached `1.0`, force-direction conflict reached `0.2833 rad`, mean/max specific-force mismatch reached `0.9613 / 2.7692 m/s^2`, terminal tracking mean reached `0.6390 m/s`, peak tracking error reached `1.2275 m/s`, XY diverged to `1.9265 m`, and the episode ended in workspace crash without contact. All controller saturation ratios remained zero and all diagnostics were finite.
+
+`velocity_attitude_only` changed only the attitude reference passed to the controller. The actual force-direction conflict fell to a `0.0103 rad` maximum, mean force mismatch fell to `0.00588 m/s^2`, terminal tracking mean fell to `0.1161 m/s`, tracking peak fell to `0.3076 m/s`, and physical deck contact occurred at `0.0346 m` XY error. This establishes the causal link from the pre-contact terminal attitude override to the D4 force-vector/tracking divergence under the current training surrogate.
+
+The `contact_triggered_alignment_oracle` retained velocity attitude until first simulator deck contact and then enabled the existing production terminal attitude reference. It also reached the same first contact, but did not settle and later produced a deck miss. At first contact, normal/tangential relative speeds were only `-0.0478 / 0.0769 m/s` and body/deck-normal angle was `0.00727 rad`, while relative angular speed was `2.0444 rad/s`; `safe_contact=false`. The present evidence therefore indicates a second post-contact attitude/angular-rate/settle bottleneck rather than a completed landing solution.
+
+Formal result:
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-2 = T2
+S7 retry allowed = NO
+```
+
+The pre-contact terminal interface now has causal evidence that it must preserve velocity-loop force-direction authority, but the final deployable authority allocator is not implemented here. The next minimum experiment remains diagnosis-only: isolate post-contact attitude/angular-rate/contact-retention failure without tuning frozen gains, rewards, stage dynamics, contact thresholds, or success thresholds.

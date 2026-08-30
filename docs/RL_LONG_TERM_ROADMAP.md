@@ -978,6 +978,20 @@ S7-Diagnosis 已于 2026-08-30 完成。离线 episode attribution 显示 epoch0
 
 下一步只允许做 deterministic interface diagnosis：比较 full deck-attitude blend 与能够同时保留 deck-relative terminal alignment、移动 contact-point velocity tracking 横向控制权的最小参考组合。禁止直接 100/200-iteration training、换 seed、reward/controller gain/stage dynamics/success threshold tuning、PX4 SITL、ROS2/HIL/real vehicle。完整证据与 failure taxonomy 见 `docs/continuous_stage_ppo_sanity_contract.md`。
 
+S7-Diagnosis-2 已完成。`production_full_blend` 再现 D4，并首次把 direction/magnitude decoupling 量化为 specific-force mismatch：force-direction conflict 最大 `0.2833 rad`，mismatch mean/max `0.9613/2.7692 m/s^2`，terminal tracking mean `0.6390 m/s`，peak `1.2275 m/s`，最终 `XY=1.9265 m`、无 contact、workspace crash。保持同一 stage/reference/contact-point/controller/physics，仅在 controller 入口使用 `q_velocity` 后，force conflict 最大降为 `0.0103 rad`，mismatch mean 降为 `0.00588 m/s^2`，tracking peak 降为 `0.3076 m/s`，并在 `XY=0.0346 m` 首次接触甲板。由此确认 pre-contact terminal attitude authority handoff 是原 D4 tracking divergence 的主因。
+
+`contact_triggered_alignment_oracle` 在 contact 之前保持 velocity attitude、contact latch 后切换现有 production terminal attitude，仍未 settle；首次 contact 的 normal/tangential relative speed 为 `-0.0478/0.0769 m/s`，body/deck-normal angle `0.00727 rad`，但 relative angular speed 达 `2.0444 rad/s`，`safe_contact=false`，随后 deck miss。因此状态更新为：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-2 = T2
+S7 retry allowed = NO
+NEXT = post-contact attitude / angular-rate / settle diagnosis-only
+```
+
+当前证据允许得出“最终 terminal interface 必须保留 pre-contact velocity-loop force-direction authority”，但还不允许实现/冻结最终 authority allocator，更不允许把 velocity-attitude-only 直接替换成主方法。下一轮仅诊断首次接触 angular-rate mismatch、post-contact attitude/rate evolution 与 contact retention。
+
 仍禁止：
 
 ```text
