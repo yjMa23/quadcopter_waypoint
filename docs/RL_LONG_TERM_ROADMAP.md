@@ -992,6 +992,20 @@ NEXT = post-contact attitude / angular-rate / settle diagnosis-only
 
 当前证据允许得出“最终 terminal interface 必须保留 pre-contact velocity-loop force-direction authority”，但还不允许实现/冻结最终 authority allocator，更不允许把 velocity-attitude-only 直接替换成主方法。下一轮仅诊断首次接触 angular-rate mismatch、post-contact attitude/rate evolution 与 contact retention。
 
+S7-Diagnosis-3 已执行完成。首次接触在 `XY=0.034619 m` 复现，完整 safe-contact predicate attribution 证明只有 `relative_angular_speed_ok` 失败；relative angular speed 为 `2.044403 rad/s`。one-shot `omega_robot_W := omega_deck_W` oracle 将该量瞬间清零并使 `safe_contact=true`，但只能达到 `settle_hold_steps=1`，随后 angular speed 最大重新增长至 `3.177802 rad/s` 且接触丢失/重获后 deck miss。held oracle 把 relative angular speed 稳定压到 mean/max `0.002643/0.005286 rad/s`，接触存在时所有 non-angular safe-contact predicates 都通过，但 contact 仍在完成 settle hold 前丢失。
+
+状态更新为：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-3 = U4
+S7 retry allowed = NO
+NEXT = contact-retention / contact-physics / settle-semantics diagnosis-only
+```
+
+因此当前不进入 deployable angular-rate/authority redesign；先解释为何 angular mismatch 被强 oracle 消除、kinematic predicates 通过后仍无法保持 contact。下一轮仍禁止 PPO、reward/controller/stage tuning、success/contact threshold tuning、friction/restitution/mass/inertia/PhysX tuning 与 S8。
+
 仍禁止：
 
 ```text

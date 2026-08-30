@@ -375,3 +375,20 @@ S7 retry allowed = NO
 ```
 
 The pre-contact terminal interface now has causal evidence that it must preserve velocity-loop force-direction authority, but the final deployable authority allocator is not implemented here. The next minimum experiment remains diagnosis-only: isolate post-contact attitude/angular-rate/contact-retention failure without tuning frozen gains, rewards, stage dynamics, contact thresholds, or success thresholds.
+
+### 10.9 Executed S7-Diagnosis-3 — Post-contact angular-rate / settle
+
+The follow-up diagnosis reproduced the same first contact at `XY=0.034619 m`. Full safe-contact decomposition showed that `relative_angular_speed_ok` was the **only** failed predicate at first contact: relative angular speed was `2.044403 rad/s`, while all translation, attitude, deck-inside, upright, hard-contact, and penetration predicates passed.
+
+The one-shot diagnostic oracle set `omega_robot_W := omega_deck_W` once at first contact. Relative angular speed became `0.0 rad/s` and `safe_contact` immediately became true, proving that the first-contact angular-rate mismatch directly causes the initial safe-contact failure. However, only one settle step was accumulated; relative angular speed later regrew to `3.177802 rad/s`, contact was lost/regained, and the run ended in deck miss.
+
+The held oracle kept relative angular speed at mean/max `0.002643/0.005286 rad/s`. While contact was retained, no non-angular safe-contact predicate failed, but physical contact was lost before `settle_hold_steps` could complete. Therefore the formal diagnosis is:
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-3 = U4
+S7 retry allowed = NO
+```
+
+The current dominant second bottleneck is **contact retention / contact physics / settle semantics**. First-contact angular-rate mismatch is causal but only partial; current evidence does not justify implementing a deployable angular-rate/authority redesign before the contact-retention mechanism is isolated. Next remains diagnosis-only with physics and thresholds frozen.

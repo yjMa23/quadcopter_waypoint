@@ -1656,3 +1656,28 @@ S8 = BLOCKED
 S7-Diagnosis-2 = T2
 S7 retry allowed = NO
 ```
+
+## S7-Diagnosis-3 post-contact angular-rate / settle evidence
+
+The frozen moving/rotating-deck first-contact state was reproduced exactly enough to decompose the full safe-contact gate. At `XY=0.034619 m`, normal/tangential relative speed `-0.047841/0.076914 m/s`, and body/deck-normal angle `0.007267 rad`, every predicate passed except `relative_angular_speed_ok`; relative angular speed was `2.044403 rad/s`.
+
+This proves a narrow theoretical point: deck-relative angular velocity is not merely an auxiliary metric in the current success contract; at this first contact it is the sole kinematic predicate preventing `safe_contact=true`.
+
+However it is not sufficient to explain settle completion. A one-shot simulator-only angular-velocity match makes the instantaneous relative angular speed exactly zero and safe contact true, but angular speed regrows to `3.177802 rad/s` and settle still fails. A stronger held oracle keeps relative angular speed at mean/max `0.002643/0.005286 rad/s`; while contact exists all non-angular safe-contact predicates remain valid, yet physical contact is lost before the three-step settle hold completes.
+
+Therefore the theory boundary is updated without changing the production equations:
+
+```text
+first-contact angular-rate mismatch = real causal safe-contact blocker
+held angular synchronization        = insufficient for contact retention
+S7-Diagnosis-3                       = U4
+next theoretical question            = contact retention / settle semantics
+```
+
+No deployable angular-rate feedforward or authority allocator is selected from this evidence, and no contact/physics threshold is changed.
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7 retry allowed = NO
+```

@@ -983,3 +983,16 @@ S7 retry allowed = NO
 ```
 
 这说明最终 terminal interface 必须保留 pre-contact velocity-loop force-direction authority，但本轮仍不选择/实现最终 authority allocator。下一步仅允许 **post-contact attitude / angular-rate / settle diagnosis**，继续禁止 PPO、S7 retry、S8 与任何 frozen tuning。
+
+S7-Diagnosis-3 已完成。baseline 精确复现 `XY=0.034619 m` 首次接触，safe-contact predicate decomposition 表明首次接触时只有 `relative_angular_speed_ok` 失败；`relative angular speed=2.044403 rad/s`，其余 translation / attitude / deck-inside / upright / penetration / hard-contact predicates 均通过。
+
+one-shot angular-velocity oracle 将 `omega_robot_W := omega_deck_W` 后，relative angular speed 立即变为 `0` 且 `safe_contact=true`，但最多只累积 `settle_hold_steps=1`；随后 angular speed 最大重新长到 `3.177802 rad/s`，接触丢失/重获，最终 deck miss。held oracle 将 relative angular speed 持续压到 mean/max `0.002643/0.005286 rad/s`，且接触保持期间没有其他 non-angular predicate 失败，但物理接触仍在完成 3-step settle hold 前丢失。因此正式分类：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis-3 = U4
+S7 retry allowed = NO
+```
+
+当前第二瓶颈从“angular-rate mismatch 是否存在”进一步缩小为 **contact retention / contact physics / settle semantics**。首次接触 angular-rate mismatch 是真实因果阻塞，但不是完成 settle 的充分解释。下一步仍只能做 diagnosis-only：在不调整 friction/restitution、mass/inertia、controller gain、stage/reference、contact/success threshold 和 `settle_hold_steps` 的前提下，解释为何 kinematically-safe touchdown 后 contact 会立即丢失；在此之前不实现 deployable angular-rate controller/authority allocator，不进入 PPO retry 或 S8。

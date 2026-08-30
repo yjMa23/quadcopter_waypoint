@@ -412,3 +412,28 @@ S7 = FAIL
 S8 = BLOCKED
 S7 retry allowed = NO
 ```
+
+## 10. S7-Diagnosis-3 follow-up — Post-contact angular-rate / settle
+
+The next deterministic diagnosis was executed with the same task, seed145, moving/rotating deck, pre-contact `q_velocity` authority, scripted stage/reference chain, controller, and contact physics. The full evidence is in `docs/post_contact_angular_rate_settle_diagnosis.md`.
+
+At the exactly reproduced first contact (`XY=0.034619 m`, normal/tangential relative speed `-0.047841/0.076914 m/s`, body/deck-normal angle `0.007267 rad`), the **only** failed safe-contact predicate is `relative_angular_speed_ok`: relative angular speed is `2.044403 rad/s` against the frozen `1.50 rad/s` threshold.
+
+A one-shot diagnostic angular-velocity match makes the relative angular speed exactly zero and immediately changes `safe_contact` to true, but the episode still reaches only `settle_hold_steps=1`; relative angular speed later regrows to `3.177802 rad/s`, contact is lost/regained, and the run ends in deck miss. A stronger held oracle keeps relative angular speed at mean/max `0.002643/0.005286 rad/s`; all non-angular predicates pass while contact exists, yet physical contact is lost before the settle hold completes.
+
+Formal follow-up classification:
+
+```text
+S7-Diagnosis-3 = U4
+most likely second bottleneck = contact retention / contact physics / settle semantics
+first-contact angular-rate bottleneck = PARTIAL
+justify deployable angular-rate/authority redesign now = NO
+```
+
+The Diagnosis-2 conclusion remains unchanged: the final deployable interface must preserve pre-contact velocity-loop force-direction authority. The new evidence only prevents prematurely treating angular-rate synchronization as a sufficient post-contact solution.
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7 retry allowed = NO
+```
