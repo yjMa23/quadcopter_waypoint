@@ -967,10 +967,16 @@ S7 已执行且严格停在 30 iterations。固定 seed145 / 256-episode determi
 ```text
 S7 = FAIL
 S8 = BLOCKED
-NEXT = S7 diagnosis-only
+S7-Diagnosis = D4
+S7 retry allowed = NO
+NEXT = terminal attitude/reference interface diagnosis-only
 ```
 
-下一步仅允许分析冻结 checkpoint/CSV/TensorBoard，并运行不学习的 monotonic-stage counterfactual 验证 terminal commitment/contact reachability。禁止直接 100/200-iteration training、换 seed、reward/controller/threshold tuning、PX4 SITL、ROS2/HIL/real vehicle。完整 failure taxonomy 与 checkpoint hashes 见 `docs/continuous_stage_ppo_sanity_contract.md`。
+S7-Diagnosis 已于 2026-08-30 完成。离线 episode attribution 显示 epoch0/10/20/30 均有 `fraction(stage_max >= 0.75)=0`、`fraction(stage_max >= 0.90)=0`；epoch30 episode CSV 的 `|a_stage|` global max 为 `0.6765`，对应 raw normalized stage 上界 `0.8382`，确认 actor 未形成 terminal commitment。与此同时，不学习的 monotonic-stage counterfactual 可将 raw/filtered stage 都推进到 `1.0`，说明 stage filter/rate-limit 本身具备进入 terminal region 的能力。
+
+在默认 moving/rotating deck、seed145 的 deterministic counterfactual 中，low-stage case 稳定保持：XY terminal error `0.0050 m`、terminal alpha `0`、无 contact、无 controller saturation、无 NaN/Inf。monotonic-stage case 在 filtered stage `>=0.90` 的时间占比达到 `61.48%`、terminal alpha 到 `1.0`，但没有 contact；preterminal tracking error mean 为 `0.0364 m/s`，terminal (`alpha>=0.95`) mean 升到 `0.6356 m/s`，peak `1.2241 m/s`，terminal attitude conflict 最大 `16.12 deg`，最终 XY error `1.9265 m` 并 workspace crash，而 controller saturation 仍全部为 0。因此正式 root cause 分类为 D4：**terminal attitude guidance/reference interface conflicts with velocity-attitude tracking under commitment**。
+
+下一步只允许做 deterministic interface diagnosis：比较 full deck-attitude blend 与能够同时保留 deck-relative terminal alignment、移动 contact-point velocity tracking 横向控制权的最小参考组合。禁止直接 100/200-iteration training、换 seed、reward/controller gain/stage dynamics/success threshold tuning、PX4 SITL、ROS2/HIL/real vehicle。完整证据与 failure taxonomy 见 `docs/continuous_stage_ppo_sanity_contract.md`。
 
 仍禁止：
 

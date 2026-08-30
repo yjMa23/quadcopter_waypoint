@@ -3,7 +3,7 @@
 > 项目：`/home/j/Isaac_RL_Projects/quadcopter_waypoint`
 > 冻结日期：2026-08-30
 > 文档性质：论文第一创新点的长期研究合同。它定义方法边界、阶段门、可证伪实验与允许/禁止的论文表述；历史 M0/M1/M2 benchmark 不因本文被改写。
-> 当前执行边界：S0–S6 已完成并 PASS；S7 64-env / seed42 / 30-iteration PPO sanity 已执行并 FAIL。当前停止在 S7，仅允许 diagnosis-only；S8 与 PX4 SITL 继续阻塞。
+> 当前执行边界：S0–S6 已完成并 PASS；S7 64-env / seed42 / 30-iteration PPO sanity 已执行并 FAIL；S7-Diagnosis 已完成并归类为 D4。当前仍停止在 S7，仅允许 terminal attitude/reference interface diagnosis；S8 与 PX4 SITL 继续阻塞。
 
 ---
 
@@ -948,4 +948,15 @@ S8 = BLOCKED
 STOP AT S7
 ```
 
-当前唯一允许的下一步是 **S7 diagnosis-only**：先对冻结 checkpoint/CSV/TensorBoard 做 stage-band attribution，并用无学习 scripted monotonic-stage counterfactual 检查 terminal commitment / contact reachability。禁止直接延长到 100/200 iterations、换 seed、改 reward/controller/threshold 或进入 S8/PX4 SITL/ROS2/HIL/real vehicle。详细实验合同、checkpoint hash 与 failure taxonomy 见 `docs/continuous_stage_ppo_sanity_contract.md`。
+S7-Diagnosis 已完成。离线 attribution 证明 epoch0/10/20/30 的 filtered-stage episode max 均未进入 `>=0.75` terminal band；epoch30 保存 rollout 的 `|a_stage|` global max 为 `0.6765`，对应 raw normalized stage 严格上界 `0.8382`，说明 actor 没有形成强 terminal commitment。但 deterministic monotonic-stage counterfactual 又证明 filter/pipeline 能把 stage 推到 `1.0`、terminal alpha 推到 `1.0`，因此 stage filter 本身不是主瓶颈。
+
+在默认 moving/rotating deck + seed145 上，low-stage control 保持稳定（terminal alpha=0、XY≈0.005 m、无 contact、无 saturation/NaN）；monotonic commitment 则在 `alpha>=0.95` 后出现明显 tracking divergence：preterminal mean tracking error `0.0364 m/s`，terminal mean `0.6356 m/s`，peak `1.2241 m/s`，terminal attitude conflict 最大 `16.12 deg`，最终 XY `1.9265 m` 并 workspace crash，且 controller saturation 全为 0。诊断结论：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis = D4
+S7 retry allowed = NO
+```
+
+当前唯一允许的下一步仍是 **diagnosis-only**，但问题已从“stage commitment 是否发生”缩小为 **terminal attitude guidance/reference interface conflict**：需要验证如何在保持 deck-relative terminal alignment 的同时保留 velocity loop 对移动 contact-point reference 的横向加速度/姿态控制权。禁止直接延长到 100/200 iterations、换 seed、改 reward、调 controller gain、调 stage filter/rate、改 success/contact threshold，或进入 S8/PX4 SITL/ROS2/HIL/real vehicle。详细证据见 `docs/continuous_stage_ppo_sanity_contract.md`。

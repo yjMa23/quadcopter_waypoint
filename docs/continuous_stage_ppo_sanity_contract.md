@@ -278,3 +278,79 @@ Do not train longer and do not enter S8. The next round should be diagnosis-only
 2. Run a no-learning scripted monotonic-stage counterfactual on the same S7 task/reset distribution and seed145, using the existing reference/controller chain. This tests whether forcing stage toward 1 unlocks contact/settle under the current physical envelope without changing reward or controller parameters.
 3. Compare scripted-vs-policy terminal alpha, desired height/clearance, normal relative reference, and timeout causes. If the scripted schedule reaches contact while PPO does not, isolate policy/reward attribution; if it also fails, diagnose task-distribution/reference-envelope reachability first.
 4. Only after that evidence, preregister the smallest justified S7 retry change. Do not alter reward coefficients, controller gains, success thresholds, stage-rate limits, or train for 100/200 epochs during diagnosis.
+
+### 10.7 Executed S7-Diagnosis — 2026-08-30
+
+The diagnosis was executed without new training and without modifying the production task, reward, controller gains, stage filter/rate limits, terminal attitude limits, or success/contact thresholds. Runtime artifacts are stored under the ignored directory:
+
+```text
+logs/rl_games/quadcopter_ship_landing_px4_continuous_stage/s7_diagnosis/
+```
+
+The offline attribution used the already-saved epoch0/10/20/30 episode CSV and evaluation JSON files. Episode-level filtered-stage maxima never reached the terminal bands:
+
+```text
+                     epoch0    epoch10   epoch20   epoch30
+stage mean           0.4747    0.4800    0.4275    0.4212
+stage max mean       0.4905    0.5506    0.5433    0.5252
+stage max global     0.5199    0.6872    0.6508    0.6620
+stage variation      0.5052    0.7410    1.2895    1.0061
+fraction max >=0.75  0         0         0         0
+fraction max >=0.90  0         0         0         0
+```
+
+For epoch30, the per-episode CSV gives a global `|a_stage|` maximum of `0.6765`. Because production `normalized_stage_action` maps `[-1, 1] -> [0, 1]`, this bounds the largest possible raw normalized stage in the saved rollout by `0.8382`; the observed filtered-stage global maximum is only `0.6620`. Therefore the saved actor did not issue a command capable of establishing a sustained >=0.90 terminal commitment. This supports a policy-side commitment deficit, but it does **not** by itself prove that the deterministic terminal pipeline is viable.
+
+The deterministic counterfactual then exercised the production 4-D action interface on the default moving/rotating deck with seed145. It did not load a checkpoint and did not write `_landing_stage` directly.
+
+Low-stage control behaved as intended:
+
+```text
+filtered stage max             = 0.0000
+terminal alpha max             = 0.0000
+terminal XY error              = 0.0050 m
+contact                        = false
+settled landing                = false
+timeout                        = true
+reference saturation           = 0
+controller saturation          = 0 on all internal limits
+NaN/Inf                        = false
+```
+
+The monotonic-stage counterfactual proved that the stage filter itself can enter the terminal region:
+
+```text
+raw stage max                  = 1.0000
+filtered stage max             = 1.0000
+time filtered stage >=0.75     = 65.19%
+time filtered stage >=0.90     = 61.48%
+terminal alpha max             = 1.0000
+terminal tilt saturation       = 0
+controller saturation          = 0 on all internal limits
+NaN/Inf                        = false
+```
+
+However, the terminal/contact pipeline did not complete touchdown. Before terminal blending (`alpha < 0.5`), mean velocity-tracking error was only `0.0364 m/s`. Once terminal blending was almost fully active (`alpha >= 0.95`), mean tracking error increased to `0.6356 m/s`; the peak reached `1.2241 m/s`, which is `14.8x` the low-stage peak baseline. Horizontal error stayed near millimeters through the early commitment ramp, then diverged after terminal alpha approached 1.0 and reached `1.9265 m`, ending in a workspace crash without contact. At the same time, the velocity-attitude-vs-deck attitude conflict grew to `0.2813 rad` (`16.12 deg`) while all PX4-like internal saturation flags remained zero.
+
+The production source explains the observed coupling: terminal guidance computes
+
+```text
+q_blend = slerp(q_velocity_attitude, q_deck, terminal_alpha)
+```
+
+and at `terminal_alpha -> 1` the commanded attitude converges to the deck attitude. The deterministic evidence therefore indicates that full deck-attitude commitment can remove the attitude authority needed by the velocity loop to maintain the moving contact-point velocity reference. The failure is not caused by an inability of the stage filter to reach terminal stage, and it is not yet justified to attribute S7 primarily to PPO exploration/credit assignment.
+
+Formal diagnosis outcome:
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+root-cause classification = D4
+S7 retry allowed          = NO
+```
+
+Most likely root cause:
+
+> **Terminal attitude guidance/reference interface conflict:** full deck-attitude blending under terminal commitment conflicts with the velocity-derived attitude needed to track the moving/rotating deck contact-point reference, causing a large tracking-error/XY divergence without controller saturation.
+
+The next minimum experiment must remain diagnosis-only and isolate this interface. It should compare the frozen production full-blend path against diagnostic attitude-reference compositions that preserve deck-normal/yaw alignment while retaining the lateral acceleration authority required by the velocity loop. This next experiment must not tune controller gains, reward coefficients, stage dynamics, success thresholds, or train a policy. Only after a deterministic terminal-reference composition can achieve stable contact/settle may an S7 retry be preregistered.
