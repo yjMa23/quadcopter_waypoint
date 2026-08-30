@@ -3,7 +3,7 @@
 > 项目：`/home/j/Isaac_RL_Projects/quadcopter_waypoint`
 > 冻结日期：2026-08-30
 > 文档性质：论文第一创新点的长期研究合同。它定义方法边界、阶段门、可证伪实验与允许/禁止的论文表述；历史 M0/M1/M2 benchmark 不因本文被改写。
-> 当前执行边界：S0–S6 已完成；下一唯一 gate 为 S7 64-env / seed42 / 30-iteration PPO sanity。S6 已形成 contact-point rigid-body compensation 的 deterministic formal evidence，但本轮不执行 S7、不进入 PX4 SITL。
+> 当前执行边界：S0–S6 已完成并 PASS；S7 64-env / seed42 / 30-iteration PPO sanity 已执行并 FAIL。当前停止在 S7，仅允许 diagnosis-only；S8 与 PX4 SITL 继续阻塞。
 
 ---
 
@@ -918,6 +918,7 @@ S3 Independent Continuous-Stage task = PASS
 S4 1-env deterministic smoke         = PASS
 S5 16-env GPU Continuous-Stage smoke = PASS
 S6 Contact-point compensation benchmark = PASS
+S7 64-env / seed42 / 30-iteration PPO sanity = FAIL
 ```
 
 S3 已新增独立：
@@ -939,20 +940,12 @@ added S3 tests      = 12
 git diff --check    = PASS
 ```
 
-当前唯一允许的下一阶段：
+S7 已按冻结 contract 执行：64 env、seed42、scratch PPO、30 iterations，并以固定 seed145 / 256 episodes 对 epoch0/10/20/30 做同协议 deterministic evaluation。数值与 controller 保持稳定，但四个 checkpoint 均为 0% settled landing / 0 contact；epoch30 虽改善 normalized return 与 terminal XY error，却以 95.31% timeout 结束，且 epoch10/20 明显不构成稳定单调学习链。因此：
 
 ```text
-S7
-64-env / seed42 / 30-iteration PPO sanity
+S7 = FAIL
+S8 = BLOCKED
+STOP AT S7
 ```
 
-S7 之前/期间仍禁止越级：
-
-```text
-256-env candidate training
-100-200 iteration candidate
-PX4 SITL
-ROS2/HIL/real vehicle
-```
-
-当前轮次明确停止在 S6 PASS，不执行 S7。
+当前唯一允许的下一步是 **S7 diagnosis-only**：先对冻结 checkpoint/CSV/TensorBoard 做 stage-band attribution，并用无学习 scripted monotonic-stage counterfactual 检查 terminal commitment / contact reachability。禁止直接延长到 100/200 iterations、换 seed、改 reward/controller/threshold 或进入 S8/PX4 SITL/ROS2/HIL/real vehicle。详细实验合同、checkpoint hash 与 failure taxonomy 见 `docs/continuous_stage_ppo_sanity_contract.md`。

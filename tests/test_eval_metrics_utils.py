@@ -50,6 +50,106 @@ class EvalMetricsUtilsTest(unittest.TestCase):
         delattr(m2_task, "_last_controller_runtime_ms_p95")
         self.assertFalse(metrics_utils.has_px4_hierarchical_diagnostics(m2_task))
 
+    def test_continuous_stage_diagnostics_are_optional_and_complete(self):
+        legacy_task = SimpleNamespace()
+        self.assertFalse(metrics_utils.has_continuous_stage_diagnostics(legacy_task))
+
+        continuous_task = SimpleNamespace(
+            **{attr_name: object() for attr_name in metrics_utils.CONTINUOUS_STAGE_SCALAR_LATCHES.values()}
+        )
+        self.assertTrue(metrics_utils.has_continuous_stage_diagnostics(continuous_task))
+        delattr(continuous_task, "_last_stage_mean")
+        self.assertFalse(metrics_utils.has_continuous_stage_diagnostics(continuous_task))
+
+    def test_continuous_stage_sanity_summary_preserves_physical_and_stage_metrics(self):
+        common_controller = {
+            "controller_acceleration_saturation_ratio": 0.0,
+            "controller_tilt_saturation_ratio": 0.0,
+            "controller_thrust_saturation_ratio": 0.0,
+            "controller_body_rate_saturation_ratio": 0.0,
+            "controller_moment_saturation_ratio": 0.0,
+        }
+        episodes = [
+            {
+                **common_controller,
+                "normalized_return": -0.4,
+                "settled_landing": False,
+                "success": False,
+                "time_out": True,
+                "deck_miss": False,
+                "hard_contact": False,
+                "ground_crash": False,
+                "terminal_xy_error": 0.6,
+                "terminal_normal_relative_speed": -0.10,
+                "terminal_tangential_relative_speed": 0.20,
+                "terminal_relative_angular_speed": 0.03,
+                "terminal_body_deck_normal_angle": 0.04,
+                "max_contact_impulse": 0.0,
+                "stage_mean": 0.4,
+                "stage_std": 0.05,
+                "stage_min": 0.1,
+                "stage_max": 0.5,
+                "stage_variation": 0.8,
+                "stage_saturation_ratio": 0.0,
+                "reference_saturation_ratio": 0.01,
+                "controller_velocity_tracking_error_mean": 0.06,
+                "controller_velocity_tracking_error_max": 0.2,
+                "terminal_alpha_mean": 0.01,
+                "terminal_alpha_max": 0.03,
+                "terminal_attitude_conflict_mean": 0.04,
+                "terminal_tilt_saturation_ratio": 0.0,
+                "attitude_reference_rate_max": 0.8,
+                "action_stage_mean": -0.1,
+                "action_stage_std": 0.1,
+                "action_stage_abs_max": 0.4,
+            },
+            {
+                **common_controller,
+                "normalized_return": -0.2,
+                "settled_landing": False,
+                "success": False,
+                "time_out": False,
+                "deck_miss": False,
+                "hard_contact": False,
+                "ground_crash": False,
+                "terminal_xy_error": 0.4,
+                "terminal_normal_relative_speed": 0.06,
+                "terminal_tangential_relative_speed": 0.10,
+                "terminal_relative_angular_speed": 0.05,
+                "terminal_body_deck_normal_angle": 0.02,
+                "max_contact_impulse": 0.0,
+                "stage_mean": 0.5,
+                "stage_std": 0.07,
+                "stage_min": 0.1,
+                "stage_max": 0.6,
+                "stage_variation": 1.0,
+                "stage_saturation_ratio": 0.0,
+                "reference_saturation_ratio": 0.03,
+                "controller_velocity_tracking_error_mean": 0.08,
+                "controller_velocity_tracking_error_max": 0.3,
+                "terminal_alpha_mean": 0.02,
+                "terminal_alpha_max": 0.05,
+                "terminal_attitude_conflict_mean": 0.06,
+                "terminal_tilt_saturation_ratio": 0.0,
+                "attitude_reference_rate_max": 1.0,
+                "action_stage_mean": -0.2,
+                "action_stage_std": 0.2,
+                "action_stage_abs_max": 0.6,
+            },
+        ]
+
+        summary = metrics_utils.summarize_continuous_stage_sanity(episodes)
+        self.assertAlmostEqual(summary["normalized_return_mean"], -0.3)
+        self.assertAlmostEqual(summary["timeout_rate"], 0.5)
+        self.assertAlmostEqual(summary["terminal_xy_error_mean"], 0.5)
+        self.assertAlmostEqual(summary["terminal_normal_relative_speed_abs_mean"], 0.08)
+        self.assertAlmostEqual(summary["stage_mean"], 0.45)
+        self.assertAlmostEqual(summary["stage_variation"], 0.9)
+        self.assertAlmostEqual(summary["reference_saturation_ratio"], 0.02)
+        self.assertAlmostEqual(summary["velocity_tracking_error_mean"], 0.07)
+        self.assertAlmostEqual(summary["controller_saturation_ratio_mean"], 0.0)
+        self.assertAlmostEqual(summary["action_stage_mean"], -0.15)
+
     def test_pad_speed_bucket_boundaries(self):
         cases = {
             0.0: "0.00-0.05",

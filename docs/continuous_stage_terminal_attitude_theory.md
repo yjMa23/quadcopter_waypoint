@@ -1627,7 +1627,10 @@ full regression               = 189 passed + 21 subtests
 git diff --check              = PASS
 frozen historical source diff = 0
 S6                             = PASS
-NEXT                           = S7
+S7 64-env / seed42 / 30-iteration PPO sanity = FAIL
+NEXT                           = S7 diagnosis-only
 ```
 
-下一阶段唯一允许工作是 S7 64-env / seed42 / 30-iteration PPO sanity；本轮停止在 S6 PASS，不执行 S7，也不进入 PX4 SITL。
+S7 已按冻结协议执行并在 30 iterations 终止。epoch0/10/20/30 formal deterministic evaluation 均无 contact/settled landing；epoch30 虽有更好的 terminal XY 与 normalized return，但 95.31% timeout，且完整 checkpoint 序列不存在清晰稳定的 physical learning trend。training/evaluation finite、stage 不饱和、controller saturation 为零，因此 S0-S6 的 terminal-attitude/contact-point 理论与 deterministic evidence 保持有效，当前失败定位在 learned terminal commitment / touchdown completion，而不是通过修改 terminal-attitude limit 或 controller gain 来规避。
+
+当前只允许 S7 diagnosis-only，不进入 S8 或 PX4 SITL。完整证据见 `docs/continuous_stage_ppo_sanity_contract.md`。

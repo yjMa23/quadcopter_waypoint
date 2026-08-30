@@ -959,15 +959,18 @@ full regression               = 189 passed + 21 subtests
 git diff --check              = PASS
 frozen historical source diff = 0
 S6                             = PASS
+S7 64-env / seed42 / 30-iteration PPO sanity = FAIL
 ```
 
-**当前唯一允许的下一阶段是 S7：**
+S7 已执行且严格停在 30 iterations。固定 seed145 / 256-episode deterministic evaluation 的 epoch0/10/20/30 settled landing 均为 `0%`；normalized return 为 `-0.2689 / -0.6332 / -0.3014 / -0.1987`，terminal XY mean 为 `0.6149 / 1.8399 / 0.7884 / 0.4550 m`，epoch30 timeout 达 `95.31%`。stage 不饱和、controller 不饱和且 training/evaluation finite，因此失败不是数值/controller explosion，而是没有形成稳定、物理一致的 PPO terminal-learning signal。
 
 ```text
-64-env / seed42 / 30-iteration PPO sanity
+S7 = FAIL
+S8 = BLOCKED
+NEXT = S7 diagnosis-only
 ```
 
-本轮停止在 S6 PASS，不执行 S7。S7 前仍禁止 256-env / 100-200 iteration candidate、PX4 SITL、ROS2/HIL/real vehicle。
+下一步仅允许分析冻结 checkpoint/CSV/TensorBoard，并运行不学习的 monotonic-stage counterfactual 验证 terminal commitment/contact reachability。禁止直接 100/200-iteration training、换 seed、reward/controller/threshold tuning、PX4 SITL、ROS2/HIL/real vehicle。完整 failure taxonomy 与 checkpoint hashes 见 `docs/continuous_stage_ppo_sanity_contract.md`。
 
 仍禁止：
 

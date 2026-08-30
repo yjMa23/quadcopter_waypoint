@@ -1,6 +1,6 @@
 # Continuous-Stage PX4-Compatible Landing Task Contract
 
-> Scope: S3 independent task contract plus S4 1-env deterministic, S5 16-env GPU vectorization, and S6 off-center moving/rotating contact-point compensation evidence. It does not claim PPO, S11 robustness/rotating-yaw campaign evidence, SITL, HIL, or real-vehicle evidence.
+> Scope: S3 independent task contract plus S4 1-env deterministic, S5 16-env GPU vectorization, S6 off-center moving/rotating contact-point compensation evidence, and the recorded S7 PPO sanity failure. S7 does not establish learned-policy performance. This document does not claim S11 robustness/rotating-yaw campaign evidence, SITL, HIL, or real-vehicle evidence.
 
 ## Task identity and inheritance boundary
 
@@ -289,7 +289,10 @@ full regression                = 189 passed + 21 subtests
 git diff --check               = PASS
 frozen historical source diff  = 0
 S6 status                      = PASS
-NEXT                           = S7 (not executed here)
+S7 status                      = FAIL
+NEXT                           = S7 diagnosis-only
 ```
 
-S6 supports the thesis claim that known rigid-body contact-point motion should be embedded analytically in the high-level reference chain rather than relearned by the policy. It does not yet establish learned-policy quality, broad rotating-deck robustness, SITL/HIL, or real-world deployment.
+S7 subsequently ran the frozen 64-env / seed42 / 30-iteration scratch PPO sanity contract. Fixed seed145 / 256-episode deterministic evaluation produced zero settled/contact success at epoch0/10/20/30. Epoch30 improved terminal XY error to `0.4550 m` and normalized return to `-0.1987`, but remained `95.31%` timeout dominated; stage/reference/controller diagnostics stayed finite and controller saturation remained zero. Therefore S7 failed the clear/stable physical-learning-signal gate and S8 remains blocked. The complete checkpoint hashes, evaluation table, and failure taxonomy are recorded in `docs/continuous_stage_ppo_sanity_contract.md`.
+
+S6 continues to support the thesis claim that known rigid-body contact-point motion should be embedded analytically in the high-level reference chain rather than relearned by the policy. S7 does not yet establish learned-policy quality, broad rotating-deck robustness, SITL/HIL, or real-world deployment.

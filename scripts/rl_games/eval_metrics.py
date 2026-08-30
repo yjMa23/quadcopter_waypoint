@@ -12,12 +12,14 @@ Ship-landing tasks consume terminal landing/crash events published by the enviro
 
 import argparse
 import csv
+import json
 import os
 import random
 import sys
 from pathlib import Path
 
 from eval_metrics_utils import (
+    CONTINUOUS_STAGE_SCALAR_LATCHES,
     DECK_ANGULAR_SPEED_BUCKETS,
     DECK_TILT_BUCKETS,
     PAD_SPEED_BUCKETS,
@@ -25,10 +27,12 @@ from eval_metrics_utils import (
     PX4_HIERARCHICAL_VECTOR_LATCHES,
     deck_angular_speed_bucket,
     deck_tilt_bucket,
+    has_continuous_stage_diagnostics,
     has_px4_hierarchical_diagnostics,
     mean_or_nan,
     pad_speed_bucket,
     percentile_or_nan,
+    summarize_continuous_stage_sanity,
 )
 from isaaclab.app import AppLauncher
 
@@ -49,6 +53,7 @@ parser.add_argument("--stable_radius", type=float, default=0.3, help="Stable hov
 parser.add_argument("--stable_lin_vel", type=float, default=0.25, help="Stable hover linear velocity threshold in m/s.")
 parser.add_argument("--stable_ang_vel", type=float, default=0.8, help="Stable hover angular velocity threshold in rad/s.")
 parser.add_argument("--csv", type=str, default=None, help="Optional path to save per-episode metrics as CSV.")
+parser.add_argument("--json", type=str, default=None, help="Optional path to save an evaluation summary as JSON.")
 parser.add_argument(
     "--disable_fabric", action="store_true", default=False, help="Disable fabric and use USD I/O operations."
 )
@@ -204,6 +209,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         )
     )
     px4_hierarchical = physical_deck_attitude and has_px4_hierarchical_diagnostics(task_env)
+    continuous_stage = px4_hierarchical and has_continuous_stage_diagnostics(task_env)
     sea_state = (
         physical_deck_attitude
         and getattr(task_env.cfg, "sea_state_mode", None) == "stochastic"
@@ -240,6 +246,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     episode_max_descent_speed = torch.zeros(num_envs, dtype=torch.float, device=device)
     episode_horizontal_speed_sum = torch.zeros(num_envs, dtype=torch.float, device=device)
     episode_max_horizontal_speed = torch.zeros(num_envs, dtype=torch.float, device=device)
+    episode_return = torch.zeros(num_envs, dtype=torch.float, device=device)
+    reward_scale = float(agent_cfg["params"]["config"].get("reward_shaper", {}).get("scale_value", 1.0))
     episode_pad_speed = torch.zeros(num_envs, dtype=torch.float, device=device)
     if ship_landing:
         episode_pad_speed.copy_(torch.linalg.norm(task_env._pad_vel_w[:, :2], dim=1))
@@ -280,7 +288,9 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
 
             obs = agent.obs_to_torch(obs)
             actions = agent.get_action(obs, is_deterministic=agent.is_deterministic)
-            obs, _, dones, _ = env.step(actions)
+            obs, rewards, dones, _ = env.step(actions)
+            reward_tensor = torch.as_tensor(rewards, dtype=torch.float, device=device).reshape(num_envs, -1).mean(dim=1)
+            episode_return += reward_tensor
 
             if continuous_waypoint:
                 waypoint_reached = task_env._waypoint_reached
@@ -312,9 +322,14 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                     )
                     terminated = task_env._terminal_terminated[done_ids].detach().cpu().tolist()
                     timed_out = task_env._terminal_time_out[done_ids].detach().cpu().tolist()
-                    align_successes = getattr(task_env, "_last_align_success", task_env._landing_success)[
-                        done_ids
-                    ].detach().cpu().tolist()
+                    if continuous_stage:
+                        legacy_align_successes = getattr(task_env, "_last_align_success", task_env._landing_success)[
+                            done_ids
+                        ].detach().cpu().tolist()
+                    else:
+                        align_successes = getattr(task_env, "_last_align_success", task_env._landing_success)[
+                            done_ids
+                        ].detach().cpu().tolist()
                     successes = getattr(task_env, "_last_landing_success", task_env._landing_success)[
                         done_ids
                     ].detach().cpu().tolist()
@@ -329,6 +344,8 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                         ]
                     )
                     crashes = getattr(task_env, "_last_crash", task_env._crash)[done_ids].detach().cpu().tolist()
+                    episode_returns = _tensor_to_float_list(episode_return[done_ids])
+                    normalized_returns = [value * reward_scale for value in episode_returns]
                     step_counts = episode_step_count[done_ids].clamp_min(1)
                     landing_times = _tensor_to_float_list(step_counts.float() * task_env.step_dt)
                     max_descent_speeds = _tensor_to_float_list(episode_max_descent_speed[done_ids])
@@ -430,6 +447,11 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                                     key: getattr(task_env, attr_name)[done_ids].detach().cpu().tolist()
                                     for key, attr_name in PX4_HIERARCHICAL_VECTOR_LATCHES.items()
                                 }
+                            if continuous_stage:
+                                continuous_stage_values = {
+                                    key: _tensor_to_float_list(getattr(task_env, attr_name)[done_ids])
+                                    for key, attr_name in CONTINUOUS_STAGE_SCALAR_LATCHES.items()
+                                }
                             if sea_state:
                                 sea_hs = _tensor_to_float_list(task_env._last_sea_hs[done_ids])
                                 sea_tp = _tensor_to_float_list(task_env._last_sea_tp[done_ids])
@@ -486,37 +508,41 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                     if len(completed) >= args_cli.episodes:
                         break
                     if ship_landing:
-                        completed.append(
-                            {
-                                "episode": len(completed),
-                                "env_id": int(env_id),
-                                "align_success": bool(align_successes[local_idx]),
-                                "success": bool(successes[local_idx]),
-                                "final_distance": final_distances[local_idx],
-                                "min_distance": min_distances[local_idx],
-                                "touchdown_distance": touchdown_distances[local_idx],
-                                "touchdown_rel_vel": touchdown_rel_vels[local_idx],
-                                "landing_time": landing_times[local_idx],
-                                "max_descent_speed": max_descent_speeds[local_idx],
-                                "mean_descent_speed": mean_descent_speeds[local_idx],
-                                # final_vertical_speed is the robot's terminal world-z velocity. Relative fields
-                                # are computed against the terminal pad velocity in the world/deck-normal frame.
-                                "final_vertical_speed": final_vertical_speeds[local_idx],
-                                "terminal_vertical_relative_speed": terminal_vertical_relative_speeds[local_idx],
-                                "terminal_relative_speed": terminal_relative_speeds[local_idx],
-                                "terminal_horizontal_error": terminal_horizontal_errors[local_idx],
-                                "terminal_surface_clearance": terminal_surface_clearances[local_idx],
-                                "terminal_pad_vertical_speed": terminal_pad_vertical_speeds[local_idx],
-                                "max_horizontal_speed": max_horizontal_speeds[local_idx],
-                                "mean_horizontal_speed": mean_horizontal_speeds[local_idx],
-                                "final_horizontal_speed": final_horizontal_speeds[local_idx],
-                                "pad_speed": pad_speeds[local_idx],
-                                "pad_speed_bucket": pad_speed_buckets[local_idx],
-                                "crash": bool(crashes[local_idx]),
-                                "terminated": bool(terminated[local_idx]),
-                                "time_out": bool(timed_out[local_idx]),
-                            }
-                        )
+                        landing_record = {
+                            "episode": len(completed),
+                            "env_id": int(env_id),
+                            "success": bool(successes[local_idx]),
+                            "episode_return": episode_returns[local_idx],
+                            "normalized_return": normalized_returns[local_idx],
+                            "final_distance": final_distances[local_idx],
+                            "min_distance": min_distances[local_idx],
+                            "touchdown_distance": touchdown_distances[local_idx],
+                            "touchdown_rel_vel": touchdown_rel_vels[local_idx],
+                            "landing_time": landing_times[local_idx],
+                            "max_descent_speed": max_descent_speeds[local_idx],
+                            "mean_descent_speed": mean_descent_speeds[local_idx],
+                            # final_vertical_speed is the robot's terminal world-z velocity. Relative fields
+                            # are computed against the terminal pad velocity in the world/deck-normal frame.
+                            "final_vertical_speed": final_vertical_speeds[local_idx],
+                            "terminal_vertical_relative_speed": terminal_vertical_relative_speeds[local_idx],
+                            "terminal_relative_speed": terminal_relative_speeds[local_idx],
+                            "terminal_horizontal_error": terminal_horizontal_errors[local_idx],
+                            "terminal_surface_clearance": terminal_surface_clearances[local_idx],
+                            "terminal_pad_vertical_speed": terminal_pad_vertical_speeds[local_idx],
+                            "max_horizontal_speed": max_horizontal_speeds[local_idx],
+                            "mean_horizontal_speed": mean_horizontal_speeds[local_idx],
+                            "final_horizontal_speed": final_horizontal_speeds[local_idx],
+                            "pad_speed": pad_speeds[local_idx],
+                            "pad_speed_bucket": pad_speed_buckets[local_idx],
+                            "crash": bool(crashes[local_idx]),
+                            "terminated": bool(terminated[local_idx]),
+                            "time_out": bool(timed_out[local_idx]),
+                        }
+                        if continuous_stage:
+                            landing_record["legacy_align_success"] = bool(legacy_align_successes[local_idx])
+                        else:
+                            landing_record["align_success"] = bool(align_successes[local_idx])
+                        completed.append(landing_record)
                         if physical_deck:
                             completed[-1].update(
                                 {
@@ -576,6 +602,14 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                                                 f"action_normal_{statistic.removeprefix('action_')}": float(values[local_idx][2]),
                                             }
                                         )
+                                        if continuous_stage:
+                                            completed[-1][f"action_stage_{statistic.removeprefix('action_')}"] = float(
+                                                values[local_idx][3]
+                                            )
+                                if continuous_stage:
+                                    completed[-1].update(
+                                        {key: values[local_idx] for key, values in continuous_stage_values.items()}
+                                    )
                                 if sea_state:
                                     completed[-1].update(
                                         {
@@ -634,6 +668,7 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                 episode_max_descent_speed[done_ids] = 0.0
                 episode_horizontal_speed_sum[done_ids] = 0.0
                 episode_max_horizontal_speed[done_ids] = 0.0
+                episode_return[done_ids] = 0.0
                 if ship_landing:
                     episode_pad_speed[done_ids] = torch.linalg.norm(task_env._pad_vel_w[done_ids, :2], dim=1)
 
@@ -677,8 +712,13 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
     print(f"num_envs: {num_envs}")
     print(f"steps: {step}")
     if ship_landing:
-        print(f"align_success_rate: {rate('align_success'):.4f}")
+        if continuous_stage:
+            print(f"legacy_align_success_rate: {rate('legacy_align_success'):.4f}")
+        else:
+            print(f"align_success_rate: {rate('align_success'):.4f}")
         print(f"landing_success_rate: {rate('success'):.4f}")
+        print(f"mean_episode_return: {mean('episode_return'):.4f}")
+        print(f"mean_normalized_return: {mean('normalized_return'):.4f}")
         print(f"mean_final_distance: {mean('final_distance'):.4f} m")
         print(f"mean_min_distance: {mean('min_distance'):.4f} m")
         touchdown_distances = success_values("touchdown_distance")
@@ -796,13 +836,34 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
                         f"{mean('controller_runtime_ms_p95'):.4f} / "
                         f"{maximum('controller_runtime_ms_max'):.4f} ms"
                     )
-                    for axis in ("t1", "t2", "normal"):
+                    action_axes = ("t1", "t2", "normal", "stage") if continuous_stage else ("t1", "t2", "normal")
+                    for axis in action_axes:
                         print(
                             f"  action_{axis} mean/std/abs_max: "
                             f"{mean(f'action_{axis}_mean'):.4f} / "
                             f"{mean(f'action_{axis}_std'):.4f} / "
                             f"{maximum(f'action_{axis}_abs_max'):.4f}"
                         )
+                if continuous_stage:
+                    print("continuous_stage_diagnostics:")
+                    for key in (
+                        "stage_mean",
+                        "stage_std",
+                        "stage_min",
+                        "stage_max",
+                        "stage_variation",
+                        "stage_saturation_ratio",
+                        "reference_variation",
+                        "terminal_alpha_mean",
+                        "terminal_alpha_max",
+                        "terminal_tilt_saturation_ratio",
+                        "terminal_attitude_conflict_mean",
+                        "terminal_attitude_conflict_max",
+                        "attitude_reference_rate_max",
+                        "contact_relative_angular_speed_max",
+                        "terminal_relative_angular_speed",
+                    ):
+                        print(f"  {key}: {mean(key):.6f}")
                 for label, bucket_names, field_name in (
                     ("deck_tilt_buckets", DECK_TILT_BUCKETS, "deck_tilt_bucket"),
                     (
@@ -862,6 +923,35 @@ def main(env_cfg: ManagerBasedRLEnvCfg | DirectRLEnvCfg | DirectMARLEnvCfg, agen
         print(f"mean_final_ang_vel: {mean('final_ang_vel'):.4f} rad/s")
     print(f"termination_rate: {rate('terminated'):.4f}")
     print(f"timeout_rate: {rate('time_out'):.4f}")
+
+    if args_cli.json is not None:
+        json_path = Path(args_cli.json).expanduser().resolve()
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        summary = summarize_continuous_stage_sanity(completed) if continuous_stage else {
+            "episodes": float(len(completed)),
+            "landing_success_rate": rate("success") if ship_landing else float("nan"),
+            "timeout_rate": rate("time_out"),
+        }
+        numeric_episode_values = [
+            float(value)
+            for episode in completed
+            for value in episode.values()
+            if isinstance(value, (int, float)) and not isinstance(value, bool)
+        ]
+        summary["all_finite_episode_metrics"] = all(math.isfinite(value) for value in numeric_episode_values)
+        payload = {
+            "task": args_cli.task,
+            "checkpoint": str(resume_path),
+            "seed": env_cfg.seed,
+            "episodes": len(completed),
+            "num_envs": num_envs,
+            "steps": step,
+            "continuous_stage": bool(continuous_stage),
+            "summary": summary,
+        }
+        with json_path.open("w") as f:
+            json.dump(payload, f, indent=2, sort_keys=True)
+        print(f"[INFO] Saved evaluation summary to: {json_path}")
 
     if args_cli.csv is not None:
         csv_path = Path(args_cli.csv).expanduser().resolve()
