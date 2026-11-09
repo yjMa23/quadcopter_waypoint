@@ -3,7 +3,7 @@
 > 项目：`/home/j/Isaac_RL_Projects/quadcopter_waypoint`
 > 冻结日期：2026-08-30
 > 文档性质：论文第一创新点的长期研究合同。它定义方法边界、阶段门、可证伪实验与允许/禁止的论文表述；历史 M0/M1/M2 benchmark 不因本文被改写。
-> 当前执行边界：S0–S6 已完成并 PASS；S7 64-env / seed42 / 30-iteration PPO sanity 已执行并 FAIL；S7-Diagnosis 已完成并归类为 D4。当前仍停止在 S7，仅允许 terminal attitude/reference interface diagnosis；S8 与 PX4 SITL 继续阻塞。
+> 当前执行边界：S0–S6 已完成并 PASS；S7 64-env / seed42 / 30-iteration PPO sanity 已执行并 FAIL；S7-Diagnosis / -2 / -3 / -4 已依次归类为 D4 / T2 / U4 / V2。当前仍停止在 S7，仅允许 moving-deck update / contact-manifold continuity diagnosis/design；S7 retry、S8 与 PX4 SITL 继续阻塞。
 
 ---
 
@@ -996,3 +996,22 @@ S7 retry allowed = NO
 ```
 
 当前第二瓶颈从“angular-rate mismatch 是否存在”进一步缩小为 **contact retention / contact physics / settle semantics**。首次接触 angular-rate mismatch 是真实因果阻塞，但不是完成 settle 的充分解释。下一步仍只能做 diagnosis-only：在不调整 friction/restitution、mass/inertia、controller gain、stage/reference、contact/success threshold 和 `settle_hold_steps` 的前提下，解释为何 kinematically-safe touchdown 后 contact 会立即丢失；在此之前不实现 deployable angular-rate controller/authority allocator，不进入 PPO retry 或 S8。
+
+S7-Diagnosis-4 已完成并精确复现 U4：首次接触仍为 `144/3`、`XY=0.034619 m`，held oracle 后 `safe_contact=true`，但首次 contact loss 固定出现在下一 policy boundary 后的首个 physics substep `145/0`。关键新证据是 Deck 配置为 kinematic rigid body：在四个 100 Hz physics substeps 内 realized pose 始终等于上一绝对 command，尽管 root velocity 非零；随后 25 Hz `_write_absolute_deck_state()` 一次性推进 `5.908 mm / 0.0006905 rad`，分别约为单个 100 Hz 连续运动步长的 `3.963x / 3.875x`，并包含 `-1.855 mm` deck-normal jump。该首个 rewrite 后样本中 current raw/filtered contact force 同时从 `0.076684 N` 变为 `0 N`，但 analytic proxy 仍为 `surface_clearance=-0.018777 m`、normal relative speed `-0.055883 m/s`；一个 physics substep 后 raw/filtered force 又恢复到 `0.024109 N`。
+
+settle temporal attribution 不支持 V4：首次接触后的最长 physical/safe-contact 连续段仅 `0.02 s`，geometry-shadow safe 最长 `0.09 s`，都小于冻结的 `3 × 0.04 = 0.12 s` settle interval。Crazyflie 实际 collision prim 与 sensor filtered rigid body 已确认，但 collision bbox 无法从当前加载 USD 得到有效有限范围，因此 `0.035 m` landing proxy 与真实 collider 底部的定量偏差仍不可证明，V1 保持 INCONCLUSIVE。由于 kinematic Deck 下简单 suppress pose write 会直接冻结甲板、无法形成干净的 continuous-motion Case B，本轮不为 counterfactual 修改 production source。
+
+正式更新：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis   = D4
+S7-Diagnosis-2 = T2
+S7-Diagnosis-3 = U4
+S7-Diagnosis-4 = V2
+S7 retry allowed = NO
+NEXT = preregister physically consistent moving-deck update semantics diagnosis/design
+```
+
+因此当前最小下一步不是 angular-rate controller、friction/PhysX tuning 或 PPO retry，而是冻结所有 controller/reference/contact threshold/material 参数，先设计并验证 **100 Hz physics-rate contact-manifold continuity** 的移动甲板更新语义。

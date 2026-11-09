@@ -366,3 +366,24 @@ S7 = FAIL
 S8 = BLOCKED
 S7 retry allowed = NO
 ```
+
+## S7-Diagnosis-4 follow-up — Contact retention / settle semantics
+
+The U4 held-oracle state was reproduced again at `144/3`, `XY=0.034619 m`; post-intervention relative angular speed remained mean/max `0.002643/0.005286 rad/s`, but the first physical contact was lost at `145/0`, exactly the first physics substep after the next policy-boundary absolute Deck state write.
+
+The Deck is configured as a kinematic rigid body. Its realized pose stayed at the previous absolute command through the four preceding 100 Hz substeps despite a nonzero root velocity, then the 25 Hz write advanced pose by `5.908 mm / 0.0006905 rad` in one operation (`3.963x / 3.875x` the motion expected over one 100 Hz substep). At that first post-write sample, current `force_matrix_w`, `net_forces_w`, and filtered force all became zero; contact returned one substep later at `0.024109 N`. The geometry proxy still reported `surface_clearance=-0.018777 m`, but its `0.035 m` landing offset is not a measured collider penetration and the actual collision prim BBox could not be resolved to a valid finite range, so V1 is not proven.
+
+The longest physical and production-safe contact intervals after first contact were only `0.02 s`; shadow geometry-safe duration was `0.09 s`, below the frozen `0.12 s` settle interval. Therefore V4 is not the dominant mechanism.
+
+Formal follow-up classification:
+
+```text
+S7-Diagnosis-4 = V2
+most likely current bottleneck = 25 Hz absolute moving-deck pose rewrite / contact-manifold continuity
+production contact/geometry semantics implicated = INCONCLUSIVE
+moving-deck absolute-state update implicated = YES
+angular-rate redesign next = NO
+S7 retry allowed = NO
+```
+
+This does not revise the U4 finding that first-contact angular mismatch is causal. It establishes that removing that mismatch is insufficient while the moving kinematic Deck is advanced through policy-rate absolute pose rewrites that disrupt contact retention.

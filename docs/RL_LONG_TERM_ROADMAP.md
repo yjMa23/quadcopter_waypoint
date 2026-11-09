@@ -1006,6 +1006,25 @@ NEXT = contact-retention / contact-physics / settle-semantics diagnosis-only
 
 因此当前不进入 deployable angular-rate/authority redesign；先解释为何 angular mismatch 被强 oracle 消除、kinematic predicates 通过后仍无法保持 contact。下一轮仍禁止 PPO、reward/controller/stage tuning、success/contact threshold tuning、friction/restitution/mass/inertia/PhysX tuning 与 S8。
 
+S7-Diagnosis-4 已完成。U4 首次接触再次精确复现于 `144/3`、`XY=0.034619 m`；held oracle 将 relative angular speed 压到 mean/max `0.002643/0.005286 rad/s`，但 first contact 仅存活 `0.01 s`，并在下一 policy boundary 后首个 physics substep `145/0` 丢失。Deck 是 kinematic rigid body；四个 100 Hz substeps 内 pose 保持在上一 absolute command，而下一 25 Hz absolute-state write 一次跳变 `5.908 mm / 0.0006905 rad`，约为单 physics-substep 连续位移/转角的 `3.963x / 3.875x`。contact loss 时 current raw/filtered force 同时为 `0 N`，一个 substep 后恢复至 `0.024109 N`，说明首个 loss 是 current contact-pair/manifold 的瞬时消失，而非 filter 对非零 current raw force 的删除。
+
+analytic proxy 在 loss 时仍满足 `surface_clearance=-0.018777 m`、normal relative speed `-0.055883 m/s`，但 proxy 不等同于 collider penetration；实际 Crazyflie collision prim 已确认，定量 collider bottom offset 因当前 USD BBox 无有效有限范围而保持未知。因此 sensor/collider/proxy contract 仍需后续验证，但本轮主分类不是 V1。物理/safe contact 最长仅 `0.02 s`，shadow geometry-safe 最长 `0.09 s`，均不足冻结 `0.12 s` settle interval，故 V4 被排除。
+
+状态更新：
+
+```text
+S7 = FAIL
+S8 = BLOCKED
+S7-Diagnosis   = D4
+S7-Diagnosis-2 = T2
+S7-Diagnosis-3 = U4
+S7-Diagnosis-4 = V2
+S7 retry allowed = NO
+NEXT = physically consistent moving-deck update semantics diagnosis/design only
+```
+
+V2 当前含义是：**25 Hz absolute moving-deck pose rewrite / contact-manifold continuity 是最可能的当前瓶颈**。由于 kinematic Deck 下“post-contact no absolute write”会冻结 deck，而不是构造连续运动反事实，Case B 被明确标记为 INCONCLUSIVE/SKIPPED，production source 未为诊断重构。下一步仍不得调 friction、PhysX、threshold、controller 或直接 retry S7。
+
 仍禁止：
 
 ```text
