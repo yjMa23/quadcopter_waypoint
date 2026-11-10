@@ -265,11 +265,7 @@ class QuadcopterShipLandingPx4ContinuousStageEnv(QuadcopterShipLandingPx4Hierarc
         )
 
         kinematics = self._contact_kinematics()
-        self._terminal_alpha = terminal_alignment_weight(
-            self._landing_stage,
-            kinematics["surface_clearance"],
-            self._continuous_guidance_config,
-        )
+        self._terminal_alpha = self._reference_alignment_weight(kinematics)
         q_deck = deck_pose_w[:, 3:7]
         q_blend = shortest_quaternion_slerp(
             self._velocity_attitude_reference_wxyz,
@@ -306,6 +302,12 @@ class QuadcopterShipLandingPx4ContinuousStageEnv(QuadcopterShipLandingPx4Hierarc
         )
         self._record_reference_diagnostics(actions)
         self._record_continuous_diagnostics(kinematics)
+
+    def _reference_alignment_weight(self, kinematics: dict[str, torch.Tensor]) -> torch.Tensor:
+        """Return legacy terminal blending weight; versioned children may select velocity attitude."""
+        return terminal_alignment_weight(
+            self._landing_stage, kinematics["surface_clearance"], self._continuous_guidance_config
+        )
 
     def _apply_action(self) -> None:
         """Submit a physics endpoint, then run the unchanged 100 Hz loops with the held attitude reference."""
