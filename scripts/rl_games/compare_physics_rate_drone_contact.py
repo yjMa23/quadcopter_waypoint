@@ -17,6 +17,11 @@ parser.add_argument("--mode", choices=("policy_rate_absolute_v0", "physics_rate_
 parser.add_argument("--oracle", choices=("on", "off"), required=True)
 parser.add_argument("--output-dir", type=Path, required=True)
 parser.add_argument("--max-policy-steps", type=int, default=300)
+parser.add_argument("--post-loss-physics-substeps", type=int, default=8,
+                    help="Historical default is 8; use 0 for the full frozen-controller horizon.")
+parser.add_argument("--seed", type=int, default=145)
+parser.add_argument("--post-settle-policy-steps", type=int, default=0,
+                    help="Diagnostic observation after success; does not alter the production success rule.")
 parser.add_argument("--video", action="store_true")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
@@ -102,11 +107,12 @@ def initialize_robot(task) -> None:
 def run(env, task, video) -> tuple[list[dict], dict]:
     """Run the original held-reference/oracle protocol; return SI physics traces and frozen settle metrics.
 
-    Oracle stops at the first contact loss. Both modes stop eight physics samples
-    after that loss (at a policy end), or at the original termination/horizon.
+    Oracle stops at the first contact loss. By default both modes stop eight
+    physics samples later; an explicit zero post-loss limit instead runs until
+    the unchanged physical termination or horizon. The protocol is saved in JSON.
     Only _get_dones at policy ends changes production settle counts.
     """
-    env.reset(seed=145)
+    env.reset(seed=args.seed)
     trajectory_parameters = {name: getattr(task, name)[0].cpu().tolist() for name in (
         "_deck_origin_xy_w", "_deck_xy_velocity_w", "_pad_heave_amp", "_pad_heave_omega",
         "_deck_heave_phase0", "_deck_roll_amp", "_deck_roll_omega", "_deck_roll_phase0",
@@ -119,6 +125,7 @@ def run(env, task, video) -> tuple[list[dict], dict]:
     previous_pose, _ = raw_deck(task)
     boundary_jumps = []
     stop_reason = "horizon"
+    first_success_policy_step = None
     for policy_step in range(args.max_policy_steps):
         before = task._compute_landing_terms()
         action, phase = scripted_action(task, policy_step, float(before["landing_surface_clearance"][0]), latched)
@@ -212,11 +219,25 @@ def run(env, task, video) -> tuple[list[dict], dict]:
             draw.text((10, 8), f"{args.mode} | CPU | {label}", fill="white")
             draw.text((10, 30), f"t={rows[-1]['elapsed_s']:.2f}s contact={previous_contact} settle={int(task._settle_hold_steps[0])}", fill="white")
             video.append_data(np.asarray(frame))
-        if bool(terminated[0]) or bool(timeout[0]):
-            stop_reason = "settle" if bool(task._successful_settle[0]) else "physical_termination" if bool(terminated[0]) else "timeout"
+        successful = bool(task._successful_settle[0])
+        if successful and first_success_policy_step is None:
+            first_success_policy_step = policy_step
+        if (first_success_policy_step is not None and args.post_settle_policy_steps > 0
+                and policy_step - first_success_policy_step >= args.post_settle_policy_steps):
+            stop_reason = "settle" if successful else "post_settle_contact_not_retained"
             break
-        if loss_index is not None and len(rows) - loss_index >= 8:
-            stop_reason = "original_eight_post_loss_sample_limit"
+            # success event. A physical crash/timeout still stops immediately.
+            observing_success = (successful and args.post_settle_policy_steps > 0
+                                 and policy_step - first_success_policy_step < args.post_settle_policy_steps
+                                 and not bool(terms["crash"][0]) and not bool(timeout[0]))
+            if not observing_success:
+                stop_reason = ("physical_termination" if bool(terms["crash"][0])
+                               else "settle" if successful else "physical_termination" if bool(terminated[0]) else "timeout")
+                break
+        if (args.post_loss_physics_substeps > 0 and loss_index is not None
+                and len(rows) - loss_index >= args.post_loss_physics_substeps):
+            stop_reason = ("original_eight_post_loss_sample_limit" if args.post_loss_physics_substeps == 8
+                           else "configured_post_loss_sample_limit")
             break
     contact_rows = [r for r in rows if r["contact"]]
     after_first = rows[next((i for i, r in enumerate(rows) if r["contact"]), len(rows)):]
@@ -236,7 +257,11 @@ def run(env, task, video) -> tuple[list[dict], dict]:
         "max_fd_angular_velocity_error_radps": max(r["fd_angular_velocity_error_radps"] for r in rows),
         "max_contact_relative_angular_speed_radps": max((r["pre_oracle_relative_angular_speed_radps"] for r in contact_rows), default=None),
         "max_production_settle_count": max_settle,
+        "first_production_settle_time_s": (first_success_policy_step + 1) * task.step_dt if first_success_policy_step is not None else None,
+        "post_settle_policy_steps_observed": policy_step - first_success_policy_step if first_success_policy_step is not None else 0,
+        "continuous_physics_settle_qualified_diagnostic_only": longest_safe * task.physics_dt >= task.cfg.settle_hold_steps * task.step_dt,
         "production_successful_settle": bool(task._successful_settle[0]),
+        "production_settle_reached_at_least_once": first_success_policy_step is not None,
         "stop_reason": stop_reason, "physics_samples": len(rows),
     }
     return rows, metrics
@@ -246,9 +271,11 @@ def main() -> None:
     """Persist same-backend CSV/JSON and optional rendered video; raise if corrected raw motion fails."""
     if args.device != "cpu":
         raise ValueError("This comparison is qualified only for --device cpu")
+    if args.post_loss_physics_substeps < 0 or args.post_settle_policy_steps < 0:
+        raise ValueError("Post-loss and post-settle steps must be nonnegative")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     cfg = QuadcopterShipLandingPx4ContinuousStageEnvCfg()
-    cfg.sim.device, cfg.scene.num_envs, cfg.seed, cfg.debug_vis = "cpu", 1, 145, False
+    cfg.sim.device, cfg.scene.num_envs, cfg.seed, cfg.debug_vis = "cpu", 1, args.seed, False
     cfg.deck_motion_mode = args.mode
     env = gym.make("Isaac-Quadcopter-ShipLanding-Px4ContinuousStage-Direct-v0", cfg=cfg,
                    render_mode="rgb_array" if args.video else None)
@@ -267,7 +294,10 @@ def main() -> None:
                        and metrics["max_fd_velocity_error_mps"] <= 1e-4 and metrics["max_fd_angular_velocity_error_radps"] <= 2e-4
                        and metrics["max_policy_boundary_position_jump_m"] == 0)
         summary = {
-            "mode": args.mode, "oracle": args.oracle, "seed": 145, "num_envs": 1,
+            "mode": args.mode, "oracle": args.oracle, "seed": args.seed, "num_envs": 1,
+            "post_settle_policy_steps": args.post_settle_policy_steps,
+            "post_loss_physics_substeps": args.post_loss_physics_substeps,
+            "protocol": "full_horizon" if args.post_loss_physics_substeps == 0 else "post_loss_limited",
             "label": "DIAGNOSTIC ONLY / NON-DEPLOYABLE" if args.oracle == "on" else "Oracle OFF; frozen diagnostic reference/controller",
             "backend": {"gpu_dynamics": SimulationManager.is_gpu_dynamics_enabled(),
                         "broadphase": SimulationManager.get_broadphase_type(),

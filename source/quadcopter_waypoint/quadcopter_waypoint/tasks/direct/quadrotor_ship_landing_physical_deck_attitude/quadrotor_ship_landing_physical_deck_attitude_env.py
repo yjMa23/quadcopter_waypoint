@@ -32,7 +32,7 @@ from quadcopter_waypoint.utils.physical_deck_attitude_math import (
     world_angular_velocity_from_quat_delta,
 )
 from quadcopter_waypoint.utils.deck_kinematic_motion import (
-    require_cpu_target_backend, require_zero_reset_twist, submit_pose_target,
+    require_cpu_target_backend, reset_kinematic_native_state, submit_pose_target,
 )
 
 
@@ -41,7 +41,7 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnvCfg(QuadcopterShipLandingPhysi
     """Translating/heaving/tilting deck; corrected CPU motion is explicitly opt-in."""
 
     observation_space = 22
-    # Experimental v1 rejects resets carrying native CPU twist; reset qualification is incomplete.
+    # Corrected CPU targets are opt-in; legacy task/checkpoint semantics stay unchanged.
     deck_motion_mode = "policy_rate_absolute_v0"
 
     # The higher center height guarantees every bottom corner remains above GroundSlab across the full
@@ -274,11 +274,13 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         """Initialize selected world poses, or perform the legacy policy write; never use v1 at runtime.
 
         Poses use meters/wxyz. CPU kinematic velocity writes are unsupported; v1
-        resets seed a same-pose target with zero command interval twist. Native
-        CPU readback can retain the prior solved twist until the next solve; it
-        is never replaced with this command cache in observations/references.
+        resets clear native velocity/old targets through indexed simulation flags,
+        then seed a same-pose target with zero interval twist. No global solve or
+        replacement of raw readback with command-cache zeros is performed.
         """
         pose, velocity, roll, pitch = self._compute_absolute_deck_state(env_ids)
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            reset_kinematic_native_state(self._deck.root_physx_view, env_ids)
         self._deck.write_root_pose_to_sim(pose, env_ids)
         if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
             submit_pose_target(self._deck.root_physx_view, self._deck_targets_xyzw, pose, env_ids)
@@ -640,18 +642,14 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         self._last_max_deck_angular_velocity_consistency_error[env_ids] = self._max_deck_angular_velocity_consistency_error[env_ids]
 
     def _reset_idx(self, env_ids: torch.Tensor | None) -> None:
-        """Initialize selected t=0 episode state and same-pose targets, or raise before a stale-twist reset.
+        """Reset selected episodes without stepping other environments or carrying native twist.
 
-        CPU native kinematic twist cannot be reset by the installed setter. Until
-        that isolation is supported, moving-episode resets fail explicitly before
-        any pose/clock/target changes; v1 is not a reset-qualified production task.
+        Parent code first latches terminal metrics and samples the next trajectory.
+        The final reset write clears only selected native velocities/targets, then
+        initializes the t=0 pose. Runtime controller and contact parameters do not change.
         """
         self._ensure_attitude_buffers()
         self._ensure_attitude_metric_buffers()
-        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
-            selected = self._robot._ALL_INDICES if env_ids is None else env_ids
-            if torch.any(self._deck_command_valid[selected]):
-                require_zero_reset_twist(self._deck.root_physx_view.get_velocities()[selected])
         # Parent resets temporarily store sampled trajectory velocity in the legacy
         # interface. Preserve it until captured: CPU raw kinematic velocity is zero
         # at initialization and must not erase the requested translating trajectory.

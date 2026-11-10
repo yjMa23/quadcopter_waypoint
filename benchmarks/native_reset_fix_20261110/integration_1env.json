@@ -1,0 +1,307 @@
+{
+  "status": "PASS",
+  "num_envs": 1,
+  "physics_dt_s": 0.01,
+  "policy_dt_s": 0.04,
+  "full_reset": "PASS",
+  "partial_reset": "PASS",
+  "reset_cycles": 10,
+  "native_twist_cleared": true,
+  "global_reset_steps_added": 0,
+  "reset_history_independent_observation_and_first_reference": true,
+  "untouched_state_exactly_equal": true,
+  "next_substep_pose_and_twist": "PASS",
+  "rollout_policy_steps": 256,
+  "automatic_resets": 5,
+  "policy_does_not_advance_clock": true,
+  "target_does_not_rewrite_actual_pose": true,
+  "reset_twist_evidence": [
+    {
+      "cycle": 0,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128556311130524,
+          -0.07641911506652832,
+          -0.03195099160075188,
+          -0.00711123738437891,
+          -0.00018495050608180463
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 1,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08591413497924805,
+          0.1312851905822754,
+          -0.08417367935180664,
+          -0.03164045885205269,
+          -0.006966958753764629,
+          -0.00019206490833312273
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 2,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128593564033508,
+          -0.09167790412902832,
+          -0.031311869621276855,
+          -0.0068159764632582664,
+          -0.00019870061078108847
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 3,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128556311130524,
+          -0.09890496730804443,
+          -0.0309637188911438,
+          -0.006658007390797138,
+          -0.00020483715343289077
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 4,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128556311130524,
+          -0.10583996772766113,
+          -0.030598241835832596,
+          -0.006493658293038607,
+          -0.00021046801703050733
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 5,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.1312851905822754,
+          -0.11245310306549072,
+          -0.030213957652449608,
+          -0.006323112174868584,
+          -0.000215572101296857
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 6,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08591413497924805,
+          0.1312851905822754,
+          -0.11873245239257812,
+          -0.029811976477503777,
+          -0.0061464146710932255,
+          -0.00022013773559592664
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 7,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08591413497924805,
+          0.1312851905822754,
+          -0.12465715408325195,
+          -0.029391925781965256,
+          -0.005963521543890238,
+          -0.00022415697458200157
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 8,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128593564033508,
+          -0.13020634651184082,
+          -0.02895474061369896,
+          -0.005774941295385361,
+          -0.00022762030130252242
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    },
+    {
+      "cycle": 9,
+      "selected": [
+        0
+      ],
+      "before_twist_w": [
+        [
+          0.08590817451477051,
+          0.13128593564033508,
+          -0.13537108898162842,
+          -0.02850060909986496,
+          -0.005580815486609936,
+          -0.00023052270989865065
+        ]
+      ],
+      "after_twist_w": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "global_time_unchanged": true,
+      "untouched_exactly_equal": true
+    }
+  ],
+  "landing_success_claim": false,
+  "backend": {
+    "gpu_dynamics": false,
+    "broadphase": "MBP",
+    "suppress_readback": false,
+    "tensor_device": "cpu"
+  }
+}

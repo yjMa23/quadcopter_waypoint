@@ -1,0 +1,8 @@
+{
+  "source_commit": "10768db",
+  "command": "scripts/rl_games/check_physics_rate_task_integration.py --headless --device cpu --num_envs 1 --output logs/reset_native_fix/baseline_1env.json",
+  "observed_status": "BLOCKED",
+  "observed_error": "CPU kinematic reset twist isolation is unsupported: native previous-interval twist remains; refusing to initialize a new episode with a stale held reference",
+  "raw_result_path": "logs/reset_native_fix/baseline_1env.json",
+  "scope": "Observed before any production fix in this session; original full traceback remains at raw_result_path"
+}

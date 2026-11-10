@@ -376,6 +376,12 @@ class QuadcopterShipLandingPhysicalDeckEnv(QuadcopterShipLandingHeaveEnv):
         self._last_maximum_penetration[env_ids] = self._maximum_penetration[env_ids]
 
     def _reset_idx(self, env_ids: torch.Tensor | None):
+        """Reset selected bodies while retaining sampled motion for target-driven subclasses.
+
+        Legacy tasks write their twist as before. Corrected kinematic tasks capture
+        the sampled trajectory in the subclass, then reset native pose/target;
+        calling the CPU velocity setter here is invalid for kinematic bodies.
+        """
         super()._reset_idx(env_ids)
         if env_ids is None or len(env_ids) == self.num_envs:
             env_ids = self._robot._ALL_INDICES
@@ -386,8 +392,9 @@ class QuadcopterShipLandingPhysicalDeckEnv(QuadcopterShipLandingHeaveEnv):
         deck_velocity_w = torch.zeros(len(env_ids), 6, device=self.device)
         deck_velocity_w[:, :3] = self._pad_vel_w[env_ids]
         self._deck.write_root_pose_to_sim(deck_pose_w, env_ids)
-        self._deck.write_root_velocity_to_sim(deck_velocity_w, env_ids)
-        self._sync_pad_state_from_deck()
+        if getattr(self.cfg, "deck_motion_mode", "policy_rate_absolute_v0") == "policy_rate_absolute_v0":
+            self._deck.write_root_velocity_to_sim(deck_velocity_w, env_ids)
+            self._sync_pad_state_from_deck()
         self._previous_horizontal_error[env_ids] = torch.linalg.norm(
             self._pad_pos_w[env_ids, :2] - self._robot.data.root_pos_w[env_ids, :2], dim=1
         )

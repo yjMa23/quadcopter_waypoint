@@ -2,7 +2,9 @@
 
 基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：优先建立可信接触仿真与高并行 stress-test 平台，历史 RL 任务与 benchmark 保留原语义。
 
-2026-11-10 当前入口：[真实任务接入与旧/新对照](docs/physics_rate_task_integration_acceptance.md)。CPU 首 episode 的 physics-rate target 运动通过测量检查，1/16-env reset 暴露 native twist 遗留并明确报错；**完整任务接入未通过**。唯一 GPU readback 候选在 mixed 接触 gate 失败，**GPU acceleration 未完成**。不启动 PPO、S7 retry、S8 或 SITL。
+2026-11-10 当前入口：[原生 reset 修复与完整时域验证](docs/native_reset_resolution.md)。**CPU 原生 twist 遗留已修复**：1/16-env 各 10 轮完整/部分重置、256 个策略步及自动重置通过。关闭 oracle 的完整诊断轨迹在 145/146/147 三个种子均达到原 settle 判据；额外观察 1 秒时，145/146 保持，147 未保持，不能声称全面稳定着陆。GPU 修正路径仍未通过资格化；全量测试仍有 4 个历史资产缺失失败。未启动 PPO、S7 retry、S8 或 SITL。
+
+历史过程：[真实任务接入与旧/新对照](docs/physics_rate_task_integration_acceptance.md) 中的 reset BLOCKED 已由上述修复取代，原始证据保留。
 
 上一轮记录：[5090 环境复现与 CPU contact reference](docs/physics_rate_deck_contact_acceptance.md)。
 

@@ -1,0 +1,156 @@
+{
+  "mode": "physics_rate_kinematic_v1",
+  "oracle": "off",
+  "seed": 146,
+  "num_envs": 1,
+  "post_settle_policy_steps": 25,
+  "post_loss_physics_substeps": 0,
+  "protocol": "full_horizon",
+  "label": "Oracle OFF; frozen diagnostic reference/controller",
+  "backend": {
+    "gpu_dynamics": false,
+    "broadphase": "MBP",
+    "suppress_readback": false,
+    "tensor_frontend": "omni.physics.tensors.impl.frontend_torch",
+    "tensor_backend": "omni.physics.tensors.bindings._physicsTensors",
+    "tensor_device": "cpu"
+  },
+  "physics_dt_s": 0.01,
+  "policy_dt_s": 0.04,
+  "cpu_legacy_velocity_limitation": "CPU kinematic velocity writes are rejected; legacy cached twist is not GPU-equivalent",
+  "corrected_motion_gate": true,
+  "production_settle_definition": "unchanged policy-end samples; physics counters diagnostic only",
+  "metrics": {
+    "trajectory_parameters": {
+      "_deck_origin_xy_w": [
+        0.1730252504348755,
+        -0.05981725454330444
+      ],
+      "_deck_xy_velocity_w": [
+        -0.07605595886707306,
+        0.1016303077340126
+      ],
+      "_pad_heave_amp": 0.09867126494646072,
+      "_pad_heave_omega": 1.5987898111343384,
+      "_deck_heave_phase0": 0.027280965819954872,
+      "_deck_roll_amp": 0.03911338374018669,
+      "_deck_roll_omega": 0.7972154021263123,
+      "_deck_roll_phase0": 2.990276575088501,
+      "_deck_pitch_amp": 0.07722616195678711,
+      "_deck_pitch_omega": 0.7771150469779968,
+      "_deck_pitch_phase0": 5.452442169189453
+    },
+    "first_contact": {
+      "mode": "physics_rate_kinematic_v1",
+      "oracle": "off",
+      "policy_step": 92,
+      "physics_substep": 1,
+      "physics_index": 369,
+      "elapsed_s": 3.7,
+      "deck_time_s": 3.7099969387054443,
+      "phase": "descent",
+      "contact": true,
+      "first_contact": true,
+      "contact_loss": false,
+      "loss_at_policy_boundary": false,
+      "policy_boundary_position_jump_m": 0.0,
+      "policy_boundary_orientation_jump_rad": 0.0,
+      "oracle_active": false,
+      "force_n": 0.08230651915073395,
+      "clearance_m": -0.01684553548693657,
+      "relative_normal_velocity_mps": -0.1164802834391594,
+      "relative_tangential_speed_mps": 0.03852546215057373,
+      "relative_angular_speed_radps": 1.8996914625167847,
+      "pre_oracle_relative_angular_speed_radps": 1.8996914625167847,
+      "xy_error_m": 0.03201359137892723,
+      "safe_contact": false,
+      "position_error_m": 0.0,
+      "orientation_error_rad": 5.729816621169448e-11,
+      "fd_velocity_error_mps": 0.0,
+      "fd_angular_velocity_error_radps": 1.825493285423363e-07,
+      "production_settle_count": 0,
+      "production_settle_sample": false,
+      "actual_pose_wxyz": [
+        -0.10914212465286255,
+        0.31723088026046753,
+        0.2685495913028717,
+        0.9993938207626343,
+        -0.0064302971586585045,
+        0.03421444445848465,
+        0.00022014249407220632
+      ],
+      "actual_twist_w": [
+        -0.07605552673339844,
+        0.10163187980651855,
+        0.14911890029907227,
+        0.029335906729102135,
+        -0.02758992835879326,
+        -0.0020150623749941587
+      ],
+      "target_pose_wxyz": [
+        -0.10914212465286255,
+        0.31723088026046753,
+        0.2685495913028717,
+        0.9993938207626343,
+        -0.0064302971586585045,
+        0.03421444445848465,
+        0.00022014249407220632
+      ],
+      "interval_target_twist_w": [
+        -0.07605552673339844,
+        0.10163187980651855,
+        0.14911890029907227,
+        0.029335904866456985,
+        -0.027589745819568634,
+        -0.0020150619093328714
+      ],
+      "relative_velocity_w": [
+        -0.03510092943906784,
+        -0.028756611049175262,
+        -0.11398617923259735
+      ],
+      "relative_angular_velocity_w": [
+        -1.3158763647079468,
+        1.3678486347198486,
+        0.07929287850856781
+      ],
+      "robot_pose_wxyz": [
+        -0.13874110579490662,
+        0.30707836151123047,
+        0.3088965117931366,
+        0.999978244304657,
+        -0.004312496166676283,
+        0.004991674795746803,
+        0.0001896519970614463
+      ],
+      "robot_twist_w": [
+        -0.06490668654441833,
+        0.11733536422252655,
+        0.03318123519420624,
+        -1.2865405082702637,
+        1.3402587175369263,
+        0.07727781683206558
+      ]
+    },
+    "longest_continuous_contact_s": 1.12,
+    "longest_physics_safe_contact_s_diagnostic_only": 1.12,
+    "policy_boundary_contact_losses": 0,
+    "all_contact_losses": 3,
+    "separation_samples_after_contact": 0,
+    "upward_rebound_samples_after_contact": 9,
+    "max_policy_boundary_position_jump_m": 0.0,
+    "max_position_error_m": 0.0,
+    "max_orientation_error_rad": 9.34487243142712e-09,
+    "max_fd_velocity_error_mps": 0.0,
+    "max_fd_angular_velocity_error_radps": 3.688037395477295e-07,
+    "max_contact_relative_angular_speed_radps": 2.166105031967163,
+    "max_production_settle_count": 28,
+    "first_production_settle_time_s": 5.92,
+    "post_settle_policy_steps_observed": 25,
+    "continuous_physics_settle_qualified_diagnostic_only": true,
+    "production_successful_settle": true,
+    "production_settle_reached_at_least_once": true,
+    "stop_reason": "settle",
+    "physics_samples": 692
+  }
+}
