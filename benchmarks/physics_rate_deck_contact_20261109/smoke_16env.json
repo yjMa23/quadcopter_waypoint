@@ -1,0 +1,486 @@
+{
+  "task_id": "Isaac-Quadcopter-ShipLanding-Px4ContinuousStage-Direct-v0",
+  "seed": 42,
+  "device": "cuda:0",
+  "num_envs": 16,
+  "physics_hz": 100,
+  "policy_hz": 25,
+  "policy_steps": 45,
+  "tensor_contract": {
+    "_landing_stage": {
+      "shape": [
+        16
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_stage_raw": {
+      "shape": [
+        16
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_delta_stage": {
+      "shape": [
+        16
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_relative_velocity_target_d": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_relative_velocity_ref_d": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_deck_contact_velocity_ref_w": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_velocity_reference_w": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_velocity_reference_ned": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_terminal_alpha": {
+      "shape": [
+        16
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_deck_heading_w": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_velocity_attitude_reference_wxyz": {
+      "shape": [
+        16,
+        4
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_attitude_reference_wxyz": {
+      "shape": [
+        16,
+        4
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_attitude_reference_rate": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_relative_angular_velocity_w": {
+      "shape": [
+        16,
+        3
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    },
+    "_relative_angular_speed": {
+      "shape": [
+        16
+      ],
+      "device": "cuda:0",
+      "dtype": "torch.float32",
+      "finite": true
+    }
+  },
+  "per_env": [
+    {
+      "env_id": 0,
+      "scenario": "static_hover_a",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        1.9400272499581206e-09,
+        1.0354736623696681e-08,
+        7.227537648079418e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 1,
+      "scenario": "static_hover_b",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        5.057842508442036e-17,
+        1.035474106458878e-08,
+        1.1118564591526574e-26
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 2,
+      "scenario": "stage_ramp_a",
+      "stage_min": 0.0,
+      "stage_max": 0.8973641991615295,
+      "max_abs_delta_stage": 0.022723853588104248,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        5.057842508442036e-17,
+        1.035474106458878e-08,
+        1.1118564591526574e-26
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 3,
+      "scenario": "stage_ramp_b",
+      "stage_min": 0.0,
+      "stage_max": 0.8973641991615295,
+      "max_abs_delta_stage": 0.022723853588104248,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        1.9975230358681983e-09,
+        1.0354735735518261e-08,
+        7.227559878558381e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 4,
+      "scenario": "constant_xy_deck_x",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        2.3946324922974327e-09,
+        0.0,
+        0.0
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 5,
+      "scenario": "constant_xy_deck_y",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        0.0,
+        1.0369616276761917e-08,
+        0.0
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 6,
+      "scenario": "heave_positive_phase",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08830782026052475,
+      "max_abs_attitude_reference_rate_radps": [
+        7.864076228457579e-16,
+        1.317090703167878e-08,
+        7.784846109782356e-26
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 7,
+      "scenario": "heave_negative_phase",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08899569511413574,
+      "max_abs_attitude_reference_rate_radps": [
+        2.725998315966649e-09,
+        1.0284270324234512e-08,
+        8.772584370297177e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 8,
+      "scenario": "normal_descent_ramp",
+      "stage_min": 0.0,
+      "stage_max": 0.8973641991615295,
+      "max_abs_delta_stage": 0.022723853588104248,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "max_abs_attitude_reference_rate_radps": [
+        2.350396766104268e-09,
+        1.2942797944504036e-08,
+        8.334040092891469e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 9,
+      "scenario": "normal_descent_terminal",
+      "stage_min": 0.07999999821186066,
+      "stage_max": 0.9997797608375549,
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.0852024108171463,
+      "max_abs_attitude_reference_rate_radps": [
+        2.3419901573618063e-09,
+        1.433508334258704e-08,
+        7.906360315843763e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 10,
+      "scenario": "terminal_attitude_roll",
+      "stage_min": 0.07999999821186066,
+      "stage_max": 0.9997797608375549,
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 1.009602665901184,
+      "max_abs_attitude_reference_rate_radps": [
+        0.24217301607131958,
+        1.5415782428362945e-08,
+        3.4795147318966713e-10
+      ],
+      "max_q_ref_norm_error": 5.960464477539063e-08,
+      "max_q_ref_tilt_deg": 4.5951666831970215,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 11,
+      "scenario": "terminal_attitude_pitch",
+      "stage_min": 0.07999999821186066,
+      "stage_max": 0.9997797608375549,
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.8362324237823486,
+      "max_abs_attitude_reference_rate_radps": [
+        3.949504334688214e-10,
+        0.19374775886535645,
+        4.599477396172169e-11
+      ],
+      "max_q_ref_norm_error": 5.960464477539063e-08,
+      "max_q_ref_tilt_deg": 3.6872174739837646,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 12,
+      "scenario": "static_yaw_15deg",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865181356668472,
+      "max_abs_attitude_reference_rate_radps": [
+        1.339917332643381e-07,
+        2.487253141225665e-07,
+        1.4999998807907104
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 13,
+      "scenario": "off_center_contact_point_rotation",
+      "stage_min": 0.0,
+      "stage_max": 0.0,
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.0841515064239502,
+      "max_abs_attitude_reference_rate_radps": [
+        0.005333264358341694,
+        0.0020433308091014624,
+        2.1795247562295117e-07
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 14,
+      "scenario": "recovery_high_to_low",
+      "stage_min": 0.011129493825137615,
+      "stage_max": 0.9673196077346802,
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.12150745838880539,
+      "max_abs_attitude_reference_rate_radps": [
+        1.8571618687346358e-09,
+        1.0354816559754454e-08,
+        7.181505563978725e-19
+      ],
+      "max_q_ref_norm_error": 0.0,
+      "max_q_ref_tilt_deg": 0.0,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    },
+    {
+      "env_id": 15,
+      "scenario": "mixed_velocity_heave_tilt",
+      "stage_min": 0.07999999821186066,
+      "stage_max": 0.7998657822608948,
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.25986719131469727,
+      "max_abs_attitude_reference_rate_radps": [
+        0.39810746908187866,
+        0.39349520206451416,
+        0.008886604569852352
+      ],
+      "max_q_ref_norm_error": 5.960464477539063e-08,
+      "max_q_ref_tilt_deg": 2.9717698097229004,
+      "controller_saturation_ratio": 0.0,
+      "nonfinite": false,
+      "ground_crash": false
+    }
+  ],
+  "global_max_stage_delta": 0.07999999821186066,
+  "global_max_velocity_tracking_error_mps": 1.009602665901184,
+  "global_max_velocity_tracking_error_env": 10,
+  "global_max_velocity_tracking_error_scenario": "terminal_attitude_roll",
+  "global_max_attitude_reference_rate_radps": 1.4999998807907104,
+  "global_max_attitude_reference_rate_env": 12,
+  "global_max_attitude_reference_rate_scenario": "static_yaw_15deg",
+  "global_controller_saturation_ratio": 0.0,
+  "controller_runtime_ms_mean_per_low_level_batch": 1.7885567610089008,
+  "controller_runtime_ms_max_per_low_level_batch": 12.609998000698397,
+  "policy_step_wall_ms_mean": 23.99736535525234,
+  "policy_step_wall_ms_max": 99.97890899830963,
+  "reference_frame_max_abs_error": 0.0,
+  "cross_env_contamination": false,
+  "cross_env_isolation_details": {
+    "recovery": {
+      "other_stage_zero": true,
+      "other_reference_zero": true,
+      "env14_stage_before": 0.9673196077346802,
+      "env14_stage_after": 0.8873196244239807,
+      "env14_target_normal_mps": 0.10869906842708588,
+      "env14_reference_normal_mps": 0.0214091669768095,
+      "isolated": true
+    },
+    "terminal_attitude": {
+      "non_tilt_references_match": true,
+      "roll_env_changed": true,
+      "pitch_env_changed": true,
+      "isolated": true
+    },
+    "target_contact_point_isolated": true
+  },
+  "partial_reset": {
+    "reset_env": 3,
+    "non_reset_buffers_unchanged": true,
+    "reset_env_state_cleared": true,
+    "terminal_attitude_state_reset": true,
+    "partial_reset_isolated": true
+  },
+  "NaN/Inf": false,
+  "ground_crash": false,
+  "gates": {
+    "shape_device_finite": true,
+    "stage_bounds": true,
+    "stage_rate": true,
+    "reference_frame_signs": true,
+    "attitude_reference": true,
+    "cross_env_isolation": true,
+    "partial_reset_isolated": true,
+    "controller_finite": true,
+    "controller_stable": true,
+    "ground_crash_zero": true,
+    "reward_path_finite": true
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,65 @@
+[INFO][AppLauncher]: Using device: cuda:0
+[INFO][AppLauncher]: Loading experience file: /home/wlsea1/aa-workspace/IsaacLab/apps/isaaclab.python.headless.kit
+Loading user config located at: '/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261109_150002.log
+2026-11-09T07:00:02Z [48ms] [Warning] [omni.usd_config.extension] Enable omni.materialx.libs extension to use MaterialX
+2026-11-09T07:00:02Z [317ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-11-09T07:00:02Z [322ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-11-09T07:00:04Z [2,251ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Unknown (RADV RAPHAEL_MENDOCINO)
+2026-11-09T07:00:04Z [2,251ms] [Warning] [gpu.foundation.plugin] Skipping unsupported non-NVIDIA GPU: AMD Unknown (RADV RAPHAEL_MENDOCINO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.178.04    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5090 D v2     | Yes: 0 |     | 24455   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2b8c      | 3f689a4b.. |
+|     |                                  |        |     |            | 1         |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Unknown (RADV RAPHAEL_MEND.. |        |     | 22004   MB | 1002      | 0          |
+|     |                                  |        |     |            | 13c0      | 00000000.. |
+|     |                                  |        |     |            | d         |            |
+|=============================================================================================|
+| OS: 22.04.5 LTS (Jammy Jellyfish) ubuntu, Version: 22.04.5, Kernel: 6.8.0-138-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101004 (1.21.1.4)
+| Processor: AMD Ryzen 9 9950X 16-Core Processor
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 61917 | Free Memory: 32734
+| Total Page/Swap (MB): 31249 | Free Page/Swap: 31249
+|---------------------------------------------------------------------------------------------|
+2026-11-09T07:00:05Z [2,430ms] [Warning] [gpu.foundation.plugin] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-11-09T07:00:05Z [2,449ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-11-09T07:00:05Z [2,449ms] [Warning] [gpu.foundation.plugin] Detected IOMMU is enabled. Running CUDA peer-to-peer bandwidth and latency validation.
+Unidirectional P2P=Enabled Bandwidth (P2P Writes) Matrix (GB/s)
+   D\D     0 
+     0 1171.29 
+P2P=Enabled Latency (P2P Writes) Matrix (us)
+   GPU     0 
+     0   2.06 
+
+   CPU     0 
+     0   2.47 
+2026-11-09T07:00:05Z [2,475ms] [Warning] [omni.kvdb.plugin] Disabling key-value database because another kit process is locking it
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-11-09_15-00-05.log[0m
+[36m======================================================================================[0m
+
+[33m15:00:05 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+USD deck transform ops: [xformOp:translate, xformOp:orient, xformOp:scale]
+2026-11-09T07:00:05Z [3,059ms] [Error] [omni.physx.tensors.plugin] GPU Rigid Body View kinematic target setting not implemented.
+Traceback (most recent call last):
+  File "/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py", line 259, in <module>
+    main()
+  File "/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py", line 232, in main
+    rows, summary = run_case(sim, scene, scenario, mode, cfg)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py", line 110, in run_case
+    deck.root_physx_view.set_kinematic_targets(targets, ids)
+  File "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/extscache/omni.physics.tensors-107.3.26+107.3.3.lx64.r.cp311.u353/omni/physics/tensors/impl/api.py", line 3458, in set_kinematic_targets
+    raise Exception("Failed to set rigid body kinematic targets in backend")
+Exception: Failed to set rigid body kinematic targets in backend

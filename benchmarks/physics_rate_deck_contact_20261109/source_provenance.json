@@ -1,0 +1,13 @@
+{
+  "baseline": "3b0d3d6f8e2a7507ec06c5864cec0bc75f54a8d0",
+  "branch": "fix/physics-rate-deck-contact",
+  "source_at_archive_sha256": {
+    "README.md": "4073c066b8fe8e4c1601aeeb7862b0edef791b221da3619ed0f0ceb25a633bee",
+    "docs/physics_rate_deck_contact_plan.md": "10505ba2fccbf6771231d519e52d7e58923c2ae8c0d68ae9f0db0d82c4160be3",
+    "docs/physics_rate_deck_contact_acceptance.md": "c3ad9d95a629c9b9cb87cf664b8d63bd0d47c51072ce6b6460d11249963e84fa",
+    "scripts/rl_games/probe_physics_rate_deck_contact.py": "7c267f82eeec0c6bdcb2af21d7778ecf7fb46ceae4dd09ef568a0fdd1d06fd01",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_contact_qualification.py": "754d53202274af8e30e9fe2f12188b8f6a7d8dd42cc4a88b8aa34c3a0a876415",
+    "tests/test_physics_rate_deck_contact.py": "7dcd4e812d497e70133957e99ae96b9348d685389ed5afd1b20efe0d6655c0b9"
+  },
+  "note": "Probe physics logic matches final runs; CLI validation and explicit scope metadata were added when packaging. No production environment implementation changed."
+}

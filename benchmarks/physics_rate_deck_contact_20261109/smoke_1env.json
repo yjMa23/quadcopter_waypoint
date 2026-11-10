@@ -1,0 +1,2101 @@
+{
+  "task_id": "Isaac-Quadcopter-ShipLanding-Px4ContinuousStage-Direct-v0",
+  "num_envs": 1,
+  "seed": 42,
+  "physics_hz": 100,
+  "policy_hz": 25,
+  "stage_rate_limit_per_second": 2.0,
+  "stage_rate_limit_per_policy_step": 0.08,
+  "video": {
+    "generated": false,
+    "path": null,
+    "fps": null,
+    "resolution": null,
+    "frames": 0,
+    "duration_seconds": 0.0
+  },
+  "cases": [
+    {
+      "name": "static_hover",
+      "steps": 80,
+      "stage_raw_range": [
+        0.0,
+        0.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.0
+      ],
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.08865173906087875,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        2.492033912560032e-09,
+        1.0082056967064545e-08,
+        7.496905912630015e-19
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 5.659983344230568e-07,
+      "min_surface_clearance_m": 0.5607742667198181,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 2.7711602842373395,
+      "controller_runtime_ms_max": 376.05231199995615,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          0.0,
+          4.065538877773278e-11,
+          0.0
+        ],
+        "q_ref": [
+          1.0,
+          0.0,
+          4.065538877773278e-11,
+          0.0
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          0.0,
+          2.032769508275578e-09,
+          0.0
+        ],
+        "relative_angular_velocity": [
+          0.0,
+          1.715497148779832e-07,
+          0.0
+        ],
+        "relative_angular_speed": 1.715497148779832e-07,
+        "velocity_tracking_error": 0.08865173906087875,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.5953344702720642,
+        "normal_relative_speed": -0.08865173906087875,
+        "tangential_relative_speed": 2.1158715668434525e-08,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          -8.279346826178813e-12,
+          -2.3308915561570664e-11,
+          1.92982589962846e-22
+        ],
+        "q_ref": [
+          1.0,
+          -8.279346826178813e-12,
+          -2.330891729629414e-11,
+          1.9298255209752254e-22
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -2.00143152051524e-10,
+          -1.4787553404005394e-09,
+          1.8566999426941828e-20
+        ],
+        "relative_angular_velocity": [
+          -3.4083281974517377e-08,
+          -9.595689931529705e-08,
+          1.9307573931575533e-15
+        ],
+        "relative_angular_speed": 1.0183023846366268e-07,
+        "velocity_tracking_error": 2.951128590211738e-05,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.5607742667198181,
+        "normal_relative_speed": -2.951128590211738e-05,
+        "tangential_relative_speed": 6.0784373090427835e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "max_position_drift_m": 0.03824490308761597,
+      "q_ref_q_vel_final_l2": 1.734723475976807e-18,
+      "gate": true
+    },
+    {
+      "name": "stage_ramp",
+      "steps": 61,
+      "stage_raw_range": [
+        0.0,
+        1.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.9247228503227234
+      ],
+      "max_abs_delta_stage": 0.016666531562805176,
+      "max_velocity_tracking_error_mps": 7.272241191458306e-07,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        3.3935285692621164e-09,
+        9.690916513704906e-09,
+        1.1475177818951868e-18
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 6.014658424646768e-07,
+      "min_surface_clearance_m": 0.7000001072883606,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.5952834467006156,
+      "controller_runtime_ms_max": 3.5047669989580754,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          1.2311998281631224e-27,
+          2.9407601354058954e-11,
+          3.620663481475055e-38
+        ],
+        "q_ref": [
+          1.0,
+          1.2311998281631224e-27,
+          2.9407601354058954e-11,
+          3.620663481475055e-38
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          6.155999333408606e-26,
+          1.470380039947372e-09,
+          1.810331791184272e-36
+        ],
+        "relative_angular_velocity": [
+          3.83804249698146e-25,
+          1.210619302582927e-07,
+          -5.545220303208485e-18
+        ],
+        "relative_angular_speed": 1.210619302582927e-07,
+        "velocity_tracking_error": 7.272241191458306e-07,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.7000001072883606,
+        "normal_relative_speed": 7.272241191458306e-07,
+        "tangential_relative_speed": 1.8488277575556822e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 1.0,
+        "stage_filtered": 0.9247228503227234,
+        "delta_stage": 0.016666531562805176,
+        "V_t": 0.25888073444366455,
+        "V_down": 0.29515597224235535,
+        "V_up": 0.15242202579975128,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          5.864009364892064e-13,
+          -6.95715221543658e-11,
+          -4.079680630505675e-23
+        ],
+        "q_ref": [
+          1.0,
+          5.864015870105099e-13,
+          -6.95715221543658e-11,
+          -4.079670533086088e-23
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -5.003193415120677e-10,
+          -7.01249058820963e-09,
+          -7.839395521613621e-20
+        ],
+        "relative_angular_velocity": [
+          2.4140001109174136e-09,
+          -2.864047417006077e-07,
+          -1.245616688441665e-15
+        ],
+        "relative_angular_speed": 2.864149166725838e-07,
+        "velocity_tracking_error": 1.882471281078324e-07,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.7000001072883606,
+        "normal_relative_speed": 1.8824614755885705e-07,
+        "tangential_relative_speed": 9.550548796255498e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "V_t_monotonic_nonincreasing": true,
+      "V_down_monotonic_nondecreasing": true,
+      "V_up_monotonic_nonincreasing": true,
+      "gate": true
+    },
+    {
+      "name": "constant_xy_deck",
+      "steps": 100,
+      "stage_raw_range": [
+        0.0,
+        0.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.0
+      ],
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 1.961733033795099e-07,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 1.4770647567274864e-06,
+      "min_surface_clearance_m": 0.6499999761581421,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.5493156327011093,
+      "controller_runtime_ms_max": 3.3551990018168,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          -0.10000000149011612,
+          0.20000000298023224,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_angular_velocity": [
+          1.3727216696679534e-07,
+          1.9325968025896145e-07,
+          -5.308416890331376e-16
+        ],
+        "relative_angular_speed": 2.3705052853983943e-07,
+        "velocity_tracking_error": 2.9723061345521273e-08,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6499999761581421,
+        "normal_relative_speed": 2.9723061345521273e-08,
+        "tangential_relative_speed": 0.0,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          -0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.20000000298023224,
+          -0.10000000149011612,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          -0.10000000149011612,
+          0.20000000298023224,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_angular_velocity": [
+          -7.890016462397398e-08,
+          1.6150549342341947e-08,
+          1.0591723488941399e-15
+        ],
+        "relative_angular_speed": 8.053618216763425e-08,
+        "velocity_tracking_error": 1.961733033795099e-07,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6499999761581421,
+        "normal_relative_speed": 1.961733033795099e-07,
+        "tangential_relative_speed": 0.0,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "gate": true
+    },
+    {
+      "name": "heave_tracking",
+      "steps": 100,
+      "stage_raw_range": [
+        0.0,
+        0.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.0
+      ],
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.011506559327244759,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        1.948174288557425e-09,
+        6.64916388615211e-09,
+        3.511823466433494e-19
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 3.1555947543893126e-07,
+      "min_surface_clearance_m": 0.6505038142204285,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.504343932356278,
+      "controller_runtime_ms_max": 3.1679719977546483,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0502496100962162
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0502496100962162
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0502496100962162
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0502496100962162
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          6.305581057297616e-12,
+          -2.9062375769828286e-11,
+          -1.8325516507322742e-22
+        ],
+        "q_ref": [
+          1.0,
+          6.305581057297616e-12,
+          -2.906237403510481e-11,
+          -1.8325515245145294e-22
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          3.152790528648808e-10,
+          -1.45311873644971e-09,
+          -9.162758001225881e-21
+        ],
+        "relative_angular_velocity": [
+          2.5958026839134618e-08,
+          -1.1964034740685747e-07,
+          6.592403827176526e-17
+        ],
+        "relative_angular_speed": 1.2242398383932596e-07,
+        "velocity_tracking_error": 1.4342367649078369e-05,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6505038142204285,
+        "normal_relative_speed": 1.4342367649078369e-05,
+        "tangential_relative_speed": 7.357422671105951e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          -0.040665581822395325
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          -0.040665581822395325
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          -0.040665581822395325
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          0.040665581822395325
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          2.2740921992725482e-11,
+          4.5002491316781246e-11,
+          1.023398112828906e-21
+        ],
+        "q_ref": [
+          1.0,
+          2.2740921992725482e-11,
+          4.50024947862282e-11,
+          1.023398112828906e-21
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -1.4302613260408492e-10,
+          3.589617492139041e-09,
+          1.7353061471701683e-19
+        ],
+        "relative_angular_velocity": [
+          9.33853030460341e-08,
+          1.8480162111700338e-07,
+          -1.0655931233321235e-16
+        ],
+        "relative_angular_speed": 2.070566438305832e-07,
+        "velocity_tracking_error": 0.008806850761175156,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6807102560997009,
+        "normal_relative_speed": 0.008806850761175156,
+        "tangential_relative_speed": 1.5883998560894952e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "gate": true
+    },
+    {
+      "name": "normal_descent_stage_ramp",
+      "steps": 80,
+      "stage_raw_range": [
+        0.0,
+        1.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.9345413446426392
+      ],
+      "max_abs_delta_stage": 0.01449275016784668,
+      "max_velocity_tracking_error_mps": 0.045304395258426666,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        1.164904506190112e-09,
+        4.1245171722437135e-09,
+        2.06919437025293e-19
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 2.4749704152782215e-07,
+      "min_surface_clearance_m": 0.6879910826683044,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.4863645968944184,
+      "controller_runtime_ms_max": 2.440583000861807,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          -1.3515782243400665e-11,
+          -3.665476949743507e-11,
+          4.954178760984542e-22
+        ],
+        "q_ref": [
+          1.0,
+          -1.3515781376038927e-11,
+          -3.665476949743507e-11,
+          4.954178760984542e-22
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -6.757890913533515e-10,
+          -1.8327385165051169e-09,
+          2.4770894410767883e-20
+        ],
+        "relative_angular_velocity": [
+          -5.5643518237502576e-08,
+          -1.5090503779902065e-07,
+          2.562034849241067e-16
+        ],
+        "relative_angular_speed": 1.608369757377659e-07,
+        "velocity_tracking_error": 0.00020403390226420015,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.8999897837638855,
+        "normal_relative_speed": -0.00020403390226420015,
+        "tangential_relative_speed": 3.5604306170000655e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 1.0,
+        "stage_filtered": 0.9345413446426392,
+        "delta_stage": 0.01449275016784668,
+        "V_t": 0.25676143169403076,
+        "V_down": 0.2963119447231293,
+        "V_up": 0.15184403955936432,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          -0.23704956471920013
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          -0.23704956471920013
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          -0.0014066249132156372
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          -0.23704956471920013
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          0.23704956471920013
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          1.2572258338561237e-11,
+          1.4073053486440834e-11,
+          1.7693006571339086e-22
+        ],
+        "q_ref": [
+          1.0,
+          1.2572258338561237e-11,
+          1.407305522116431e-11,
+          1.7693001522629293e-22
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          1.9681088356260368e-11,
+          2.6324682433909175e-09,
+          6.515594410094509e-20
+        ],
+        "relative_angular_velocity": [
+          5.1341785933800566e-08,
+          5.74704230871248e-08,
+          -2.1285947228923428e-16
+        ],
+        "relative_angular_speed": 7.706379534511143e-08,
+        "velocity_tracking_error": 0.028373464941978455,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6879910826683044,
+        "normal_relative_speed": -0.20867609977722168,
+        "tangential_relative_speed": 6.823782872089623e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "low_stage_max_V_down_mps": 0.0,
+      "low_stage_min_target_normal_mps": -0.0,
+      "high_stage_min_target_normal_mps": -0.23704956471920013,
+      "high_stage_min_reference_normal_mps": -0.23704956471920013,
+      "gate": true
+    },
+    {
+      "name": "terminal_attitude_blend",
+      "steps": 45,
+      "stage_raw_range": [
+        1.0,
+        1.0
+      ],
+      "stage_filtered_range": [
+        0.07999999821186066,
+        0.9997797608375549
+      ],
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.9677379131317139,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        0.2254725694656372,
+        0.1802925169467926,
+        0.008911242708563805
+      ],
+      "max_q_ref_tilt_deg": 5.2762233767523545,
+      "max_relative_angular_speed_radps": 0.23847155272960663,
+      "min_surface_clearance_m": 0.2000742107629776,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.4916684663451936,
+      "controller_runtime_ms_max": 2.9024659997958224,
+      "first": {
+        "stage_raw": 1.0,
+        "stage_filtered": 0.07999999821186066,
+        "delta_stage": 0.07999999821186066,
+        "V_t": 0.79000324010849,
+        "V_down": 0.0054527996107935905,
+        "V_up": 0.2972736060619354,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.016088368371129036,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          -4.557050049813771e-12,
+          -2.2083886802581887e-11,
+          1.0063737750530911e-22
+        ],
+        "q_ref": [
+          0.9999996423721313,
+          0.0007017021998763084,
+          0.0005612335517071187,
+          -2.450398460496217e-05
+        ],
+        "q_deck": [
+          0.9984396696090698,
+          0.04359281435608864,
+          0.03486628085374832,
+          -0.0015222945949062705
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.10279207250233743,
+        "terminal_attitude_conflict_angle_deg": 6.4022466557733635,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          0.03508511185646057,
+          0.028061680495738983,
+          -0.0012251994339749217
+        ],
+        "relative_angular_velocity": [
+          -1.876349564611246e-08,
+          -9.092965314039247e-08,
+          7.655404367945561e-17
+        ],
+        "relative_angular_speed": 9.28454113591215e-08,
+        "velocity_tracking_error": 0.0006574264843948185,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.20018336176872253,
+        "normal_relative_speed": -0.0006666838889941573,
+        "tangential_relative_speed": 4.58922513644211e-05,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 1.0,
+        "stage_filtered": 0.9997797608375549,
+        "delta_stage": 4.875659942626953e-05,
+        "V_t": 0.2500000596046448,
+        "V_down": 0.29999998211860657,
+        "V_up": 0.15000002086162567,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.5406759977340698,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          0.9951608180999756,
+          -0.07693489640951157,
+          -0.06094111129641533,
+          0.004711296875029802
+        ],
+        "q_ref": [
+          0.9998872876167297,
+          -0.011813020333647728,
+          -0.009175141341984272,
+          0.001345418393611908
+        ],
+        "q_deck": [
+          0.9984396696090698,
+          0.04359281435608864,
+          0.03486628085374832,
+          -0.0015222945949062705
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 1.7140642534667319,
+        "terminal_attitude_conflict_angle_deg": 17.67929238351227,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -0.15501420199871063,
+          -0.12355863302946091,
+          0.008666177280247211
+        ],
+        "relative_angular_velocity": [
+          -0.141069695353508,
+          -0.1104959174990654,
+          0.007518215104937553
+        ],
+        "relative_angular_speed": 0.17935030162334442,
+        "velocity_tracking_error": 0.9677379131317139,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.3060038685798645,
+        "normal_relative_speed": 0.159010112285614,
+        "tangential_relative_speed": 0.9611220955848694,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "alpha_initial": 0.016088368371129036,
+      "alpha_max": 0.8692952990531921,
+      "q_ref_norm_error_max": 5.960464477539063e-08,
+      "gate": true
+    },
+    {
+      "name": "static_yaw_heading",
+      "steps": 20,
+      "stage_raw_range": [
+        0.0,
+        0.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.0
+      ],
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.0005910402396693826,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        3.421257861191407e-05,
+        4.746044396597426e-06,
+        1.4999998807907104
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 0.6224488615989685,
+      "min_surface_clearance_m": 0.6000311374664307,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.4993049627264554,
+      "controller_runtime_ms_max": 2.6765290022012778,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          0.9659258127212524,
+          0.2588190734386444,
+          0.0
+        ],
+        "deck_heading_deg": 15.000001769419894,
+        "q_vel": [
+          0.9914448857307434,
+          4.1541884598927936e-08,
+          -8.133881124194886e-09,
+          0.13052619993686676
+        ],
+        "q_ref": [
+          0.9995500445365906,
+          4.100878214785553e-08,
+          -8.145418917138159e-08,
+          0.029995685443282127
+        ],
+        "q_deck": [
+          0.9914448857307434,
+          0.0,
+          0.0,
+          0.13052619993686676
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -3.421257861191407e-05,
+          -2.89593958768819e-06,
+          1.4999998807907104
+        ],
+        "relative_angular_velocity": [
+          0.00017389388813171536,
+          -1.0874527106352616e-05,
+          4.505413744482212e-05
+        ],
+        "relative_angular_speed": 0.0001799644815037027,
+        "velocity_tracking_error": 0.0005910402396693826,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6000311374664307,
+        "normal_relative_speed": 0.0005910390755161643,
+        "tangential_relative_speed": 2.8251754429220455e-06,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          0.9659258127212524,
+          0.2588190734386444,
+          0.0
+        ],
+        "deck_heading_deg": 15.000001769419894,
+        "q_vel": [
+          0.9914448857307434,
+          -1.0839607966772746e-06,
+          9.006919299281435e-08,
+          0.13052619993686676
+        ],
+        "q_ref": [
+          0.9914448857307434,
+          -1.0839607966772746e-06,
+          9.006919299281435e-08,
+          0.13052619993686676
+        ],
+        "q_deck": [
+          0.9914448857307434,
+          0.0,
+          0.0,
+          0.13052619993686676
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          1.147262446465902e-05,
+          3.204903009645932e-07,
+          0.0
+        ],
+        "relative_angular_velocity": [
+          1.1569029993552249e-05,
+          -3.088146627305832e-07,
+          0.07492329925298691
+        ],
+        "relative_angular_speed": 0.07492329925298691,
+        "velocity_tracking_error": 8.642610919196159e-05,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6002277731895447,
+        "normal_relative_speed": 8.59969004523009e-05,
+        "tangential_relative_speed": 8.120733582472894e-06,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "q_vel_heading_deg": 15.000001769419894,
+      "q_ref_heading_deg": 15.000001769419894,
+      "gate": true
+    },
+    {
+      "name": "off_center_contact_point",
+      "steps": 25,
+      "stage_raw_range": [
+        0.0,
+        0.0
+      ],
+      "stage_filtered_range": [
+        0.0,
+        0.0
+      ],
+      "max_abs_delta_stage": 0.0,
+      "max_velocity_tracking_error_mps": 0.004864010959863663,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        0.005533481948077679,
+        0.0020267143845558167,
+        0.0017600319115445018
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 0.05744509771466255,
+      "min_surface_clearance_m": 0.6495164036750793,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.578247330216982,
+      "controller_runtime_ms_max": 2.8298369979893323,
+      "first": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          -0.0003970751422457397,
+          -0.0010842535411939025,
+          -0.005230725277215242
+        ],
+        "velocity_reference_w": [
+          -0.0003970751422457397,
+          -0.0010842535411939025,
+          -0.005230725277215242
+        ],
+        "velocity_reference_ned": [
+          -0.0010842535411939025,
+          -0.0003970751422457397,
+          0.005230725277215242
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          -7.293708172151359e-12,
+          0.0
+        ],
+        "deck_heading_deg": -4.1789869526435095e-10,
+        "q_vel": [
+          1.0,
+          0.00011067287414334714,
+          -4.053057637065649e-05,
+          -4.489282723341148e-09
+        ],
+        "q_ref": [
+          1.0,
+          0.00011067286686738953,
+          -4.053057637065649e-05,
+          -4.489265847951174e-09
+        ],
+        "q_deck": [
+          0.9993907809257507,
+          0.0010958396596834064,
+          0.034883610904216766,
+          -3.825014937319793e-05
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 4.004454106127028,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          0.005533481948077679,
+          -0.0020267143845558167,
+          0.0017600319115445018
+        ],
+        "relative_angular_velocity": [
+          -0.054680053144693375,
+          0.0015872427029535174,
+          -0.0033441369887441397
+        ],
+        "relative_angular_speed": 0.0548052079975605,
+        "velocity_tracking_error": 0.004864010959863663,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6502854824066162,
+        "normal_relative_speed": 0.004654650576412678,
+        "tangential_relative_speed": 0.0011118353577330709,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0,
+        "delta_stage": 0.0,
+        "V_t": 0.800000011920929,
+        "V_down": 0.0,
+        "V_up": 0.30000001192092896,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          -0.00048699721810407937,
+          -0.0006585824303328991,
+          0.0009553946438245475
+        ],
+        "velocity_reference_w": [
+          -0.00048699721810407937,
+          -0.0006585824303328991,
+          0.0009553946438245475
+        ],
+        "velocity_reference_ned": [
+          -0.0006585824303328991,
+          -0.00048699721810407937,
+          -0.0009553946438245475
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          -1.165662427693448e-10,
+          0.0
+        ],
+        "deck_heading_deg": -6.6787537443808065e-09,
+        "q_vel": [
+          1.0,
+          -2.345508437429089e-05,
+          -1.2505441873145173e-06,
+          -2.8951502653584704e-11
+        ],
+        "q_ref": [
+          1.0,
+          -2.345508437429089e-05,
+          -1.2505441873145173e-06,
+          -2.8951500918861228e-11
+        ],
+        "q_deck": [
+          0.9993475675582886,
+          0.0256358589977026,
+          0.02543468587100506,
+          -0.0006524657364934683
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 4.141685840044101,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -8.040433749556541e-05,
+          4.672661452786997e-05,
+          -5.030968974750749e-09
+        ],
+        "relative_angular_velocity": [
+          -0.04457536339759827,
+          0.036155909299850464,
+          0.0023930510506033897
+        ],
+        "relative_angular_speed": 0.05744509771466255,
+        "velocity_tracking_error": 0.001816172618418932,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.6495164036750793,
+        "normal_relative_speed": -0.0038195939268916845,
+        "tangential_relative_speed": 0.0003834350500255823,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "max_contact_point_velocity_correction_mps": 0.005356655797779009,
+      "gate": true
+    },
+    {
+      "name": "recovery",
+      "steps": 60,
+      "stage_raw_range": [
+        0.0,
+        1.0
+      ],
+      "stage_filtered_range": [
+        0.0015826041344553232,
+        0.9879775643348694
+      ],
+      "max_abs_delta_stage": 0.07999999821186066,
+      "max_velocity_tracking_error_mps": 0.11290763318538666,
+      "controller_saturation_ratio": 0.0,
+      "max_attitude_reference_rate_radps": [
+        1.2560494155877677e-07,
+        4.246049201128699e-08,
+        1.0666497969338232e-16
+      ],
+      "max_q_ref_tilt_deg": 0.0,
+      "max_relative_angular_speed_radps": 1.767463982105255e-05,
+      "min_surface_clearance_m": 0.5500021576881409,
+      "deck_contact_seen": false,
+      "hard_contact_seen": false,
+      "ground_crash": false,
+      "nonfinite": false,
+      "controller_runtime_ms_mean": 1.5568412999982684,
+      "controller_runtime_ms_max": 3.368919002241455,
+      "first": {
+        "stage_raw": 1.0,
+        "stage_filtered": 0.07999999821186066,
+        "delta_stage": 0.07999999821186066,
+        "V_t": 0.79000324010849,
+        "V_down": 0.0054527996107935905,
+        "V_up": 0.2972736060619354,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.0
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          2.5120991953286875e-09,
+          -8.492099246026896e-10,
+          -2.133299626954871e-18
+        ],
+        "q_ref": [
+          1.0,
+          2.5120989732840826e-09,
+          -8.492098690915384e-10,
+          -2.133299626954871e-18
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          1.2560494155877677e-07,
+          -4.246049201128699e-08,
+          -1.0666497969338232e-16
+        ],
+        "relative_angular_velocity": [
+          1.0341431334381923e-05,
+          -3.4958977721544215e-06,
+          -1.3900588783144485e-05
+        ],
+        "relative_angular_speed": 1.767463982105255e-05,
+        "velocity_tracking_error": 4.17992050643079e-05,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.5500021576881409,
+        "normal_relative_speed": 4.179920142632909e-05,
+        "tangential_relative_speed": 2.703107497836754e-07,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "last": {
+        "stage_raw": 0.0,
+        "stage_filtered": 0.0015826041344553232,
+        "delta_stage": -0.0003503928892314434,
+        "V_t": 0.7999958992004395,
+        "V_down": 2.2517940578836715e-06,
+        "V_up": 0.2999988794326782,
+        "relative_velocity_target_d": [
+          0.0,
+          0.0,
+          0.209999218583107
+        ],
+        "relative_velocity_reference_d": [
+          0.0,
+          0.0,
+          0.209999218583107
+        ],
+        "relative_reference_delta": [
+          0.0,
+          0.0,
+          3.8743019104003906e-07
+        ],
+        "deck_center_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "deck_contact_velocity_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity_reference_w": [
+          0.0,
+          0.0,
+          0.209999218583107
+        ],
+        "velocity_reference_ned": [
+          0.0,
+          0.0,
+          -0.209999218583107
+        ],
+        "terminal_alpha": 0.0,
+        "deck_heading_w": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "deck_heading_deg": 0.0,
+        "q_vel": [
+          1.0,
+          -1.748037131710234e-11,
+          -2.346494006044697e-11,
+          4.1017586384322763e-22
+        ],
+        "q_ref": [
+          1.0,
+          -1.748037131710234e-11,
+          -2.346494006044697e-11,
+          4.101758890867766e-22
+        ],
+        "q_deck": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "q_ref_norm": 1.0,
+        "q_ref_tilt_deg": 0.0,
+        "terminal_attitude_conflict_angle_deg": 0.0,
+        "terminal_attitude_tilt_saturated": false,
+        "attitude_reference_rate": [
+          -1.6658671664337987e-10,
+          -1.4233440814859222e-10,
+          4.501896556490041e-21
+        ],
+        "relative_angular_velocity": [
+          -7.215997044340838e-08,
+          -9.68614628504838e-08,
+          -1.3637297513469093e-08
+        ],
+        "relative_angular_speed": 1.2155319950579724e-07,
+        "velocity_tracking_error": 0.009837165474891663,
+        "acceleration_saturated": false,
+        "tilt_saturated": false,
+        "thrust_saturated": false,
+        "body_rate_saturated": false,
+        "moment_saturated": false,
+        "controller_saturated": false,
+        "ground_contact": false,
+        "deck_contact": false,
+        "hard_contact": false,
+        "ground_crash": false,
+        "surface_clearance": 0.7311318516731262,
+        "normal_relative_speed": 0.20016205310821533,
+        "tangential_relative_speed": 1.6918549894384682e-09,
+        "contact_force": 0.0,
+        "finite": true
+      },
+      "stage_before_recovery": 0.9879775643348694,
+      "stage_after_recovery": 0.0015826041344553232,
+      "recovery_max_V_up_mps": 0.2999988794326782,
+      "recovery_max_target_normal_mps": 0.209999218583107,
+      "recovery_max_reference_normal_mps": 0.209999218583107,
+      "gate": true
+    }
+  ],
+  "gates": {
+    "all_scripted_cases": true,
+    "no_nan_inf": true,
+    "basic_ground_crash_zero": true,
+    "stage_rate_limit": true,
+    "controller_stable": true,
+    "reward_path_finite": true,
+    "case_specific_contracts": true
+  },
+  "status": "PASS"
+}

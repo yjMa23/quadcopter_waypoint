@@ -1,0 +1,49 @@
+# Replay commands (same argv/environment; run from /home/wlsea1/quadcopter_waypoint)
+# Require summary.qualification.qualified or explicit smoke status; do not use exit 0 as acceptance.
+# Native Kit shutdown returned 0 even after the recorded GPU backend exception.
+export PYTHONPATH=/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint
+export PYTHONUNBUFFERED=1
+
+# legacy_1env: PASS
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/check_px4_continuous_stage_smoke.py --headless --device cuda:0 --output /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.json > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.log 2>&1
+
+# legacy_16env: PASS
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/check_px4_continuous_stage_gpu_smoke.py --headless --device cuda:0 --output /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_16env.json > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_16env.log 2>&1
+
+# legacy_drone_diagnosis: U4 reproduced; V2 retained
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/diagnose_contact_retention_settle_semantics.py --headless --device cuda:0 --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/contact_retention > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/contact_retention.log 2>&1
+
+# cpu_reference_1env: CPU reference qualified
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cpu --num_envs 1 --target-api tensor --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_final > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_final.log 2>&1
+
+# cpu_reference_16env: CPU reference qualified
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cpu --num_envs 16 --target-api tensor --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_16env_final > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_16env_final.log 2>&1
+
+# gpu_tensor_target: FAILED: backend not implemented; runtime_error.json authoritative
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cuda:0 --num_envs 1 --target-api tensor --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_gpu_final > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_gpu_final.log 2>&1
+
+# gpu_usd_1env: REJECTED: stationary deck instead of target motion
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cuda:0 --num_envs 1 --target-api usd --scenarios heave --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_inspect > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_inspect.log 2>&1
+
+# gpu_usd_16env: REJECTED: trajectory mismatch
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cuda:0 --num_envs 16 --target-api usd --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_gpu_16env > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_gpu_16env.log 2>&1
+
+# gpu_usd_nofabric: REJECTED: no motion; initial harness shutdown timed out after complete trace
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cuda:0 --num_envs 1 --target-api usd --disable-fabric --scenarios heave --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_nofabric_gpu > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_nofabric_gpu.log 2>&1
+
+# gpu_usd_flush: REJECTED: no motion; initial harness shutdown timed out after complete trace
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/probe_physics_rate_deck_contact.py --headless --device cuda:0 --num_envs 1 --target-api usd --disable-fabric --flush-usd --scenarios heave --output-dir /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_flush_gpu > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_flush_gpu.log 2>&1
+
+# legacy_video: PASS; old semantics video only
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/rl_games/check_px4_continuous_stage_smoke.py --headless --device cuda:0 --video --video_width 720 --video_height 405 --video_output /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.mp4 --output /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env_video.json > /home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env_video.log 2>&1
+
+# Available Python suite; six unrelated files cannot collect without rl_games.
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -m pytest -q tests --ignore=tests/test_actor_preserving_actor_critic_separation.py --ignore=tests/test_actor_preserving_bc_anchor.py --ignore=tests/test_actor_preserving_checkpoint_migration.py --ignore=tests/test_actor_preserving_critic_warmup.py --ignore=tests/test_actor_preserving_frozen_obs_rms.py --ignore=tests/test_actor_preserving_policy_drift.py
+# Initial full-suite collection failure is retained under logs/.../baseline/pytest.log.
+# Final available-suite and qualification RED/GREEN transcripts are packaged beside this file.
+
+# Initial baseline full-suite check (failed collection: missing rl_games).
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -m pytest -q tests
+
+# Initial targeted baseline tests (51 passed).
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -m pytest -q tests/test_contact_retention_settle_semantics_diagnosis.py tests/test_physical_deck_attitude_math.py tests/test_continuous_stage_px4_smoke_contract.py tests/test_continuous_stage_px4_gpu_smoke_contract.py tests/test_continuous_landing_stage.py

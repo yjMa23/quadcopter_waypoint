@@ -1,0 +1,107 @@
+{
+  "case": "held_angular_contact_retention",
+  "task_id": "Isaac-Quadcopter-ShipLanding-Px4ContinuousStage-Direct-v0",
+  "seed": 145,
+  "starting_commit": "763fdb0",
+  "diagnostic_oracle": "DIAGNOSTIC ORACLE ONLY; NON-DEPLOYABLE",
+  "reproduced_u4": true,
+  "first_contact_before_oracle": {
+    "policy_step": 144,
+    "physics_substep": 3,
+    "physics_index": 579,
+    "first_contact_xy_m": 0.03461918979883194,
+    "normal_relative_speed_mps": -0.04784128814935684,
+    "tangential_relative_speed_mps": 0.07691386342048645,
+    "relative_angular_speed_radps": 2.044407606124878,
+    "body_deck_angle_rad": 0.0072588385082781315,
+    "surface_clearance_m": -0.01963360235095024,
+    "filtered_contact_force_n": 0.07668319344520569,
+    "safe_contact_before_oracle": false,
+    "failed_predicates_before_oracle": [
+      "relative_angular_speed_ok"
+    ]
+  },
+  "first_contact_oracle": {
+    "label": "DIAGNOSTIC ORACLE ONLY",
+    "deployability": "NON-DEPLOYABLE",
+    "omega_robot_w_before": [
+      -0.030007893219590187,
+      -2.0271568298339844,
+      0.0021379725076258183
+    ],
+    "omega_deck_w": [
+      -0.005017729476094246,
+      0.017096834257245064,
+      -0.00013287561887409538
+    ],
+    "omega_relative_w_before": [
+      -0.02499016374349594,
+      -2.0442535877227783,
+      0.002270848024636507
+    ],
+    "omega_robot_w_after": [
+      -0.005017729476094246,
+      0.017096834257245064,
+      -0.00013287561887409538
+    ],
+    "omega_relative_w_after": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "relative_angular_speed_after_oracle_radps": 0.0,
+    "safe_contact_after_oracle": true,
+    "predicates_after_oracle": {
+      "deck_contact": true,
+      "not_ground_contact": true,
+      "inside_effective_deck": true,
+      "precision_ok": true,
+      "not_hard_contact": true,
+      "normal_speed_ok": true,
+      "tangential_speed_ok": true,
+      "body_deck_angle_ok": true,
+      "relative_angular_speed_ok": true,
+      "upright_ok": true,
+      "penetration_ok": true
+    }
+  },
+  "contact_loss": {
+    "policy_step": 145,
+    "physics_substep": 0,
+    "physics_index": 580,
+    "physical_deck_contact": false,
+    "proxy_contact": true,
+    "production_safe_contact": false,
+    "shadow_safe_contact": true,
+    "filtered_contact_force_n": 0.0,
+    "raw_net_force_max_norm_n": 0.0,
+    "force_matrix_w_max_norm_n": 0.0,
+    "surface_clearance_m": -0.018776709213852882,
+    "penetration_proxy_m": 0.018776709213852882,
+    "clearance_rate_fd_mps": 0.08568931370973587,
+    "normal_relative_speed_mps": -0.055883634835481644,
+    "tangential_relative_speed_mps": 0.032616037875413895,
+    "clearance_rate_consistency_error_mps": 0.14157294854521751,
+    "clearance_rate_kinematic_comparison_valid": false,
+    "clearance_rate_comparison_note": "cross-policy finite difference includes the absolute deck pose rewrite",
+    "relative_angular_speed_radps": 0.0052856262773275375,
+    "deck_position_error_before_write_m": 0.0,
+    "deck_orientation_error_before_write_rad": 0.0,
+    "deck_linear_velocity_error_before_write_mps": 0.0,
+    "deck_angular_velocity_error_before_write_radps": 0.0,
+    "deck_position_jump_m": 0.005907996091991663,
+    "deck_position_jump_normal_component_m": -0.0018552105175331235,
+    "deck_orientation_jump_rad": 0.0006905339541845024,
+    "position_jump_to_expected_substep_ratio": 3.9626021023996856,
+    "orientation_jump_to_expected_substep_ratio": 3.875388346266884,
+    "deck_linear_velocity_jump_mps": 0.008603602647781372,
+    "deck_angular_velocity_jump_radps": 0.0002804779214784503
+  },
+  "held_relative_angular_speed_mean_radps": 0.0026428131386637688,
+  "held_relative_angular_speed_max_radps": 0.0052856262773275375,
+  "maximum_settle_hold_steps": 1,
+  "settled": false,
+  "contact_lifetime_physics_steps": 1,
+  "contact_lifetime_s": 0.01,
+  "policy_boundaries_crossed": 1
+}

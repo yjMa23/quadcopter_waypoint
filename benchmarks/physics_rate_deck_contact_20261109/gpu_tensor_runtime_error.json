@@ -1,0 +1,7 @@
+{
+  "device": "cuda:0",
+  "target_api": "tensor",
+  "error": "Failed to set rigid body kinematic targets in backend",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py\", line 259, in <module>\n    main()\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py\", line 232, in main\n    rows, summary = run_case(sim, scene, scenario, mode, cfg)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/probe_physics_rate_deck_contact.py\", line 110, in run_case\n    deck.root_physx_view.set_kinematic_targets(targets, ids)\n  File \"/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/extscache/omni.physics.tensors-107.3.26+107.3.3.lx64.r.cp311.u353/omni/physics/tensors/impl/api.py\", line 3458, in set_kinematic_targets\n    raise Exception(\"Failed to set rigid body kinematic targets in backend\")\nException: Failed to set rigid body kinematic targets in backend\n",
+  "qualified": false
+}

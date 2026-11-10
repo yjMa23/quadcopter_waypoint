@@ -1,0 +1,34 @@
+{
+  "checks": [
+    {
+      "experiment": "cpu_1env",
+      "rows": 4800,
+      "case_env_groups": 12,
+      "integrity": "PASS",
+      "motion_contact_qualified": true
+    },
+    {
+      "experiment": "cpu_16env",
+      "rows": 76800,
+      "case_env_groups": 192,
+      "integrity": "PASS",
+      "motion_contact_qualified": true
+    },
+    {
+      "experiment": "gpu_usd_1env",
+      "rows": 800,
+      "case_env_groups": 2,
+      "integrity": "PASS",
+      "motion_contact_qualified": false
+    },
+    {
+      "experiment": "gpu_usd_16env",
+      "rows": 76800,
+      "case_env_groups": 192,
+      "integrity": "PASS",
+      "motion_contact_qualified": false
+    }
+  ],
+  "all_new_functions_documented": true,
+  "gpu_acceptance": "BLOCKED"
+}

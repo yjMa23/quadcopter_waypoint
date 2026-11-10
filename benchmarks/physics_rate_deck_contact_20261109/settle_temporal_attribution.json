@@ -1,0 +1,18 @@
+{
+  "label": "DIAGNOSTIC ONLY; DOES NOT CHANGE PRODUCTION SUCCESS",
+  "policy_dt_s": 0.04,
+  "physics_dt_s": 0.01,
+  "settle_hold_steps": 3,
+  "required_interval_s": 0.12,
+  "required_equivalent_physics_steps": 12,
+  "longest_100hz_physical_contact_steps": 2,
+  "longest_100hz_physical_contact_s": 0.02,
+  "longest_100hz_safe_contact_steps": 2,
+  "longest_100hz_safe_contact_s": 0.02,
+  "production_max_settle_hold_steps": 1,
+  "shadow_geometry_safe_steps": 9,
+  "shadow_geometry_safe_duration_s": 0.09,
+  "shadow_settle_equivalent_reached": false,
+  "physics_safe_settle_equivalent_reached": false,
+  "policy_boundaries_crossed_while_initial_contact_retained": 1
+}

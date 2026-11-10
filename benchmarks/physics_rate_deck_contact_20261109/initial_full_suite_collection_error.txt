@@ -1,0 +1,83 @@
+
+==================================== ERRORS ====================================
+___ ERROR collecting tests/test_actor_preserving_actor_critic_separation.py ____
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_actor_critic_separation.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_actor_critic_separation.py:9: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_checkpoint import build_actor_preserving_model, load_actor_preserving_params
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py:12: in <module>
+    from rl_games.algos_torch import model_builder
+E   ModuleNotFoundError: No module named 'rl_games'
+__________ ERROR collecting tests/test_actor_preserving_bc_anchor.py ___________
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_bc_anchor.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_bc_anchor.py:10: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_agent import bc_anchor_loss
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_agent.py:12: in <module>
+    from rl_games.algos_torch import a2c_continuous, players, torch_ext
+E   ModuleNotFoundError: No module named 'rl_games'
+_____ ERROR collecting tests/test_actor_preserving_checkpoint_migration.py _____
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_checkpoint_migration.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_checkpoint_migration.py:11: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_checkpoint import (
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py:12: in <module>
+    from rl_games.algos_torch import model_builder
+E   ModuleNotFoundError: No module named 'rl_games'
+________ ERROR collecting tests/test_actor_preserving_critic_warmup.py _________
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_critic_warmup.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_critic_warmup.py:9: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_agent import warmup_active, warmup_scheduler_frozen
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_agent.py:12: in <module>
+    from rl_games.algos_torch import a2c_continuous, players, torch_ext
+E   ModuleNotFoundError: No module named 'rl_games'
+________ ERROR collecting tests/test_actor_preserving_frozen_obs_rms.py ________
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_frozen_obs_rms.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_frozen_obs_rms.py:9: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_checkpoint import (
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py:12: in <module>
+    from rl_games.algos_torch import model_builder
+E   ModuleNotFoundError: No module named 'rl_games'
+_________ ERROR collecting tests/test_actor_preserving_policy_drift.py _________
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_actor_preserving_policy_drift.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_actor_preserving_policy_drift.py:11: in <module>
+    from quadcopter_waypoint.imitation.actor_preserving_checkpoint import build_actor_preserving_model, load_actor_preserving_params
+source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py:12: in <module>
+    from rl_games.algos_torch import model_builder
+E   ModuleNotFoundError: No module named 'rl_games'
+=========================== short test summary info ============================
+ERROR tests/test_actor_preserving_actor_critic_separation.py
+ERROR tests/test_actor_preserving_bc_anchor.py
+ERROR tests/test_actor_preserving_checkpoint_migration.py
+ERROR tests/test_actor_preserving_critic_warmup.py
+ERROR tests/test_actor_preserving_frozen_obs_rms.py
+ERROR tests/test_actor_preserving_policy_drift.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 6 errors during collection !!!!!!!!!!!!!!!!!!!!
+6 errors in 1.09s

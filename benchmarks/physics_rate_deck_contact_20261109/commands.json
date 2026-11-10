@@ -1,0 +1,266 @@
+[
+  {
+    "name": "legacy_1env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/check_px4_continuous_stage_smoke.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--output",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.json"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.log",
+    "outcome": "PASS",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "legacy_16env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/check_px4_continuous_stage_gpu_smoke.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--output",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_16env.json"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_16env.log",
+    "outcome": "PASS",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "legacy_drone_diagnosis",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/diagnose_contact_retention_settle_semantics.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/contact_retention"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/contact_retention.log",
+    "outcome": "U4 reproduced; V2 retained",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "cpu_reference_1env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cpu",
+      "--num_envs",
+      "1",
+      "--target-api",
+      "tensor",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_final"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_final.log",
+    "outcome": "CPU reference qualified",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "cpu_reference_16env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cpu",
+      "--num_envs",
+      "16",
+      "--target-api",
+      "tensor",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_16env_final"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_cpu_16env_final.log",
+    "outcome": "CPU reference qualified",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "gpu_tensor_target",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--num_envs",
+      "1",
+      "--target-api",
+      "tensor",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_gpu_final"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_tensor_gpu_final.log",
+    "outcome": "FAILED: backend not implemented; runtime_error.json authoritative",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "gpu_usd_1env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--num_envs",
+      "1",
+      "--target-api",
+      "usd",
+      "--scenarios",
+      "heave",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_inspect"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_inspect.log",
+    "outcome": "REJECTED: stationary deck instead of target motion",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "gpu_usd_16env",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--num_envs",
+      "16",
+      "--target-api",
+      "usd",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_gpu_16env"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_gpu_16env.log",
+    "outcome": "REJECTED: trajectory mismatch",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "gpu_usd_nofabric",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--num_envs",
+      "1",
+      "--target-api",
+      "usd",
+      "--disable-fabric",
+      "--scenarios",
+      "heave",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_nofabric_gpu"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_nofabric_gpu.log",
+    "outcome": "REJECTED: no motion; initial harness shutdown timed out after complete trace",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "gpu_usd_flush",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--num_envs",
+      "1",
+      "--target-api",
+      "usd",
+      "--disable-fabric",
+      "--flush-usd",
+      "--scenarios",
+      "heave",
+      "--output-dir",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_flush_gpu"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/probe_usd_flush_gpu.log",
+    "outcome": "REJECTED: no motion; initial harness shutdown timed out after complete trace",
+    "process_exit_is_acceptance": false
+  },
+  {
+    "name": "legacy_video",
+    "cwd": "/home/wlsea1/quadcopter_waypoint",
+    "environment": {
+      "PYTHONPATH": "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint",
+      "PYTHONUNBUFFERED": "1"
+    },
+    "argv": [
+      "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+      "scripts/rl_games/check_px4_continuous_stage_smoke.py",
+      "--headless",
+      "--device",
+      "cuda:0",
+      "--video",
+      "--video_width",
+      "720",
+      "--video_height",
+      "405",
+      "--video_output",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env.mp4",
+      "--output",
+      "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env_video.json"
+    ],
+    "raw_log": "/home/wlsea1/quadcopter_waypoint/logs/physics_rate_deck_contact_20261109/baseline/smoke_1env_video.log",
+    "outcome": "PASS; old semantics video only",
+    "process_exit_is_acceptance": false
+  }
+]

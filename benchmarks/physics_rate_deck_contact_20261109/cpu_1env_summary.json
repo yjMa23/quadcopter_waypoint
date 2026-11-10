@@ -1,0 +1,299 @@
+{
+  "num_envs": 1,
+  "device": "cpu",
+  "target_api": "tensor",
+  "use_fabric": true,
+  "flush_usd": false,
+  "physics_dt_s": 0.01,
+  "decimation": 4,
+  "warmup_steps": 100,
+  "total_steps_per_case": 400,
+  "contact_force_threshold_n": 0.02,
+  "body_mass_kg": 0.032,
+  "body_size_m": [
+    0.06,
+    0.06,
+    0.04
+  ],
+  "deck_size_m": [
+    0.5,
+    0.5,
+    0.04
+  ],
+  "deck_material": {
+    "func": "isaaclab.sim.spawners.materials.physics_materials:spawn_rigid_body_material",
+    "static_friction": 1.0,
+    "dynamic_friction": 1.0,
+    "restitution": 0.0,
+    "friction_combine_mode": "multiply",
+    "restitution_combine_mode": "multiply",
+    "compliant_contact_stiffness": 0.0,
+    "compliant_contact_damping": 0.0
+  },
+  "deck_collision": {
+    "collision_enabled": null,
+    "contact_offset": 0.005,
+    "rest_offset": 0.0,
+    "torsional_patch_radius": null,
+    "min_torsional_patch_radius": null
+  },
+  "deck_rigid": {
+    "rigid_body_enabled": null,
+    "kinematic_enabled": true,
+    "disable_gravity": true,
+    "linear_damping": null,
+    "angular_damping": null,
+    "max_linear_velocity": null,
+    "max_angular_velocity": null,
+    "max_depenetration_velocity": 1.0,
+    "max_contact_impulse": null,
+    "enable_gyroscopic_forces": null,
+    "retain_accelerations": null,
+    "solver_position_iteration_count": 8,
+    "solver_velocity_iteration_count": 2,
+    "sleep_threshold": null,
+    "stabilization_threshold": null
+  },
+  "cases": [
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "static",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "static",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "translation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 0.5535714285714286,
+          "longest_contact_s": 1.52,
+          "contact_losses": 2,
+          "losses_at_policy_boundary": 2,
+          "max_analytic_position_error_m": 0.004500001668930054,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.6000012159347534,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "translation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "heave",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 0.7178571428571429,
+          "longest_contact_s": 1.07,
+          "contact_losses": 36,
+          "losses_at_policy_boundary": 36,
+          "max_analytic_position_error_m": 0.00752866268157959,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 1.0026663541793823,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "heave",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "rotation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0008840522496029735,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.11796431243419647,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "rotation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 1.879106648061679e-09,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 9.406819145851841e-08,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "mixed",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 0.37857142857142856,
+          "longest_contact_s": 0.32,
+          "contact_losses": 25,
+          "losses_at_policy_boundary": 25,
+          "max_analytic_position_error_m": 0.0087710190564394,
+          "max_analytic_orientation_error_rad": 0.0008840522496029735,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 1.16847825050354,
+          "max_fd_angular_velocity_error_radps": 0.11796431243419647,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "mixed",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 1.0,
+          "longest_contact_s": 2.8000000000000003,
+          "contact_losses": 0,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 1.879106648061679e-09,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 9.406819145851841e-08,
+          "separation_detected": false
+        }
+      ]
+    },
+    {
+      "mode": "policy_rate_absolute_v0",
+      "scenario": "separation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 0.9321428571428572,
+          "longest_contact_s": 1.31,
+          "contact_losses": 1,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": true
+        }
+      ]
+    },
+    {
+      "mode": "physics_rate_kinematic_v1",
+      "scenario": "separation",
+      "env_metrics": [
+        {
+          "env_id": 0,
+          "contact_fraction": 0.9321428571428572,
+          "longest_contact_s": 1.31,
+          "contact_losses": 1,
+          "losses_at_policy_boundary": 0,
+          "max_analytic_position_error_m": 0.0,
+          "max_analytic_orientation_error_rad": 0.0,
+          "max_target_position_error_m": 0.0,
+          "max_fd_velocity_error_mps": 0.0,
+          "max_fd_angular_velocity_error_radps": 0.0,
+          "separation_detected": true
+        }
+      ]
+    }
+  ],
+  "qualification": {
+    "qualified": true,
+    "reasons": [],
+    "measurement_limits": {
+      "max_analytic_position_error_m": 1e-05,
+      "max_analytic_orientation_error_rad": 0.0001,
+      "max_fd_velocity_error_mps": 0.0001,
+      "max_fd_angular_velocity_error_radps": 0.0002
+    }
+  },
+  "qualification_scope": "CPU reference only",
+  "production_mode_implemented": false
+}

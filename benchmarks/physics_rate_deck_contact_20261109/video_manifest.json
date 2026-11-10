@@ -1,0 +1,13 @@
+{
+  "path": "smoke_1env.mp4",
+  "scope": "5090 GPU legacy 1-env smoke; NOT corrected-motion evidence",
+  "duration_s": 22.84,
+  "fps": 25,
+  "width": 720,
+  "height": 406,
+  "codec": "h264",
+  "agent_frame_inspection_s": [
+    12.0
+  ],
+  "human_review_completed": false
+}

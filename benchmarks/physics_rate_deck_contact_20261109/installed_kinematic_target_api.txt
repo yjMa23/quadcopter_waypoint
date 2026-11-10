@@ -1,0 +1,32 @@
+    def set_kinematic_targets(self, data, indices):
+        """ Sets the kinematic targets for rigid objects indicated by indices.
+
+            .. note::
+                * The function raises an exception if the kinematic targets cannot be set in the backend.
+                * The function does not modify the tranforms of dynamic rigid bodies or articulation links (as they are simulated by the solver), and can return warning when encountering dynamic rigid bodies in the view.
+                * Correctly setting the kinematic targets may require creating a view of only kinematic rigid bodies rather than using an existing view that combines both kinematic and dynamic rigid bodies.
+                * The kinematic targets should be given in the global frame of reference. If the environment has its own transform (see :py:func:`SimulationView.set_subspace_roots`), then the kinematic targets should be given in the environment frame of reference.
+
+            Args:
+                data (Union[np.ndarray, torch.Tensor, wp.array]): An array of transforms with shape (count, 7) where count is the number of rigid objects in the view. The 7 elements of the last dimension are the x, y, z, qx, qy, qz, qw components of the translation and rotation quaternion of the transform.
+                indices (Union[np.ndarray, torch.Tensor, wp.array]): An array of indices of rigid objects to set the kinematic targets for. The array can have any dimension (user_count, 1) as long as all indices are less than the number of rigid objects in the view (count). Note that providing repeated indices can lead to undefined behavior as the subsitutions may be performed in parallel.
+
+            Example:
+                .. code-block:: python
+
+                  >>> import omni.physics.tensors as tensors
+                  >>> sim_view = tensors.create_simulation_view("warp")
+                  >>> kinematic_rigid_body_view = sim_view.create_rigid_body_view("/World/KinematicCube_*") # This assumes that the prims referenced by "/World/KinematicCube_*" were already created in the stage
+                  >>> rigid_body_view = sim_view.create_rigid_body_view("/World/Cube_*")
+                  >>> rb_transforms = rigid_body_view.get_transforms() # Get the transform for all rigid bodies in the view
+                  >>> all_indices = wp_utils.arange(kinematic_rigid_body_view.count, device=device) # device is either cpu or cuda:0 (if using the first GPU)
+                  >>> kinematic_rigid_body_view.set_kinematic_targets(rb_transforms, all_indices) # Set the kinematic targets as the cube position
+        """
+        data = self._frontend.as_contiguous_float32(data)
+        indices = self._frontend.as_contiguous_uint32(indices)
+        data_desc = self._frontend.get_tensor_desc(data)
+        indices_desc = self._frontend.get_tensor_desc(indices)
+
+        if not self._backend.set_kinematic_targets(data_desc, indices_desc):
+            raise Exception("Failed to set rigid body kinematic targets in backend")
+

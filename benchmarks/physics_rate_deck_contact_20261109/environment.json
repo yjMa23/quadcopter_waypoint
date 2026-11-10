@@ -1,0 +1,36 @@
+{
+  "date_local": "2026-11-09",
+  "timezone": "Asia/Hong_Kong",
+  "repository": "/home/wlsea1/quadcopter_waypoint",
+  "baseline": "3b0d3d6f8e2a7507ec06c5864cec0bc75f54a8d0",
+  "branch": "fix/physics-rate-deck-contact",
+  "python": "3.11.15 (main, Jun 23 2026, 15:19:43) [Clang 22.1.3 ]",
+  "executable": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "torch": "2.11.0+cu128",
+  "torch_cuda": "12.8",
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce RTX 5090 D v2",
+  "gpu_capability": [
+    12,
+    0
+  ],
+  "nvidia_smi": "name, driver_version, memory.total [MiB]\nNVIDIA GeForce RTX 5090 D v2, 580.178.04, 24455 MiB",
+  "isaaclab_path": "/home/wlsea1/aa-workspace/IsaacLab",
+  "isaaclab_version_file": "2.3.2",
+  "isaaclab_git_head": "37ddf626871758333d6ed89cf64ad702aef127d0",
+  "isaaclab_git_status": "",
+  "packages": {
+    "isaacsim": "5.1.0.0",
+    "isaaclab": "0.54.2",
+    "numpy": "1.26.0",
+    "pytest": "9.1.1",
+    "imageio": "2.37.0",
+    "imageio-ffmpeg": "0.6.0",
+    "rl-games": "not installed"
+  },
+  "environment_changes": "None; process-local PYTHONPATH only",
+  "checkpoint_required": false,
+  "isaacsim_path": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim",
+  "physics_tensors_api_path": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/extscache/omni.physics.tensors-107.3.26+107.3.3.lx64.r.cp311.u353/omni/physics/tensors/impl/api.py"
+}

@@ -1,8 +1,10 @@
 # Quadcopter Waypoint RL
 
-基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前主线是 22 维状态策略与 actor-preserving PPO；任务环境、训练资产、评估结果和理论文档均保留在仓库中。
+基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：优先建立可信接触仿真与高并行 stress-test 平台，历史 RL 任务与 benchmark 保留原语义。
 
-## 当前实现
+2026-11-09 当前入口：[5090 环境复现与 physics-rate deck contact 验收](docs/physics_rate_deck_contact_acceptance.md)。旧 1/16-env GPU smoke 和接触诊断已复现；CPU kinematic-target 参考对照支持接触连续性假设，但安装版本的 GPU target 通道仍受阻，**GPU 修复验收未通过**。不启动 PPO、S7 retry、S8 或 SITL。
+
+## 历史实现与保留资产
 
 任务 ID：
 
@@ -35,7 +37,7 @@ Task ID: Isaac-Quadcopter-ShipLanding-Px4Hierarchical-Direct-v0
 
 其 deployment contract 对应 velocity-level PX4 reference；训练 backend 不依赖 ROS2/PX4，且 `VectorizedPx4LikeController != real PX4`。D1 ep30 固定评估虽然达到 `align=48.44% / crash=1.56% / deck miss=0% / ground crash=0% / hard contact=0%`，但 `settled=0% / timeout=98.44% / controller tracking mean=0.4425 m/s`，并存在 high-variation reference 与 post-latch drift，因此不再继续通过 hard `align_success/can_land` 阈值 patch 构造主方法。
 
-毕业论文第一创新点现正式升级为：
+历史路线曾将毕业论文第一创新点设为以下内容；该优先级已由最终研究目标取代：
 
 ```text
 3-D deck-relative velocity
@@ -167,7 +169,9 @@ benchmarks/actor_preserving_ppo/commands.txt
 - 接触、旋翼气动和船体运动仍是仿真模型，尚未完成系统辨识或实机闭环验证。
 - 当前视频由 headless 离屏渲染生成，manifest 中仍明确记录 `human_review_completed=false`。
 
-## 后续待完成
+## 历史未完成事项（不是当前执行计划）
+
+以下旧路线仅作为历史记录。当前执行范围和训练 gate 以最终研究目标及本轮验收结论为准。
 
 - 扩大 Sea-State zero-shot 多 seed 评估，并在安全 envelope 内确定可复现的 distribution-shift degradation boundary。
 - 加入动力学随机化，并用实测数据完成系统辨识。
