@@ -1,0 +1,48 @@
+{
+  "start_head": "732bdb54cdecbab1eb490c7ed9335603c9de43cc",
+  "python": "3.11.15",
+  "lab_root": "/home/wlsea1/aa-workspace/IsaacLab",
+  "lab_commit": "37ddf626871758333d6ed89cf64ad702aef127d0",
+  "versions": {
+    "torch": "2.11.0+cu128",
+    "isaacsim": "5.1.0.0",
+    "rl-games": "1.6.1",
+    "gymnasium": "1.2.1",
+    "pytest": "9.1.1"
+  },
+  "physics_device": "cpu",
+  "learner_device": "cpu",
+  "gpu": "NVIDIA GeForce RTX 5090 D v2, 580.178.04",
+  "historical_assets": [
+    {
+      "path": "logs/imitation/behavior_cloning/bc_init_rlgames.pth",
+      "expected": "0669022b8b88af22a3ef3a3baebdd1d3c32c26ff0095ef9e2a2498b3e3aa7517",
+      "actual": null,
+      "status": "MISSING"
+    },
+    {
+      "path": "logs/imitation/behavior_cloning/best_bc.pth",
+      "expected": "44d49d53cabffd14e6e1a0f8639b422ae4f13881c9b5f24d36b801f4a9d93c67",
+      "actual": null,
+      "status": "MISSING"
+    },
+    {
+      "path": "logs/imitation/expert_dataset/manifest.json",
+      "expected": "25154bfa457bcc9848e51f63562d28e7ab25b5252188f0001d3ffc1578e83f49",
+      "actual": null,
+      "status": "MISSING"
+    },
+    {
+      "path": "logs/imitation/actor_preserving_ppo/bc_init_separate_formal_lambda50.pth",
+      "expected": "ff87150ad17c726494cd2dd6bb9d8666e3849658707cc921b68cc61eae111249",
+      "actual": null,
+      "status": "MISSING"
+    }
+  ],
+  "transfer": "Existing DevSpace_J_WLSEA open_workspace failed: MCP -32603 Internal error",
+  "baseline": {
+    "passed": 231,
+    "failed": 4,
+    "subtests": 21
+  }
+}
