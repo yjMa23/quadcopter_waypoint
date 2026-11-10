@@ -25,6 +25,9 @@ def checkpoint_metadata(env_config: dict) -> dict:
                 "success_",
                 "robot_landing_",
                 "landing_success_",
+                "contact_force_",
+                "terminal_",
+                "attitude_",
                 "deck_edge_",
                 "max_physical_",
             )
@@ -42,12 +45,27 @@ def checkpoint_metadata(env_config: dict) -> dict:
                 "deck_size_x",
                 "deck_size_y",
                 "deck_motion_mode",
+                "deck_contact_sensor",
+                "ground_contact_sensor",
+                "max_flight_height",
+                "max_xy_distance",
+                "min_crash_height",
+                "episode_length_s",
+                "is_finite_horizon",
             )
         }
     )
     sim = env_config.get("sim", {})
     selected["sim"] = {
-        key: sim.get(key) for key in ("dt", "gravity", "physx", "device", "use_fabric")
+        key: sim.get(key)
+        for key in (
+            "dt",
+            "gravity",
+            "physx",
+            "physics_material",
+            "device",
+            "use_fabric",
+        )
     }
     serialized = json.dumps(
         selected,
@@ -60,6 +78,7 @@ def checkpoint_metadata(env_config: dict) -> dict:
         contract=CONTRACT.copy(),
         configuration_sha256=hashlib.sha256(serialized.encode()).hexdigest(),
         semantic_configuration=json.loads(serialized),
+        env_config=env_config,
     )
 
 
@@ -67,7 +86,16 @@ def validate_checkpoint(checkpoint: dict, expected: dict) -> None:
     """Validate all version tags and physical configuration before loading any model or RMS tensors."""
     actual = checkpoint.get("reference_loop", {})
     check_contract(actual.get("contract", {}))
-    if actual.get("configuration_sha256") != expected["configuration_sha256"]:
+    # Full saved configuration is authoritative. Recompute with the current checker so early
+    # project snapshots cannot bypass newly covered fields using an incomplete recorded digest.
+    if "env_config" not in actual:
+        raise ValueError(
+            "incompatible checkpoint: full saved environment configuration required"
+        )
+    saved_fingerprint = checkpoint_metadata(actual["env_config"])[
+        "configuration_sha256"
+    ]
+    if saved_fingerprint != expected["configuration_sha256"]:
         raise ValueError(
             "incompatible checkpoint physical/control/evaluator configuration"
         )
@@ -160,6 +188,11 @@ class FrozenReferencePolicy:
             epoch=payload["epoch"],
             frame=payload["frame"],
             device="cpu",
+            configuration_sha256=expected["configuration_sha256"],
+            stored_fingerprint_recomputed=payload["reference_loop"][
+                "configuration_sha256"
+            ]
+            != expected["configuration_sha256"],
         )
 
     def action(self, observation):

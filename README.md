@@ -2,7 +2,17 @@
 
 基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：优先建立可信接触仿真与高并行 stress-test 平台，历史 RL 任务与 benchmark 保留原语义。
 
-2026-11-10 当前入口：[原生 reset 修复与完整时域验证](docs/native_reset_resolution.md)。**CPU 原生 twist 遗留已修复**：1/16-env 各 10 轮完整/部分重置、256 个策略步及自动重置通过。关闭 oracle 的完整诊断轨迹在 145/146/147 三个种子均达到原 settle 判据；额外观察 1 秒时，145/146 保持，147 未保持，不能声称全面稳定着陆。GPU 修正路径仍未通过资格化；全量测试仍有 4 个历史资产缺失失败。未启动 PPO、S7 retry、S8 或 SITL。
+2026-11-10 当前正式入口：[CPU Reference Landing Loop v1 验收](docs/cpu_reference_loop_acceptance.md)。新任务 `Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1` 使用42维公开观测、`env.step(action)` 和物理时间支持→卸载→保持流程。规则基线9个easy用例与三种16-env批量各32回合通过；PPO仅验证5+2次更新/保存/加载/恢复，**不表示策略已学会着陆**。完整命令、逐回合结果和成功/失败视频见验收文档。新版仅验收CPU，旧22维checkpoint/RMS不兼容，新GPU接触路径未资格化。
+
+```bash
+ISAACLAB_ROOT=/home/wlsea1/aa-workspace/IsaacLab \
+PYTHONPATH="$PWD/.deps/physics-rate/site-packages:$PWD/source/quadcopter_waypoint" PYTHONNOUSERSITE=1 \
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python \
+  scripts/rl_games/run_reference_landing.py --headless --device cpu --profile static_easy \
+  --policy baseline --num_envs 1 --episodes 1 --seed 145 --output-dir logs/reference_landing_new_run
+```
+
+上一轮记录：[原生 reset 修复与完整时域验证](docs/native_reset_resolution.md)。**CPU 原生 twist 遗留已修复**：1/16-env 各 10 轮完整/部分重置、256 个策略步及自动重置通过。关闭 oracle 的完整诊断轨迹在 145/146/147 三个种子均达到原 settle 判据；额外观察 1 秒时，145/146 保持，147 未保持，不能声称全面稳定着陆。GPU 修正路径仍未通过资格化；全量测试仍有 4 个历史资产缺失失败。该轮未启动 PPO、S7 retry、S8 或 SITL。
 
 历史过程：[真实任务接入与旧/新对照](docs/physics_rate_task_integration_acceptance.md) 中的 reset BLOCKED 已由上述修复取代，原始证据保留。
 

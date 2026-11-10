@@ -102,6 +102,16 @@ def main():
             (output / "checkpoint_load.json").write_text(
                 json.dumps(policy.validation, indent=2) + "\n"
             )
+        if args.video:
+            # The lazy RGB annotator initially returns a blank frame. Warm rendering only,
+            # without a physics step, so the recording includes the true initial condition.
+            for _ in range(5):
+                if np.any(env.render()):
+                    break
+            else:
+                raise RuntimeError(
+                    "RGB annotator remained blank before the first action"
+                )
         with torch.inference_mode():
             for step in range(10000):
                 action = (
@@ -179,7 +189,9 @@ def main():
         (output / "trajectory.json").write_text(json.dumps(trajectory) + "\n")
         if episodes:
             with (output / "episodes.csv").open("w") as stream:
-                writer = csv.DictWriter(stream, fieldnames=list(episodes[0]))
+                writer = csv.DictWriter(
+                    stream, fieldnames=list(episodes[0]), lineterminator="\n"
+                )
                 writer.writeheader()
                 writer.writerows(episodes)
         env.close()
@@ -194,14 +206,31 @@ def check_integration(env):
         dtype=torch.long,
         device=args.device,
     )
+    initial_observation = None
+    first_reference = None
     for cycle in range(10):
+        time_before = task.sim.current_time
         obs, _ = env.reset(seed=args.seed)
+        assert task.sim.current_time == time_before
+        if initial_observation is None:
+            initial_observation = obs["policy"].clone()
+        else:
+            torch.testing.assert_close(
+                obs["policy"], initial_observation, atol=0, rtol=0
+            )
         assert (
             obs["policy"].shape == (args.num_envs, 42)
             and torch.isfinite(obs["policy"]).all()
         )
-        for _ in range(2 + cycle):
+        for index in range(2 + cycle):
             obs, *_ = env.step(reference_action(obs["policy"]))
+            if index == 0:
+                if first_reference is None:
+                    first_reference = obs["policy"][:, 28:35].clone()
+                else:
+                    torch.testing.assert_close(
+                        obs["policy"][:, 28:35], first_reference, atol=0, rtol=0
+                    )
         before = task.integration_state()
         env.reset(options={"env_ids": ids})
         after = task.integration_state()
@@ -213,6 +242,9 @@ def check_integration(env):
                 atol=0,
                 equal_nan=True,
             )
+        torch.testing.assert_close(
+            after["sim_time"], before["sim_time"], atol=0, rtol=0
+        )
         assert torch.count_nonzero(after["deck_twist"][ids]) == 0
         assert torch.count_nonzero(after["samples"][ids]) == 0
     obs, _ = env.reset(seed=args.seed)
@@ -257,6 +289,24 @@ def check_integration(env):
                 break
         else:
             raise AssertionError(f"{case} did not terminate")
+    from isaaclab_rl.rl_games import RlGamesVecEnvWrapper
+
+    wrapped = RlGamesVecEnvWrapper(env, "cpu", float("inf"), 1.0)
+    for case in ("timeout", "failure"):
+        wrapped.reset()
+        for _ in range(300):
+            action = torch.zeros(args.num_envs, 4, device=args.device)
+            if case == "failure":
+                action[:, 0] = 1.0
+                action[:, 2] = -1.0
+                action[:, 3] = 1.0
+            _, _, done, info = wrapped.step(action)
+            if done.any():
+                assert "time_outs" in info
+                assert torch.all(info["time_outs"][done] == (case == "timeout"))
+                break
+        else:
+            raise AssertionError(f"official wrapper {case} did not terminate")
     assert automatic > 0
     return dict(
         status="PASS",
@@ -267,6 +317,8 @@ def check_integration(env):
         exact_samples_per_step=4,
         partial_order=ids.tolist(),
         untouched_exact=True,
+        history_independent_observation_and_first_reference=True,
+        official_rl_games_timeouts="PASS",
     )
 
 

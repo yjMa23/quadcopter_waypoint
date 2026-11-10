@@ -1,6 +1,6 @@
 [
   {
-    "path": "benchmarks/cpu_reference_loop_v1/20261110/static_easy_145_video_r5/baseline_cpu_oracle-false_reference-loop-v1.mp4",
+    "path": "benchmarks/cpu_reference_loop_v1/20261110/static_video_final/baseline_cpu_oracle-false_reference-loop-v1.mp4",
     "probe": {
       "programs": [],
       "streams": [
@@ -16,30 +16,14 @@
       }
     },
     "full_decode": "PASS",
-    "outcome": {
-      "status": "PASS",
-      "episodes": 1,
-      "successes": 1,
-      "success_rate": 1.0,
-      "reasons": {
-        "success": 1
-      },
-      "contract": {
-        "task": "Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1",
-        "observation": "reference_loop_obs_v1:42",
-        "action": "continuous_stage_relative_velocity_v1:4",
-        "physics": "physics_rate_kinematic_v1:cpu:100Hz",
-        "evaluator": "landing_lifecycle_v1:0.12:0.40:1.00",
-        "control": "reference_loop_v1:25Hz:velocity_attitude:unload"
-      },
-      "oracle": false,
-      "policy": "baseline",
-      "profile": "static_easy",
-      "seed": 145
-    }
+    "initial_frame_nonblank": true,
+    "identical_physical_outcome_and_event_time": true,
+    "outcome": "success",
+    "keyframe_visual_review": "PASS: agent inspected final frame; static initial/support/final also inspected",
+    "full_video_human_review": false
   },
   {
-    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_final_145/baseline_cpu_oracle-false_reference-loop-v1.mp4",
+    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_video_final_145/baseline_cpu_oracle-false_reference-loop-v1.mp4",
     "probe": {
       "programs": [],
       "streams": [
@@ -55,30 +39,14 @@
       }
     },
     "full_decode": "PASS",
-    "outcome": {
-      "status": "PASS",
-      "episodes": 1,
-      "successes": 1,
-      "success_rate": 1.0,
-      "reasons": {
-        "success": 1
-      },
-      "contract": {
-        "task": "Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1",
-        "observation": "reference_loop_obs_v1:42",
-        "action": "continuous_stage_relative_velocity_v1:4",
-        "physics": "physics_rate_kinematic_v1:cpu:100Hz",
-        "evaluator": "landing_lifecycle_v1:0.12:0.40:1.00",
-        "control": "reference_loop_v1:25Hz:velocity_attitude:unload"
-      },
-      "oracle": false,
-      "policy": "baseline",
-      "profile": "mixed_nominal",
-      "seed": 145
-    }
+    "initial_frame_nonblank": true,
+    "identical_physical_outcome_and_event_time": true,
+    "outcome": "success",
+    "keyframe_visual_review": "PASS: agent inspected final frame; static initial/support/final also inspected",
+    "full_video_human_review": false
   },
   {
-    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_final_146/baseline_cpu_oracle-false_reference-loop-v1.mp4",
+    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_video_final_146/baseline_cpu_oracle-false_reference-loop-v1.mp4",
     "probe": {
       "programs": [],
       "streams": [
@@ -94,30 +62,14 @@
       }
     },
     "full_decode": "PASS",
-    "outcome": {
-      "status": "FAIL",
-      "episodes": 1,
-      "successes": 0,
-      "success_rate": 0.0,
-      "reasons": {
-        "timeout": 1
-      },
-      "contract": {
-        "task": "Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1",
-        "observation": "reference_loop_obs_v1:42",
-        "action": "continuous_stage_relative_velocity_v1:4",
-        "physics": "physics_rate_kinematic_v1:cpu:100Hz",
-        "evaluator": "landing_lifecycle_v1:0.12:0.40:1.00",
-        "control": "reference_loop_v1:25Hz:velocity_attitude:unload"
-      },
-      "oracle": false,
-      "policy": "baseline",
-      "profile": "mixed_nominal",
-      "seed": 146
-    }
+    "initial_frame_nonblank": true,
+    "identical_physical_outcome_and_event_time": true,
+    "outcome": "timeout",
+    "keyframe_visual_review": "PASS: agent inspected final frame; static initial/support/final also inspected",
+    "full_video_human_review": false
   },
   {
-    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_final_147/baseline_cpu_oracle-false_reference-loop-v1.mp4",
+    "path": "benchmarks/cpu_reference_loop_v1/20261110/mixed_video_final_147/baseline_cpu_oracle-false_reference-loop-v1.mp4",
     "probe": {
       "programs": [],
       "streams": [
@@ -133,26 +85,33 @@
       }
     },
     "full_decode": "PASS",
-    "outcome": {
-      "status": "FAIL",
-      "episodes": 1,
-      "successes": 0,
-      "success_rate": 0.0,
-      "reasons": {
-        "timeout": 1
-      },
-      "contract": {
-        "task": "Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1",
-        "observation": "reference_loop_obs_v1:42",
-        "action": "continuous_stage_relative_velocity_v1:4",
-        "physics": "physics_rate_kinematic_v1:cpu:100Hz",
-        "evaluator": "landing_lifecycle_v1:0.12:0.40:1.00",
-        "control": "reference_loop_v1:25Hz:velocity_attitude:unload"
-      },
-      "oracle": false,
-      "policy": "baseline",
-      "profile": "mixed_nominal",
-      "seed": 147
-    }
+    "initial_frame_nonblank": true,
+    "identical_physical_outcome_and_event_time": true,
+    "outcome": "timeout",
+    "keyframe_visual_review": "PASS: agent inspected final frame; static initial/support/final also inspected",
+    "full_video_human_review": false
+  },
+  {
+    "path": "benchmarks/cpu_reference_loop_v1/20261110/checkpoint_video_final/checkpoint_cpu_oracle-false_reference-loop-v1.mp4",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "nb_frames": "251"
+        }
+      ],
+      "format": {
+        "duration": "10.040000"
+      }
+    },
+    "full_decode": "PASS",
+    "initial_frame_nonblank": true,
+    "identical_physical_outcome_and_event_time": true,
+    "outcome": "timeout",
+    "keyframe_visual_review": "PASS: agent inspected final frame; static initial/support/final also inspected",
+    "full_video_human_review": false
   }
 ]

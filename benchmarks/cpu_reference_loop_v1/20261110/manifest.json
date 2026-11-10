@@ -8,7 +8,8 @@
     "isaacsim": "5.1.0.0",
     "rl-games": "1.6.1",
     "gymnasium": "1.2.1",
-    "pytest": "9.1.1"
+    "pytest": "9.1.1",
+    "isaaclab": "0.54.2"
   },
   "physics_device": "cpu",
   "learner_device": "cpu",
@@ -44,5 +45,28 @@
     "passed": 231,
     "failed": 4,
     "subtests": 21
-  }
+  },
+  "dependency_layer": "/home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages",
+  "isolated_packages": {
+    "rpds-py": "2026.9.1",
+    "aiosignal": "1.4.0",
+    "jsonschema": "4.25.1",
+    "frozenlist": "1.8.0",
+    "jsonschema-specifications": "2025.9.1",
+    "attrs": "26.1.0",
+    "ray": "2.45.0",
+    "tensorboardX": "2.6.4",
+    "referencing": "0.37.0",
+    "gym": "0.23.1",
+    "rl_games": "1.6.1",
+    "gym-notices": "0.0.8",
+    "typing_extensions": "4.16.0",
+    "msgpack": "1.1.2"
+  },
+  "formatter": "black 25.1.0 via isolated uv tool cache; shared venv unchanged",
+  "rl_games_direct_url": {
+    "url": "file:///home/wlsea1/quadcopter_waypoint/.deps/physics-rate/src/rl_games_sparse",
+    "dir_info": {}
+  },
+  "runtime_note": "Pre-existing generated SDK namespace markers filtered in process-local Kit import cache; SDK files unchanged."
 }

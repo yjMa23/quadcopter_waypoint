@@ -1,0 +1,6 @@
+{
+  "scope": "single independent whole-branch read-only review",
+  "finding": "P2 fingerprint omitted active evaluator/control settings",
+  "resolution": "Eight parameterized RED cases now GREEN; fingerprint recomputed from complete saved env_config; original checkpoints preserved; no-update real-agent restoration and new-process inference rechecked.",
+  "stale_test": "Replaced source-location assertion with execution of actual injected scratch-save factory and resume rejection; historical-asset tests unchanged."
+}

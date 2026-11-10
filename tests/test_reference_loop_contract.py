@@ -154,3 +154,85 @@ def test_checkpoint_checks_semantic_configuration_before_model_loading():
     wrong["contract"]["control"] = "old"
     with pytest.raises(ValueError, match="incompatible"):
         validate_checkpoint({"reference_loop": wrong}, expected)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("contact_force_threshold", 0.03),
+        ("terminal_attitude_max_tilt_deg", 34.0),
+        ("terminal_reference_max_rate", [1.0, 1.0, 1.0]),
+        ("max_flight_height", 4.0),
+        ("max_xy_distance", 4.0),
+        ("min_crash_height", 0.02),
+        ("episode_length_s", 11.0),
+        ("is_finite_horizon", True),
+    ],
+)
+def test_checkpoint_rejects_changed_active_evaluator_and_control(field, value):
+    """Active contact, attitude and failure-boundary settings must all invalidate compatibility."""
+    from quadcopter_waypoint.utils.reference_loop_checkpoint import (
+        checkpoint_metadata,
+        validate_checkpoint,
+    )
+
+    original = dict(
+        sim=dict(dt=0.01),
+        contact_force_threshold=0.02,
+        terminal_attitude_max_tilt_deg=35.0,
+        terminal_reference_max_rate=[2.0, 2.0, 1.5],
+        max_flight_height=3.0,
+        max_xy_distance=3.0,
+        min_crash_height=0.01,
+        episode_length_s=10.0,
+        is_finite_horizon=False,
+    )
+    changed = copy.deepcopy(original)
+    changed[field] = value
+    with pytest.raises(ValueError, match="configuration"):
+        validate_checkpoint(
+            {"reference_loop": checkpoint_metadata(original)},
+            checkpoint_metadata(changed),
+        )
+
+
+def test_reference_configuration_defaults_to_cpu():
+    """Execute the real configuration class against a CUDA parent default without starting Kit."""
+    import ast
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    source = Path(
+        "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/quadrotor_ship_landing_px4_reference_loop_env.py"
+    )
+    node = next(
+        n
+        for n in ast.parse(source.read_text()).body
+        if isinstance(n, ast.ClassDef) and n.name.endswith("EnvCfg")
+    )
+    node.decorator_list = []
+
+    class Parent:
+        """Provide the inherited simulation config and post-init protocol for a pure CPU-default test."""
+
+        def __init__(self):
+            """Allocate an independent inherited simulation configuration."""
+            self.sim = SimpleNamespace(device="cuda:0")
+
+        def __post_init__(self):
+            """Model configclass parent setup without changing the device."""
+            pass
+
+    namespace = dict(QuadcopterShipLandingPx4ContinuousStageEnvCfg=Parent)
+    exec(
+        compile(
+            ast.fix_missing_locations(ast.Module(body=[node], type_ignores=[])),
+            str(source),
+            "exec",
+        ),
+        namespace,
+    )
+    cfg = namespace[node.name]()
+    cfg.__post_init__()
+    assert cfg.sim.device == "cpu"
+    assert Parent().sim.device == "cuda:0"

@@ -46,12 +46,44 @@ def test_s7_does_not_mutate_candidate_training_defaults_or_enable_resume():
     assert config["seed"] == 42
 
 
-def test_training_wrapper_can_capture_exact_pre_update_epoch0_checkpoint():
-    source = TRAIN.read_text()
-    assert "--save_initial_checkpoint" in source
-    assert "create_with_initial_checkpoint" in source
-    assert "agent.save(str(initial_path))" in source
-    assert "args_cli.checkpoint is not None" in source
+def test_training_wrapper_can_capture_exact_pre_update_epoch0_checkpoint(tmp_path):
+    """Execute launcher-injected factory behavior regardless of its source-file location."""
+    import ast
+    import sys
+    from types import SimpleNamespace
+    import pytest
+
+    sys.path.insert(0, str(ROOT / "scripts/rl_games"))
+    from _isaaclab_launcher import prepare_official_script
+
+    source = "# PLACEHOLDER: Extension template (do not remove this comment)\n"
+    source += 'parser.add_argument("--max_iterations", type=int, default=None, help="RL Policy training iterations.")\n'
+    source += "def main():\n    runner.load(agent_cfg)\n"
+    tree = ast.parse(prepare_official_script(source, "train"))
+    factory_guard = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and ast.unparse(node.test) == "args_cli.save_initial_checkpoint is not None"
+    )
+    saved = []
+    agent = SimpleNamespace(save=lambda path: saved.append(path))
+    factory = SimpleNamespace(create=lambda *args, **kwargs: agent)
+    args = SimpleNamespace(
+        save_initial_checkpoint=str(tmp_path / "epoch0"), checkpoint=None
+    )
+    namespace = dict(runner=SimpleNamespace(algo_factory=factory), args_cli=args)
+    code = compile(
+        ast.fix_missing_locations(ast.Module(body=[factory_guard], type_ignores=[])),
+        "launcher-factory",
+        "exec",
+    )
+    exec(code, namespace)
+    assert factory.create() is agent
+    assert saved == [str((tmp_path / "epoch0").resolve())]
+    args.checkpoint = "resume.pth"
+    with pytest.raises(ValueError, match="only valid for scratch"):
+        exec(code, namespace)
 
 
 def test_continuous_stage_evaluator_has_explicit_4d_diagnostics_and_json_summary():
@@ -64,7 +96,12 @@ def test_continuous_stage_evaluator_has_explicit_4d_diagnostics_and_json_summary
     assert "action_stage_" in evaluator
     assert "--json" in evaluator
     assert "legacy_align_success" in evaluator
-    assert '"align_success"' not in evaluator[evaluator.index("if continuous_stage:") : evaluator.index("if sea_state:")]
+    assert (
+        '"align_success"'
+        not in evaluator[
+            evaluator.index("if continuous_stage:") : evaluator.index("if sea_state:")
+        ]
+    )
 
 
 def test_s7_contract_forbids_candidate_or_low_level_scope_creep():

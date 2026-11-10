@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "reset_cycles": 10,
+  "normal_steps": 256,
+  "automatic_resets": 32,
+  "branches": [
+    "success",
+    "failure",
+    "timeout"
+  ],
+  "exact_samples_per_step": 4,
+  "partial_order": [
+    15,
+    1
+  ],
+  "untouched_exact": true,
+  "history_independent_observation_and_first_reference": true,
+  "official_rl_games_timeouts": "PASS"
+}

@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "fixed_action_max_error": 0.0,
+  "normalization_frozen": true,
+  "epoch": 5,
+  "frame": 1920,
+  "device": "cpu",
+  "configuration_sha256": "4072f2b63a88daf3d26c459d3fc0807c7bfa86e10d96cc0253b7c1ed144c13a6",
+  "stored_fingerprint_recomputed": true
+}

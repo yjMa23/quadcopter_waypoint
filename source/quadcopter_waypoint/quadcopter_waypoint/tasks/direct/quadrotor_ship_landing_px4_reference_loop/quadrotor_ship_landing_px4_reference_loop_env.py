@@ -1,6 +1,5 @@
 """CPU reference loop: public 42D policy interface and physical-time terminal handover."""
 
-import math
 import torch
 from isaaclab.utils import configclass
 from quadcopter_waypoint.tasks.direct.quadrotor_ship_landing_px4_continuous_stage.quadrotor_ship_landing_px4_continuous_stage_env import (
@@ -30,6 +29,11 @@ class QuadcopterShipLandingPx4ReferenceLoopEnvCfg(
     observation_space = 42
     deck_motion_mode = "physics_rate_kinematic_v1"
     profile = "static_easy"
+
+    def __post_init__(self):
+        """Default this CPU-qualified task to CPU while leaving inherited legacy defaults unchanged."""
+        super().__post_init__()
+        self.sim.device = "cpu"
 
 
 class QuadcopterShipLandingPx4ReferenceLoopEnv(

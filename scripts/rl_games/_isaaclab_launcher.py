@@ -64,6 +64,7 @@ def prepare_official_script(source: str, role: str) -> str:
                 "            raise ValueError('--save_initial_checkpoint is only valid for scratch training')\n"
                 "        original_create = runner.algo_factory.create\n"
                 "        def create_with_initial_checkpoint(*factory_args, **factory_kwargs):\n"
+                '            """Save the exact scratch agent before updates; preserve factory arguments and result."""\n'
                 "            agent = original_create(*factory_args, **factory_kwargs)\n"
                 "            from pathlib import Path\n"
                 "            initial_path = Path(args_cli.save_initial_checkpoint).expanduser().resolve()\n"

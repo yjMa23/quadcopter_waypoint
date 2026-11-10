@@ -1,0 +1,61 @@
+{
+  "status": "DELIVERED_WITH_RECORDED_LIMITATIONS",
+  "cpu_runtime_reset": "PASS",
+  "physics_time_evaluation": "PASS",
+  "easy_fixed": {
+    "status": "PASS",
+    "episodes": 9,
+    "successes": 9,
+    "cases": {
+      "static_easy:145": "success",
+      "static_easy:146": "success",
+      "static_easy:147": "success",
+      "translation_easy:145": "success",
+      "translation_easy:146": "success",
+      "translation_easy:147": "success",
+      "heave_easy:145": "success",
+      "heave_easy:146": "success",
+      "heave_easy:147": "success"
+    }
+  },
+  "easy_batch": {
+    "static_easy": {
+      "episodes": 32,
+      "successes": 32
+    },
+    "translation_easy": {
+      "episodes": 32,
+      "successes": 32
+    },
+    "heave_easy": {
+      "episodes": 32,
+      "successes": 32
+    }
+  },
+  "mixed_development": {
+    "145": "success",
+    "146": "timeout_during_unloading",
+    "147": "timeout_before_contact"
+  },
+  "training_pipeline": "PASS",
+  "training_budget": {
+    "initial_updates": 5,
+    "resume_updates": 2,
+    "seed": 42
+  },
+  "learned_policy_landing": "FAIL:timeout",
+  "historical_assets": "MISSING",
+  "full_regression": {
+    "status": "FAIL",
+    "passed": 268,
+    "failed": 4,
+    "subtests_passed": 21,
+    "code_failures": 0,
+    "junit": "final_tests_delivery.xml.gz"
+  },
+  "legacy_cpu_compatibility": "PASS:1/16",
+  "legacy_gpu_smoke": "PASS",
+  "new_gpu_contact": "NOT_QUALIFIED",
+  "video_checks": "video_checks.json",
+  "independent_review": "review.json"
+}
