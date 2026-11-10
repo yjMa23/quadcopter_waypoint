@@ -8,6 +8,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .deps/
+.venv/
 build/
 dist/
 
@@ -26,7 +27,8 @@ videos/
 *.log
 
 # Local editor / OS files
-.vscode/
+.vscode/*
+!.vscode/settings.example.json
 .idea/
 .DS_Store
 

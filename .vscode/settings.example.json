@@ -1,0 +1,7 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+    "python.analysis.enableEditableInstalls": true,
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/source/quadcopter_waypoint"
+    ]
+}

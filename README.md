@@ -95,27 +95,27 @@ docs/actor_preserving_ppo.md
 
 ## 使用方式
 
-安装项目：
+本机环境与 VS Code 导入配置见 [Python 环境与导入问题排查规范](docs/python_environment.md)。
+当前机器复用已验证的 Isaac Sim 5.1 / Isaac Lab 2.3.2 环境；以下命令中的环境路径只适用于本机。
+
+激活环境并安装本项目（该 uv 环境没有 pip 模块，使用 `uv pip`；不升级已有依赖）：
 
 ```bash
-cd /home/j/Isaac_RL_Projects/quadcopter_waypoint
-conda activate env_isaaclab
-python -m pip install -e source/quadcopter_waypoint
-export PYTHONPATH=source/quadcopter_waypoint
+cd /home/wlsea1/quadcopter_waypoint
+source /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/activate
+uv pip install --python "$VIRTUAL_ENV/bin/python" --no-deps --no-build-isolation -e source/quadcopter_waypoint
 ```
 
 运行测试：
 
 ```bash
-PYTHONPATH=source/quadcopter_waypoint \
-/home/j/anaconda3/envs/env_isaaclab/bin/python -m pytest -q tests
+python -m pytest -q tests
 ```
 
 图形终端播放冻结 teacher：
 
 ```bash
-PYTHONPATH=source/quadcopter_waypoint \
-/home/j/anaconda3/envs/env_isaaclab/bin/python scripts/rl_games/play.py \
+python scripts/rl_games/play.py \
   --task=Isaac-Quadcopter-ShipLanding-PhysicalDeckAttitude-Direct-v0 \
   --num_envs=1 \
   --checkpoint=logs/rl_games/quadcopter_ship_landing_physical_deck_attitude/expanded_from_physical_deck_ep990_16to22.pth
