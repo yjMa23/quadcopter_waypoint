@@ -1,0 +1,5 @@
+{
+  "status": "FAIL",
+  "runtime_error": "",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/run_reference_landing.py\", line 172, in <module>\n    result=main()\n           ^^^^^^\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/run_reference_landing.py\", line 72, in main\n    integration=check_integration(env)\n                ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/run_reference_landing.py\", line 157, in check_integration\n    assert abs(row['elapsed_s']-task.max_episode_length_s)<1e-7\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+}

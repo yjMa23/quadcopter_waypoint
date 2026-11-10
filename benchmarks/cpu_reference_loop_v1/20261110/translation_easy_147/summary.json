@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "episodes": 1,
+  "successes": 1,
+  "success_rate": 1.0,
+  "reasons": {
+    "success": 1
+  },
+  "contract": {
+    "task": "Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1",
+    "observation": "reference_loop_obs_v1:42",
+    "action": "continuous_stage_relative_velocity_v1:4",
+    "physics": "physics_rate_kinematic_v1:cpu:100Hz",
+    "evaluator": "landing_lifecycle_v1:0.12:0.40:1.00",
+    "control": "reference_loop_v1:25Hz:velocity_attitude:unload"
+  },
+  "oracle": false,
+  "policy": "baseline",
+  "profile": "translation_easy",
+  "seed": 147
+}

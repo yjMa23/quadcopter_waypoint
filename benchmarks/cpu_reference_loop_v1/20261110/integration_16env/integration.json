@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "reset_cycles": 10,
+  "normal_steps": 256,
+  "automatic_resets": 32,
+  "branches": [
+    "success",
+    "failure",
+    "timeout"
+  ],
+  "exact_samples_per_step": 4,
+  "partial_order": [
+    15,
+    1
+  ],
+  "untouched_exact": true
+}
