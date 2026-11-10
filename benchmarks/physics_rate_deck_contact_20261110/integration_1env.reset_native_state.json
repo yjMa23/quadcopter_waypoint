@@ -1,0 +1,15 @@
+{
+  "scope": "full reset",
+  "native_twist_w_before_reset": [
+    [
+      0.08591413497924805,
+      0.1312851905822754,
+      -0.11873245239257812,
+      -0.029811976477503777,
+      -0.0061464146710932255,
+      -0.00022013773559592664
+    ]
+  ],
+  "first_episode_motion_checks": "PASS",
+  "reset_acceptance": "NOT PASSED"
+}

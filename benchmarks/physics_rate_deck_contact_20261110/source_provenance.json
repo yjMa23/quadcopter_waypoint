@@ -1,0 +1,14 @@
+{
+  "evidence_commit": "ddc7fd3",
+  "branch": "fix/physics-rate-deck-contact",
+  "sha256": {
+    "scripts/rl_games/probe_physics_rate_deck_contact.py": "ae15c8c14e90f4aab0042d56b8cb2b956a6914659c5236231db94f30098811b3",
+    "scripts/rl_games/check_physics_rate_task_integration.py": "d89a65b60591de4cb6da747a23ee9eaac9b329fdc0eac206fb2dc7a2b8070e95",
+    "scripts/rl_games/compare_physics_rate_drone_contact.py": "1a4a98b2a75ad078e6e346e1dd33402b0375e4c972216f9d4c1298da688920f4",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_kinematic_motion.py": "4b607acc7854f15c270b6530992d8a500bcc67bb09113b30186da492cdeb3ee8",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/quadrotor_ship_landing_physical_deck_attitude_env.py": "520a4b936c061a34b3750f8d14b151502a69a59b9f2a491dce66949544cc00be",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/quadrotor_ship_landing_px4_hierarchical_env.py": "1ec2f59cd1fe294bc6c65481005a4a24122acb6712aedeb73ead5305e215923e",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/quadrotor_ship_landing_px4_continuous_stage_env.py": "a474a4d58eac3d7b55b4a92d9b9cc79e10fb956c33edebac09261c467cb8b244"
+  },
+  "note": "Drone first-episode data predates fail-fast reset guard; guard does not change first-episode motion. Final reset reproductions include guard."
+}

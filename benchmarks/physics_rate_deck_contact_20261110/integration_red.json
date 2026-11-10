@@ -1,0 +1,4 @@
+{
+  "status": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/check_physics_rate_task_integration.py\", line 90, in <module>\n    result = main()\n             ^^^^^^\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/check_physics_rate_task_integration.py\", line 48, in main\n    torch.testing.assert_close(task._deck_motion_time, torch.full_like(task._deck_motion_time, task.physics_dt))\n  File \"/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/torch/testing/_comparison.py\", line 1600, in assert_close\n    raise error_metas[0].to_error(msg)\nAssertionError: Tensor-likes are not close!\n\nMismatched elements: 1 / 1 (100.0%)\nGreatest absolute difference: 0.009999999776482582 at index (0,) (up to 1e-05 allowed)\nGreatest relative difference: 1.0 at index (0,) (up to 1.3e-06 allowed)\n"
+}

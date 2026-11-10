@@ -1,0 +1,13 @@
+{
+  "csv_row_counts": {
+    "drone_new_oracle_off_timeseries.csv.gz": 328,
+    "drone_new_oracle_on_timeseries.csv.gz": 332,
+    "drone_old_oracle_off_timeseries.csv.gz": 636,
+    "drone_old_oracle_on_timeseries.csv.gz": 636,
+    "gpu_cpu_readback_1env_timeseries.csv.gz": 1600,
+    "gpu_cpu_readback_matrix_1env_timeseries.csv.gz": 4800
+  },
+  "reset_status_verified": "BLOCKED in both final JSONs",
+  "gpu_candidate_gate_verified": "FAIL mixed",
+  "regression": "228 passed, 4 failed, 21 subtests, no ignored files"
+}

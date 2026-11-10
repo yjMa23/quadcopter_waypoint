@@ -2,7 +2,9 @@
 
 基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：优先建立可信接触仿真与高并行 stress-test 平台，历史 RL 任务与 benchmark 保留原语义。
 
-2026-11-09 当前入口：[5090 环境复现与 physics-rate deck contact 验收](docs/physics_rate_deck_contact_acceptance.md)。旧 1/16-env GPU smoke 和接触诊断已复现；CPU kinematic-target 参考对照支持接触连续性假设，但安装版本的 GPU target 通道仍受阻，**GPU 修复验收未通过**。不启动 PPO、S7 retry、S8 或 SITL。
+2026-11-10 当前入口：[真实任务接入与旧/新对照](docs/physics_rate_task_integration_acceptance.md)。CPU 首 episode 的 physics-rate target 运动通过测量检查，1/16-env reset 暴露 native twist 遗留并明确报错；**完整任务接入未通过**。唯一 GPU readback 候选在 mixed 接触 gate 失败，**GPU acceleration 未完成**。不启动 PPO、S7 retry、S8 或 SITL。
+
+上一轮记录：[5090 环境复现与 CPU contact reference](docs/physics_rate_deck_contact_acceptance.md)。
 
 ## 历史实现与保留资产
 

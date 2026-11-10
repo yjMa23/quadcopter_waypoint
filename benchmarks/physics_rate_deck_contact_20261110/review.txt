@@ -1,0 +1,6 @@
+Independent read-only code review: one P2 finding.
+Native CPU prior-episode twist survives pose reset and enters first observation/held policy reference.
+Final handling: reset guard rejects nonzero native twist before pose/clock/target mutation; full/partial reset acceptance remains BLOCKED.
+Other reviewed clock dispatch/indexed targets/legacy defaults/comparison chronology: no findings.
+Declined to judge: GPU beyond recorded failed candidate; landing/generalization/training readiness; independent Kit reproduction/video/performance; missing historical artifact failures as regressions; new native reset workaround.
+Rulings: each declined scope is covered by raw experiment data or explicitly excluded. No GPU/performance/landing/reset promotion is claimed. No new native workaround was attempted.

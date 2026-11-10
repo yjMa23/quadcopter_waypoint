@@ -6,6 +6,9 @@ from __future__ import annotations
 import math
 
 import torch
+import carb
+import omni.physx
+from isaacsim.core.simulation_manager import SimulationManager
 
 from isaaclab.utils import configclass
 
@@ -26,14 +29,20 @@ from quadcopter_waypoint.utils.physical_deck_attitude_math import (
     signed_deck_surface_clearance,
     world_angular_velocity_from_xyz_rates,
     world_to_local_position,
+    world_angular_velocity_from_quat_delta,
+)
+from quadcopter_waypoint.utils.deck_kinematic_motion import (
+    require_cpu_target_backend, require_zero_reset_twist, submit_pose_target,
 )
 
 
 @configclass
 class QuadcopterShipLandingPhysicalDeckAttitudeEnvCfg(QuadcopterShipLandingPhysicalDeckEnvCfg):
-    """Physical translating/heaving deck with independent sinusoidal roll and pitch motion."""
+    """Translating/heaving/tilting deck; corrected CPU motion is explicitly opt-in."""
 
     observation_space = 22
+    # Experimental v1 rejects resets carrying native CPU twist; reset qualification is incomplete.
+    deck_motion_mode = "policy_rate_absolute_v0"
 
     # The higher center height guarantees every bottom corner remains above GroundSlab across the full
     # supported ±8 degree curriculum. The runtime safety check uses the configured deck dimensions.
@@ -80,10 +89,23 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         render_mode: str | None = None,
         **kwargs,
     ):
+        """Build the task and reject unqualified backends for corrected physics-step CPU motion."""
+        if cfg.deck_motion_mode not in ("policy_rate_absolute_v0", "physics_rate_kinematic_v1"):
+            raise ValueError(f"Unknown deck motion mode: {cfg.deck_motion_mode}")
+        if cfg.deck_motion_mode == "physics_rate_kinematic_v1" and str(cfg.sim.device) != "cpu":
+            raise RuntimeError("physics_rate_kinematic_v1 requires the qualified CPU target backend")
         self._validate_deck_ground_clearance(cfg)
         super().__init__(cfg, render_mode, **kwargs)
         self._ensure_attitude_buffers()
         self._ensure_attitude_metric_buffers()
+        if cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            require_cpu_target_backend(
+                self.device, SimulationManager.is_gpu_dynamics_enabled(),
+                carb.settings.get_settings().get_as_bool("/physics/suppressReadback"),
+            )
+            # Pending USD startup transforms otherwise overwrite the first CPU
+            # kinematic target. Flush before any episode initialization writes.
+            omni.physx.get_physx_simulation_interface().flush_changes()
 
     @staticmethod
     def _validate_deck_ground_clearance(cfg: QuadcopterShipLandingPhysicalDeckAttitudeEnvCfg) -> None:
@@ -114,6 +136,7 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
                 )
 
     def _ensure_attitude_buffers(self) -> None:
+        """Allocate per-environment clocks/commands and a full-view world xyz/xyzw target buffer."""
         if hasattr(self, "_deck_motion_time"):
             return
         self._deck_motion_time = torch.zeros(self.num_envs, device=self.device)
@@ -131,6 +154,8 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         self._deck_pose_command_w = torch.zeros(self.num_envs, 7, device=self.device)
         self._deck_pose_command_w[:, 3] = 1.0
         self._deck_velocity_command_w = torch.zeros(self.num_envs, 6, device=self.device)
+        self._deck_targets_xyzw = torch.zeros(self.num_envs, 7, device=self.device)
+        self._deck_targets_xyzw[:, 6] = 1.0
         self._deck_command_valid = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self._max_deck_position_consistency_error = torch.zeros(self.num_envs, device=self.device)
         self._max_deck_orientation_consistency_error = torch.zeros(self.num_envs, device=self.device)
@@ -169,11 +194,15 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
             setattr(self, name, torch.zeros(self.num_envs, device=self.device))
 
     def _record_previous_command_consistency(self) -> None:
+        """Compare solved world state with the previous command, using meters and SI twist."""
         valid = self._deck_command_valid
         if not torch.any(valid):
             return
-        pose = self._deck.data.root_pose_w
-        velocity = torch.cat((self._deck.data.root_lin_vel_w, self._deck.data.root_ang_vel_w), dim=-1)
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            pose, velocity = self._deck_reference_state()
+        else:
+            pose = self._deck.data.root_pose_w
+            velocity = torch.cat((self._deck.data.root_lin_vel_w, self._deck.data.root_ang_vel_w), dim=-1)
         position_error = torch.linalg.norm(pose[:, :3] - self._deck_pose_command_w[:, :3], dim=-1)
         quat_dot = torch.abs(torch.sum(pose[:, 3:7] * self._deck_pose_command_w[:, 3:7], dim=-1)).clamp(0.0, 1.0)
         orientation_error = 2.0 * torch.acos(quat_dot)
@@ -211,6 +240,7 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
     def _compute_absolute_deck_state(
         self, env_ids: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Evaluate selected clocks (seconds) as world xyz/wxyz, SI analytic twist and roll/pitch radians."""
         time = self._deck_motion_time[env_ids]
         heave_phase = self._deck_heave_phase0[env_ids] + self._pad_heave_omega[env_ids] * time
         roll_phase = self._deck_roll_phase0[env_ids] + self._deck_roll_omega[env_ids] * time
@@ -241,9 +271,20 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         return pose, velocity, roll, pitch
 
     def _write_absolute_deck_state(self, env_ids: torch.Tensor) -> None:
+        """Initialize selected world poses, or perform the legacy policy write; never use v1 at runtime.
+
+        Poses use meters/wxyz. CPU kinematic velocity writes are unsupported; v1
+        resets seed a same-pose target with zero command interval twist. Native
+        CPU readback can retain the prior solved twist until the next solve; it
+        is never replaced with this command cache in observations/references.
+        """
         pose, velocity, roll, pitch = self._compute_absolute_deck_state(env_ids)
         self._deck.write_root_pose_to_sim(pose, env_ids)
-        self._deck.write_root_velocity_to_sim(velocity, env_ids)
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            submit_pose_target(self._deck.root_physx_view, self._deck_targets_xyzw, pose, env_ids)
+            velocity.zero_()
+        else:
+            self._deck.write_root_velocity_to_sim(velocity, env_ids)
         self._deck_pose_command_w[env_ids] = pose
         self._deck_velocity_command_w[env_ids] = velocity
         self._deck_command_valid[env_ids] = True
@@ -255,17 +296,76 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         self._sync_pad_state_from_deck()
 
     def _update_pad_motion(self) -> None:
+        """Advance legacy motion once per policy interval; v1 only samples current solved state here."""
         self._ensure_heave_buffers()
         self._ensure_attitude_buffers()
         self._record_previous_command_consistency()
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            self._sync_pad_state_from_deck()
+            return
         self._deck_motion_time += self.step_dt
         self._write_absolute_deck_state(self._robot._ALL_INDICES)
 
+    def _advance_deck_physics_step(self, dt: float) -> None:
+        """Submit the end-of-step target before solving; dt is seconds and twist is world m/s, rad/s.
+
+        Only initialized environments advance. Commands/target cache describe the
+        upcoming endpoint; actual PhysX state is read separately after the solve.
+        """
+        if self.cfg.deck_motion_mode == "policy_rate_absolute_v0":
+            return
+        env_ids = torch.nonzero(self._deck_command_valid, as_tuple=False).flatten()
+        if env_ids.numel() == 0:
+            return
+        previous_pose = self._deck_pose_command_w[env_ids].clone()
+        self._deck_motion_time[env_ids] += dt
+        pose, velocity, roll, pitch = self._compute_absolute_deck_state(env_ids)
+        submit_pose_target(self._deck.root_physx_view, self._deck_targets_xyzw, pose, env_ids)
+        # Solver kinematic twist spans this interval, rather than the analytic
+        # instantaneous derivative at its endpoint (especially relevant for heave).
+        velocity[:, :3] = (pose[:, :3] - previous_pose[:, :3]) / dt
+        velocity[:, 3:] = world_angular_velocity_from_quat_delta(previous_pose[:, 3:], pose[:, 3:], dt)
+        self._deck_pose_command_w[env_ids] = pose
+        self._deck_velocity_command_w[env_ids] = velocity
+        self._deck_roll[env_ids], self._deck_pitch[env_ids] = roll, pitch
+
+    def _apply_action(self) -> None:
+        """Submit the next physics endpoint before applying held body forces; return nothing."""
+        self._advance_deck_physics_step(self.physics_dt)
+        super()._apply_action()
+
+    def _deck_reference_state(self) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return world xyz/wxyz and m/s, rad/s at the current solved time for v1.
+
+        Legacy references retain their policy-endpoint command semantics. Raw v1
+        readback avoids initialization writes masquerading as solved velocity.
+        """
+        if self.cfg.deck_motion_mode == "policy_rate_absolute_v0":
+            return self._deck_pose_command_w, self._deck_velocity_command_w
+        xyzw = self._deck.root_physx_view.get_transforms()
+        pose = torch.cat((xyzw[:, :3], xyzw[:, 6:7], xyzw[:, 3:6]), dim=-1)
+        return pose, self._deck.root_physx_view.get_velocities().clone()
+
+    def _sync_pad_state_from_deck(self) -> None:
+        """Mirror the current solved world position/linear velocity for v1; preserve legacy cache semantics."""
+        if self.cfg.deck_motion_mode == "policy_rate_absolute_v0" or getattr(self, "_deck_reset_in_progress", False):
+            super()._sync_pad_state_from_deck()
+        else:
+            pose, velocity = self._deck_reference_state()
+            self._pad_pos_w.copy_(pose[:, :3])
+            self._pad_vel_w.copy_(velocity[:, :3])
+
     def _contact_kinematics(self) -> dict[str, torch.Tensor]:
-        deck_pos_w = self._deck.data.root_pos_w
-        deck_quat_w = self._deck.data.root_quat_w
-        deck_lin_vel_w = self._deck.data.root_lin_vel_w
-        deck_ang_vel_w = self._deck.data.root_ang_vel_w
+        """Return contact geometry in meters and SI relative twist, sampled at the current solved time."""
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            pose, velocity = self._deck_reference_state()
+            deck_pos_w, deck_quat_w = pose[:, :3], pose[:, 3:]
+            deck_lin_vel_w, deck_ang_vel_w = velocity[:, :3], velocity[:, 3:]
+        else:
+            deck_pos_w = self._deck.data.root_pos_w
+            deck_quat_w = self._deck.data.root_quat_w
+            deck_lin_vel_w = self._deck.data.root_lin_vel_w
+            deck_ang_vel_w = self._deck.data.root_ang_vel_w
         robot_pos_w = self._robot.data.root_pos_w
         robot_quat_w = self._robot.data.root_quat_w
         robot_body_z_w = deck_normal_world(robot_quat_w)
@@ -540,16 +640,32 @@ class QuadcopterShipLandingPhysicalDeckAttitudeEnv(QuadcopterShipLandingPhysical
         self._last_max_deck_angular_velocity_consistency_error[env_ids] = self._max_deck_angular_velocity_consistency_error[env_ids]
 
     def _reset_idx(self, env_ids: torch.Tensor | None) -> None:
+        """Initialize selected t=0 episode state and same-pose targets, or raise before a stale-twist reset.
+
+        CPU native kinematic twist cannot be reset by the installed setter. Until
+        that isolation is supported, moving-episode resets fail explicitly before
+        any pose/clock/target changes; v1 is not a reset-qualified production task.
+        """
         self._ensure_attitude_buffers()
         self._ensure_attitude_metric_buffers()
-        super()._reset_idx(env_ids)
-        if env_ids is None or len(env_ids) == self.num_envs:
-            env_ids = self._robot._ALL_INDICES
-
-        self._deck_motion_time[env_ids] = 0.0
-        self._deck_origin_xy_w[env_ids] = self._pad_pos_w[env_ids, :2]
-        self._deck_xy_velocity_w[env_ids] = self._pad_vel_w[env_ids, :2]
-        self._deck_heave_phase0[env_ids] = self._pad_heave_phase[env_ids]
+        if self.cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            selected = self._robot._ALL_INDICES if env_ids is None else env_ids
+            if torch.any(self._deck_command_valid[selected]):
+                require_zero_reset_twist(self._deck.root_physx_view.get_velocities()[selected])
+        # Parent resets temporarily store sampled trajectory velocity in the legacy
+        # interface. Preserve it until captured: CPU raw kinematic velocity is zero
+        # at initialization and must not erase the requested translating trajectory.
+        self._deck_reset_in_progress = True
+        try:
+            super()._reset_idx(env_ids)
+            if env_ids is None or len(env_ids) == self.num_envs:
+                env_ids = self._robot._ALL_INDICES
+            self._deck_motion_time[env_ids] = 0.0
+            self._deck_origin_xy_w[env_ids] = self._pad_pos_w[env_ids, :2]
+            self._deck_xy_velocity_w[env_ids] = self._pad_vel_w[env_ids, :2]
+            self._deck_heave_phase0[env_ids] = self._pad_heave_phase[env_ids]
+        finally:
+            self._deck_reset_in_progress = False
         self._deck_roll_amp[env_ids] = torch.empty(len(env_ids), device=self.device).uniform_(
             math.radians(self.cfg.deck_roll_amplitude_min_deg),
             math.radians(self.cfg.deck_roll_amplitude_max_deg),

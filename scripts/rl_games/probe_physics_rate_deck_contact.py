@@ -22,12 +22,15 @@ parser.add_argument("--target-api", choices=("tensor", "usd"), default="usd")
 parser.add_argument("--scenarios", nargs="+", choices=SCENARIOS, default=None)
 parser.add_argument("--disable-fabric", action="store_true")
 parser.add_argument("--flush-usd", action="store_true")
+parser.add_argument("--gpu-cpu-readback", action="store_true", help="Single GPU-dynamics scene with CPU tensor readback/targets.")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
 
 import torch
 import omni.physx
+import carb
+from isaacsim.core.simulation_manager import SimulationManager
 from pxr import Gf
 
 import isaaclab.sim as sim_utils
@@ -204,6 +207,15 @@ def main() -> None:
     cfg = QuadcopterShipLandingPhysicalDeckAttitudeEnvCfg()
     sim_cfg = cfg.sim.replace(device=args.device, use_fabric=not args.disable_fabric)
     sim = SimulationContext(sim_cfg)
+    if args.gpu_cpu_readback:
+        if args.device != "cpu" or args.target_api != "tensor":
+            raise ValueError("GPU CPU-readback candidate requires --device cpu --target-api tensor")
+        # Context construction calls set_physics_sim_device; configure after that call,
+        # before scene creation/play, so no later cuda-device call suppresses readback.
+        SimulationManager.enable_gpu_dynamics(True)
+        SimulationManager.set_broadphase_type("GPU")
+        carb.settings.get_settings().set_int("/physics/cudaDevice", 0)
+        carb.settings.get_settings().set_bool("/physics/suppressReadback", False)
     scene_cfg = InteractiveSceneCfg(num_envs=args.num_envs, env_spacing=2.5, replicate_physics=True)
     scene_cfg.deck = cfg.deck.replace(prim_path="{ENV_REGEX_NS}/Deck")
     scene_cfg.body = RigidObjectCfg(
@@ -224,6 +236,22 @@ def main() -> None:
     )
     scene = InteractiveScene(scene_cfg)
     sim.reset()
+    backend = {
+        "gpu_dynamics": SimulationManager.is_gpu_dynamics_enabled(),
+        "broadphase": SimulationManager.get_broadphase_type(),
+        "suppress_readback": carb.settings.get_settings().get_as_bool("/physics/suppressReadback"),
+        "simulation_device": sim.device,
+        "tensor_backend": type(scene["deck"].root_physx_view._backend).__module__,
+        "transform_device": str(scene["deck"].root_physx_view.get_transforms().device),
+        "velocity_device": str(scene["deck"].root_physx_view.get_velocities().device),
+        "contact_device": str(scene["contact"].data.force_matrix_w.device),
+    }
+    (args.output_dir / "backend.json").write_text(json.dumps(backend, indent=2) + "\n")
+    if args.gpu_cpu_readback and not (
+        backend["gpu_dynamics"] and backend["broadphase"] == "GPU"
+        and not backend["suppress_readback"] and backend["transform_device"] == "cpu"
+    ):
+        raise RuntimeError(f"GPU CPU-readback candidate configuration overridden: {backend}")
     print("USD deck transform ops:", scene.stage.GetPrimAtPath("/World/envs/env_0/Deck").GetAttribute("xformOpOrder").Get(), flush=True)
     summaries = []
     with gzip.open(args.output_dir / "timeseries.csv.gz", "wt", newline="") as stream:
@@ -239,9 +267,11 @@ def main() -> None:
                 print(json.dumps(summary), flush=True)
     result = {
         "num_envs": args.num_envs, "device": args.device, "target_api": args.target_api,
+        "backend": backend,
+        "gpu_cpu_readback_candidate": args.gpu_cpu_readback,
         "use_fabric": sim_cfg.use_fabric,
         "flush_usd": args.flush_usd,
-        "qualification_scope": "CPU reference only" if args.device == "cpu" else "GPU candidate",
+        "qualification_scope": "GPU candidate" if args.gpu_cpu_readback or args.device != "cpu" else "CPU reference only",
         "production_mode_implemented": False,
         "physics_dt_s": DT, "decimation": DECIMATION,
         "warmup_steps": WARMUP, "total_steps_per_case": STEPS,

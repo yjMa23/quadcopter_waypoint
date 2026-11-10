@@ -1,0 +1,31 @@
+{
+  "cpu_reference": "PASS: six scenes, 1/16 envs, previous committed evidence",
+  "gpu_candidate": "FAIL: mixed contact interrupted; no 16-env or acceleration qualification",
+  "task_integration": "INCOMPLETE / RESET BLOCKED: first-episode motion passes; full/partial reset twist isolation unsupported",
+  "controller_landing": "FAIL: no successful settle in all four diagnostic cases",
+  "full_regression": {
+    "passed": 228,
+    "failed": 4,
+    "subtests_passed": 21,
+    "all_six_files_collected": true,
+    "files_ignored": [],
+    "status": "FAIL: missing historical checkpoint/manifest inputs"
+  },
+  "same_cpu_backend": true,
+  "all_four_trajectory_parameters_identical": true,
+  "oracle_label": "DIAGNOSTIC ONLY / NON-DEPLOYABLE",
+  "production_reset_qualified": false,
+  "video": {
+    "width": 720,
+    "height": 404,
+    "fps": 25,
+    "frames": 82,
+    "duration_s": 3.28,
+    "full_decode_verified": true,
+    "extracted_frames_inspected_s": [
+      1.0,
+      3.15
+    ],
+    "human_full_review_completed": false
+  }
+}

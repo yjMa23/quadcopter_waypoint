@@ -1,0 +1,16 @@
+
+==================================== ERRORS ====================================
+_____________ ERROR collecting tests/test_deck_kinematic_motion.py _____________
+ImportError while importing test module '/home/wlsea1/quadcopter_waypoint/tests/test_deck_kinematic_motion.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../.local/share/uv/python/cpython-3.11.15-linux-x86_64-gnu/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_deck_kinematic_motion.py:6: in <module>
+    from quadcopter_waypoint.utils.deck_kinematic_motion import require_cpu_target_backend, submit_pose_target
+E   ModuleNotFoundError: No module named 'quadcopter_waypoint.utils.deck_kinematic_motion'
+=========================== short test summary info ============================
+ERROR tests/test_deck_kinematic_motion.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.58s

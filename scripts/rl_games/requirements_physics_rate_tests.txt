@@ -1,0 +1,16 @@
+# Install only into a project target layer, with --no-deps. Never into the shared venv.
+# Isaac Lab source/isaaclab_rl/setup.py requests isaac-sim/rl_games@python3.11.
+rl-games @ git+https://github.com/isaac-sim/rl_games.git@6b3534f29568158e9e29ec8bf83cc88fce5f0cae
+aiosignal==1.4.0
+attrs==26.1.0
+frozenlist==1.8.0
+gym==0.23.1
+gym-notices==0.0.8
+jsonschema==4.25.1
+jsonschema-specifications==2025.9.1
+msgpack==1.1.2
+ray==2.45.0
+referencing==0.37.0
+rpds-py==2026.9.1
+tensorboardX==2.6.4
+typing_extensions==4.16.0

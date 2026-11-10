@@ -1,5 +1,7 @@
 # 5090 reproduction and physics-rate deck contact — 2026-11-09
 
+后续记录：[2026-11-10 真实任务接入与独立验收状态](physics_rate_task_integration_acceptance.md)。本文件保留上一轮实验结论。
+
 **结论：旧环境复现通过；CPU 因果参考通过；5090 GPU 修复验收受阻，未完成。**
 
 研究定位以 [最终研究目标](RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准。

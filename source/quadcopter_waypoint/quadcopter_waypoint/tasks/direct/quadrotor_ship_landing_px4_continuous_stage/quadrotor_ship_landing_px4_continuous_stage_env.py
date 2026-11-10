@@ -196,7 +196,7 @@ class QuadcopterShipLandingPx4ContinuousStageEnv(QuadcopterShipLandingPx4Hierarc
         self._deck_heading_w[env_ids] = current_heading
 
     def _pre_physics_step(self, actions: torch.Tensor) -> None:
-        """Update the high-level continuous reference exactly once per 25 Hz policy step."""
+        """Update the 25 Hz reference from current solved world state in v1, or legacy endpoint commands."""
         self._update_pad_motion()
         self._actions = actions.clone()
         if actions.shape[-1] != 4:
@@ -238,8 +238,7 @@ class QuadcopterShipLandingPx4ContinuousStageEnv(QuadcopterShipLandingPx4Hierarc
         self._relative_reference_delta = self._relative_velocity_ref_d - previous_relative_reference
         self._previous_relative_velocity_ref_d.copy_(self._relative_velocity_ref_d)
 
-        deck_pose_w = self._deck_pose_command_w
-        deck_velocity_w = self._deck_velocity_command_w
+        deck_pose_w, deck_velocity_w = self._deck_reference_state()
         target_contact_point_w = local_to_world_position(
             deck_pose_w[:, :3], deck_pose_w[:, 3:7], self._target_contact_point_d
         )
@@ -309,7 +308,8 @@ class QuadcopterShipLandingPx4ContinuousStageEnv(QuadcopterShipLandingPx4Hierarc
         self._record_continuous_diagnostics(kinematics)
 
     def _apply_action(self) -> None:
-        """Run the existing 100 Hz attitude/rate/moment loops using the held terminal attitude reference."""
+        """Submit a physics endpoint, then run the unchanged 100 Hz loops with the held attitude reference."""
+        self._advance_deck_physics_step(self.physics_dt)
         sync_runtime = self.cfg.controller_runtime_sync and str(self.device).startswith("cuda")
         if sync_runtime:
             torch.cuda.synchronize()

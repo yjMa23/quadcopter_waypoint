@@ -1,0 +1,10 @@
+{
+  "gpu_dynamics": true,
+  "broadphase": "GPU",
+  "suppress_readback": false,
+  "simulation_device": "cpu",
+  "tensor_backend": "omni.physics.tensors.bindings._physicsTensors",
+  "transform_device": "cpu",
+  "velocity_device": "cpu",
+  "contact_device": "cpu"
+}

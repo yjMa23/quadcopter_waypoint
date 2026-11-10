@@ -1,0 +1,64 @@
+{
+  "status": "BLOCKED: velocity/reference reset isolation",
+  "pose_clock_target_isolation": "PASS before guard",
+  "unselected_env_isolation": "PASS before guard",
+  "native_twist_evidence": {
+    "before_reset_selected_twist_w": [
+      [
+        0.14646053314208984,
+        0.07491111755371094,
+        -0.05251765251159668,
+        0.030301347374916077,
+        -0.02271132916212082,
+        0.00042277321335859597
+      ],
+      [
+        0.12636184692382812,
+        -0.13977289199829102,
+        0.010529160499572754,
+        0.02759820781648159,
+        -0.02144699916243553,
+        0.0011039896635338664
+      ]
+    ],
+    "after_reset_selected_twist_w": [
+      [
+        0.14646053314208984,
+        0.07491111755371094,
+        -0.05251765251159668,
+        0.030301347374916077,
+        -0.02271132916212082,
+        0.00042277321335859597
+      ],
+      [
+        0.12636184692382812,
+        -0.13977289199829102,
+        0.010529160499572754,
+        0.02759820781648159,
+        -0.02144699916243553,
+        0.0011039896635338664
+      ]
+    ],
+    "first_solved_selected_twist_w": [
+      [
+        -0.09467601776123047,
+        -0.17175674438476562,
+        0.028949975967407227,
+        0.0181219894438982,
+        0.07636065781116486,
+        0.0003548426611814648
+      ],
+      [
+        -0.13108253479003906,
+        0.19320249557495117,
+        -0.13904571533203125,
+        -0.032791078090667725,
+        -0.0020056734792888165,
+        0.00011952896602451801
+      ]
+    ],
+    "first_solved_interval_twist_matches_target": true,
+    "limitation": "Native CPU twist retains the previous interval at reset t=0 until the next solve; raw readback is not masked"
+  },
+  "reason": "Original broad PASS label was rejected by review; raw prior-episode twist enters initial observation and held reference."
+}

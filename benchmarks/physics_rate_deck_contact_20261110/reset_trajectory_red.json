@@ -1,0 +1,4 @@
+{
+  "status": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/check_physics_rate_task_integration.py\", line 96, in <module>\n    result = main()\n             ^^^^^^\n  File \"/home/wlsea1/quadcopter_waypoint/scripts/rl_games/check_physics_rate_task_integration.py\", line 46, in main\n    assert torch.any(task._deck_xy_velocity_w != 0), \"Reset lost the sampled translating trajectory\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Reset lost the sampled translating trajectory\n"
+}

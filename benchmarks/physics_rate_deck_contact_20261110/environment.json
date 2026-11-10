@@ -1,0 +1,32 @@
+{
+  "python": "3.11.15",
+  "executable": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+  "dependency_layer": "/home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages",
+  "isolated_distributions": {
+    "rpds-py": "2026.9.1",
+    "aiosignal": "1.4.0",
+    "jsonschema": "4.25.1",
+    "frozenlist": "1.8.0",
+    "jsonschema-specifications": "2025.9.1",
+    "attrs": "26.1.0",
+    "ray": "2.45.0",
+    "tensorboardX": "2.6.4",
+    "referencing": "0.37.0",
+    "gym": "0.23.1",
+    "rl_games": "1.6.1",
+    "gym-notices": "0.0.8",
+    "typing_extensions": "4.16.0",
+    "msgpack": "1.1.2"
+  },
+  "rl_games_git_url": "https://github.com/isaac-sim/rl_games.git",
+  "rl_games_git_ref": "python3.11",
+  "rl_games_git_sha": "6b3534f29568158e9e29ec8bf83cc88fce5f0cae",
+  "torch": "2.11.0+cu128",
+  "torch_path": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/torch/__init__.py",
+  "cuda_runtime": "12.8",
+  "isaaclab_git_sha": "37ddf626871758333d6ed89cf64ad702aef127d0",
+  "isaaclab_git_status": "",
+  "shared_environment_modified": false,
+  "installation_policy": "uv pip --target project .deps, no Torch/Isaac upgrades",
+  "six_files_collection": "restored; four migration tests need missing historical artifacts"
+}

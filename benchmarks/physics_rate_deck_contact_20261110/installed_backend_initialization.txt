@@ -1,0 +1,118 @@
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/exts/isaacsim.core.simulation_manager/isaacsim/core/simulation_manager/impl/simulation_manager.py
+SHA256 9f608b061c7aa4285a4a722806d3858e7e44ab82d907309635c6295a272dd659
+Lines 302-341
+    @classmethod
+    def set_physics_sim_device(cls, val) -> None:
+        if "cuda" in val:
+            parsed_device = val.split(":")
+            if len(parsed_device) == 1:
+                device_id = SimulationManager._carb_settings.get_as_int("/physics/cudaDevice")
+                if device_id < 0:
+                    SimulationManager._carb_settings.set_int("/physics/cudaDevice", 0)
+                    device_id = 0
+            else:
+                SimulationManager._carb_settings.set_int("/physics/cudaDevice", int(parsed_device[1]))
+            SimulationManager._carb_settings.set_bool("/physics/suppressReadback", True)
+            SimulationManager.set_broadphase_type("GPU")
+            SimulationManager.enable_gpu_dynamics(flag=True)
+            SimulationManager.enable_fabric(enable=True)
+        elif "cpu" == val.lower():
+            SimulationManager._carb_settings.set_bool("/physics/suppressReadback", False)
+            # SimulationManager._carb_settings.set_int("/physics/cudaDevice", -1)
+            SimulationManager.set_broadphase_type("MBP")
+            SimulationManager.enable_gpu_dynamics(flag=False)
+        else:
+            raise Exception("Device {} is not supported.".format(val))
+
+    @classmethod
+    def get_physics_sim_device(cls) -> str:
+        supress_readback = SimulationManager._carb_settings.get_as_bool("/physics/suppressReadback")
+        if (not SimulationManager._physics_scene_apis and supress_readback) or (
+            supress_readback
+            and SimulationManager.get_broadphase_type() == "GPU"
+            and SimulationManager.is_gpu_dynamics_enabled()
+        ):
+            device_id = SimulationManager._carb_settings.get_as_int("/physics/cudaDevice")
+            if device_id < 0:
+                SimulationManager._carb_settings.set_int("/physics/cudaDevice", 0)
+                device_id = 0
+            return f"cuda:{device_id}"
+        else:
+            return "cpu"
+
+    def set_physics_dt(cls, dt: float = 1.0 / 60.0, physics_scene: str = None) -> None:
+
+/home/wlsea1/aa-workspace/IsaacLab/source/isaaclab/isaaclab/sim/simulation_context.py
+SHA256 d95f2eaa138b4fff845ac72439caa2eca5deab4f0d5609e06f163d20eef4df93
+Lines 272-307
+            )
+
+        # set simulation device
+        # note: Although Isaac Sim sets the physics device in the init function,
+        #   it does a render call which gets the wrong device.
+        SimulationManager.set_physics_sim_device(self.cfg.device)
+
+        # obtain the parsed device
+        # This device should be the same as "self.cfg.device". However, for cases, where users specify the device
+        # as "cuda" and not "cuda:X", then it fetches the current device from SimulationManager.
+        # Note: Since we fix the device from the configuration and don't expect users to change it at runtime,
+        #   we can obtain the device once from the SimulationManager.get_physics_sim_device() function.
+        #   This reduces the overhead of calling the function.
+        self._physics_device = SimulationManager.get_physics_sim_device()
+
+        # create a simulation context to control the simulator
+        if get_isaac_sim_version().major < 5:
+            # stage arg is not supported before isaac sim 5.0
+            super().__init__(
+                stage_units_in_meters=1.0,
+                physics_dt=self.cfg.dt,
+                rendering_dt=self.cfg.dt * self.cfg.render_interval,
+                backend="torch",
+                sim_params=sim_params,
+                physics_prim_path=self.cfg.physics_prim_path,
+                device=self.cfg.device,
+            )
+        else:
+            super().__init__(
+                stage_units_in_meters=1.0,
+                physics_dt=self.cfg.dt,
+                rendering_dt=self.cfg.dt * self.cfg.render_interval,
+                backend="torch",
+                sim_params=sim_params,
+                physics_prim_path=self.cfg.physics_prim_path,
+                device=self.cfg.device,
+
+/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/isaacsim/extscache/omni.physics.tensors-107.3.26+107.3.3.lx64.r.cp311.u353/omni/physics/tensors/impl/api.py
+SHA256 5dd16f8a37eccc94ac82338d6c1127e785cccf761cae1f6f18ef03d55b0f325f
+Lines 3428-3458
+    def set_kinematic_targets(self, data, indices):
+        """ Sets the kinematic targets for rigid objects indicated by indices.
+
+            .. note::
+                * The function raises an exception if the kinematic targets cannot be set in the backend.
+                * The function does not modify the tranforms of dynamic rigid bodies or articulation links (as they are simulated by the solver), and can return warning when encountering dynamic rigid bodies in the view.
+                * Correctly setting the kinematic targets may require creating a view of only kinematic rigid bodies rather than using an existing view that combines both kinematic and dynamic rigid bodies.
+                * The kinematic targets should be given in the global frame of reference. If the environment has its own transform (see :py:func:`SimulationView.set_subspace_roots`), then the kinematic targets should be given in the environment frame of reference.
+
+            Args:
+                data (Union[np.ndarray, torch.Tensor, wp.array]): An array of transforms with shape (count, 7) where count is the number of rigid objects in the view. The 7 elements of the last dimension are the x, y, z, qx, qy, qz, qw components of the translation and rotation quaternion of the transform.
+                indices (Union[np.ndarray, torch.Tensor, wp.array]): An array of indices of rigid objects to set the kinematic targets for. The array can have any dimension (user_count, 1) as long as all indices are less than the number of rigid objects in the view (count). Note that providing repeated indices can lead to undefined behavior as the subsitutions may be performed in parallel.
+
+            Example:
+                .. code-block:: python
+
+                  >>> import omni.physics.tensors as tensors
+                  >>> sim_view = tensors.create_simulation_view("warp")
+                  >>> kinematic_rigid_body_view = sim_view.create_rigid_body_view("/World/KinematicCube_*") # This assumes that the prims referenced by "/World/KinematicCube_*" were already created in the stage
+                  >>> rigid_body_view = sim_view.create_rigid_body_view("/World/Cube_*")
+                  >>> rb_transforms = rigid_body_view.get_transforms() # Get the transform for all rigid bodies in the view
+                  >>> all_indices = wp_utils.arange(kinematic_rigid_body_view.count, device=device) # device is either cpu or cuda:0 (if using the first GPU)
+                  >>> kinematic_rigid_body_view.set_kinematic_targets(rb_transforms, all_indices) # Set the kinematic targets as the cube position
+        """
+        data = self._frontend.as_contiguous_float32(data)
+        indices = self._frontend.as_contiguous_uint32(indices)
+        data_desc = self._frontend.get_tensor_desc(data)
+        indices_desc = self._frontend.get_tensor_desc(indices)
+
+        if not self._backend.set_kinematic_targets(data_desc, indices_desc):
+            raise Exception("Failed to set rigid body kinematic targets in backend")
