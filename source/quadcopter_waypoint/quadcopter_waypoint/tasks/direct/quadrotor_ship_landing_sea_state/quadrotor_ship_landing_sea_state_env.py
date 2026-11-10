@@ -81,6 +81,9 @@ class QuadcopterShipLandingSeaStateEnv(QuadcopterShipLandingPhysicalDeckAttitude
 
     @staticmethod
     def _validate_deck_ground_clearance(cfg: QuadcopterShipLandingSeaStateEnvCfg) -> None:
+        """Validate the motion envelope and reject unqualified stochastic physics-rate motion."""
+        if cfg.sea_state_mode == "stochastic" and cfg.deck_motion_mode == "physics_rate_kinematic_v1":
+            raise ValueError("stochastic SeaState with physics_rate_kinematic_v1 is not qualified")
         QuadcopterShipLandingPhysicalDeckAttitudeEnv._validate_deck_ground_clearance(cfg)
         if cfg.sea_state_mode not in ("compatibility", "stochastic"):
             raise ValueError(f"Unsupported sea_state_mode={cfg.sea_state_mode!r}")

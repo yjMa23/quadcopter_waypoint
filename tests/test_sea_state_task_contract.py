@@ -61,3 +61,17 @@ def test_sea_state_registration_is_independent():
     source = SEA_INIT.read_text()
     assert 'id="Isaac-Quadcopter-ShipLanding-SeaState-Direct-v0"' in source
     assert "PhysicalDeckAttitude-Direct-v0" not in source
+
+
+def test_stochastic_corrected_motion_is_rejected_before_simulation():
+    """Execute the real validation method with only its parent boundary stubbed."""
+    import pytest
+    from types import SimpleNamespace
+    node = _class(ast.parse(SEA_ENV.read_text()), 'QuadcopterShipLandingSeaStateEnv')
+    method = next(n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == '_validate_deck_ground_clearance')
+    method.decorator_list = []
+    namespace = {'QuadcopterShipLandingSeaStateEnvCfg': object,
+                 'QuadcopterShipLandingPhysicalDeckAttitudeEnv': SimpleNamespace(_validate_deck_ground_clearance=lambda cfg: None)}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), str(SEA_ENV), 'exec'), namespace)
+    with pytest.raises(ValueError, match='not qualified'):
+        namespace['_validate_deck_ground_clearance'](SimpleNamespace(sea_state_mode='stochastic', deck_motion_mode='physics_rate_kinematic_v1'))
