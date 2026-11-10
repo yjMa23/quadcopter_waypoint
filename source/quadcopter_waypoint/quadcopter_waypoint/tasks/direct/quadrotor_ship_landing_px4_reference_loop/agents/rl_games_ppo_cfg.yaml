@@ -38,6 +38,7 @@ params:
   config:
     name: quadcopter_ship_landing_px4_reference_loop
     env_name: rlgpu
+    reference_audit_dir: ""
     device: 'cpu'
     device_name: 'cpu'
     multi_gpu: False

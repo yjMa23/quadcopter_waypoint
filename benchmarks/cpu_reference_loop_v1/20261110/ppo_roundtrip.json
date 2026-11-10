@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "training_pipeline": "PASS",
+  "epochs": [
+    0,
+    5,
+    7
+  ],
+  "frames": [
+    0,
+    1920,
+    2688
+  ],
+  "initial_updates": 5,
+  "resume_updates": 2,
+  "rollout_shape": [
+    24,
+    16,
+    42
+  ],
+  "learner_device": "cpu",
+  "physics_device": "cpu",
+  "optimizer_exact": true,
+  "rms_exact": true,
+  "restored": {
+    "event": "restored",
+    "epoch": 5,
+    "frame": 1920,
+    "optimizer_sha256": "5dc165d0afa8cfc4f23ac5fa553b9969f1f999b62810d4e9e0f0aa5cb2a39896",
+    "model_sha256": "0813e5c7fac08b303a9efc47342af4b509a533a4a76d03f3c2f3e04a8196e3c2",
+    "rms_sha256": "20fc44e757180a4386c5a38013a77559d7d33c9cc426809866d118c2d1cbef0a",
+    "rng_restored": true,
+    "fixed_action_max_error": 0.0
+  },
+  "resumed_checkpoint_load": {
+    "status": "PASS",
+    "fixed_action_max_error": 0.0,
+    "normalization_frozen": true,
+    "epoch": 7,
+    "frame": 2688,
+    "device": "cpu"
+  },
+  "policy_landing_claim": false
+}

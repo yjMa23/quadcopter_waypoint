@@ -93,3 +93,34 @@ def test_generated_markers_leave_namespace_available_for_later_extensions(tmp_pa
     modules = {"omni.usd": str(marker)}
     clean_generated_modules(modules, [stub])
     assert "omni.usd" not in modules
+
+
+def test_checked_worker_rejects_false_kit_success_and_records_missing_summary(
+    tmp_path, monkeypatch
+):
+    """A Kit exit code of zero is insufficient when the actual experiment failed or never started."""
+    import json, subprocess
+    from types import SimpleNamespace
+    from _isaaclab_launcher import run_checked_worker
+
+    def failed_child(*args, **kwargs):
+        """Model a worker that saves a failure but gets Kit's misleading zero exit status."""
+        output = tmp_path / "failed"
+        output.mkdir()
+        (output / "summary.json").write_text(
+            json.dumps({"status": "FAIL", "runtime_error": "real failure"})
+        )
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(subprocess, "run", failed_child)
+    assert run_checked_worker(["--output-dir", str(tmp_path / "failed")]) == 1
+    monkeypatch.setattr(
+        subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=0)
+    )
+    assert run_checked_worker(["--output-dir=" + str(tmp_path / "startup")]) == 1
+    assert (
+        "before saving"
+        in json.loads((tmp_path / "startup/summary.json").read_text())["runtime_error"]
+    )
+    with pytest.raises(FileExistsError):
+        run_checked_worker(["--output-dir", str(tmp_path / "failed")])

@@ -86,6 +86,13 @@ def prepare_official_script(source: str, role: str) -> str:
             "from quadcopter_waypoint.imitation.actor_preserving_agent import register_actor_preserving_runner\n"
             "    register_actor_preserving_runner(runner)\n    runner.load(agent_cfg)",
         )
+    source = replace_once(
+        source,
+        "    runner.load(agent_cfg)",
+        "    from quadcopter_waypoint.imitation.reference_loop_agent import register_reference_loop_runner\n"
+        "    register_reference_loop_runner(runner, env, env_cfg, agent_cfg)\n"
+        "    runner.load(agent_cfg)",
+    )
     return source
 
 
@@ -150,3 +157,47 @@ def install_namespace_guard():
 
     fast_importer._refresh_cache = refresh
     fast_importer._reference_loop_guard = True
+
+
+def run_checked_worker(argv):
+    """Run this entrypoint in one Kit child and return failure on missing/failed saved experiment results."""
+    import argparse
+    import json
+    import subprocess
+    import sys
+
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--output-dir", type=Path)
+    options, _ = parser.parse_known_args(argv)
+    help_requested = "--help" in argv or "-h" in argv
+    if not help_requested and options.output_dir is None:
+        parser.error("--output-dir is required")
+    summary = None if help_requested else options.output_dir / "summary.json"
+    if summary is not None and summary.exists():
+        raise FileExistsError(f"refusing to overwrite existing experiment {summary}")
+    environment = os.environ.copy()
+    environment["REFERENCE_LOOP_WORKER"] = "1"
+    result = subprocess.run([sys.executable, sys.argv[0], *argv], env=environment)
+    if help_requested:
+        return result.returncode
+    if not summary.exists():
+        summary.parent.mkdir(parents=True, exist_ok=True)
+        summary.write_text(
+            json.dumps(
+                dict(
+                    status="FAIL",
+                    runtime_error="worker exited before saving a summary",
+                    returncode=result.returncode,
+                ),
+                indent=2,
+            )
+            + "\n"
+        )
+    saved = json.loads(summary.read_text())
+    return (
+        0
+        if result.returncode == 0
+        and saved.get("status") == "PASS"
+        and not saved.get("runtime_error")
+        else 1
+    )

@@ -7,29 +7,14 @@ import sys
 import traceback
 from pathlib import Path
 
-# Kit may terminate Python with exit 0 during close, so the public parent checks saved results.
+# Kit may exit Python with zero during close; the parent checks the saved experiment result.
 if (
     __name__ == "__main__"
     and __import__("os").environ.get("REFERENCE_LOOP_WORKER") != "1"
 ):
-    import os
-    import subprocess
+    from _isaaclab_launcher import run_checked_worker
 
-    child_env = os.environ.copy()
-    child_env["REFERENCE_LOOP_WORKER"] = "1"
-    result = subprocess.run([sys.executable, __file__, *sys.argv[1:]], env=child_env)
-    if "--help" in sys.argv or "-h" in sys.argv:
-        raise SystemExit(result.returncode)
-    output = Path(sys.argv[sys.argv.index("--output-dir") + 1])
-    summary = output / "summary.json"
-    status = json.loads(summary.read_text()) if summary.exists() else {}
-    raise SystemExit(
-        0
-        if result.returncode == 0
-        and status.get("status") == "PASS"
-        and not status.get("runtime_error")
-        else 1
-    )
+    raise SystemExit(run_checked_worker(sys.argv[1:]))
 
 from _isaaclab_launcher import install_namespace_guard
 from isaaclab.app import AppLauncher
@@ -52,6 +37,8 @@ parser.add_argument("--video", action="store_true")
 parser.add_argument("--check-integration", action="store_true")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
+if args.policy == "checkpoint" and args.checkpoint is None:
+    parser.error("--policy checkpoint requires --checkpoint")
 if args.video:
     args.enable_cameras = True
 app = AppLauncher(args).app
@@ -104,10 +91,24 @@ def main():
             )
             obs, _ = env.reset(seed=args.seed)
         if args.policy == "checkpoint":
-            raise NotImplementedError("checkpoint inference is installed by Task 6")
+            from quadcopter_waypoint.utils.reference_loop_checkpoint import (
+                FrozenReferencePolicy,
+                checkpoint_metadata,
+            )
+
+            policy = FrozenReferencePolicy(
+                args.checkpoint, checkpoint_metadata(cfg.to_dict())
+            )
+            (output / "checkpoint_load.json").write_text(
+                json.dumps(policy.validation, indent=2) + "\n"
+            )
         with torch.inference_mode():
             for step in range(10000):
-                action = reference_action(obs["policy"])
+                action = (
+                    reference_action(obs["policy"])
+                    if args.policy == "baseline"
+                    else policy.action(obs["policy"])
+                )
                 trajectory.append(
                     dict(
                         step=step,
@@ -157,11 +158,7 @@ def main():
                 frames,
                 fps=25,
             )
-        status = (
-            "PASS"
-            if args.policy == "checkpoint" or all(row["success"] for row in episodes)
-            else "FAIL"
-        )
+        status = "PASS" if all(row["success"] for row in episodes) else "FAIL"
         return dict(
             status=status,
             episodes=len(episodes),

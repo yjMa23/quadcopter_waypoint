@@ -125,3 +125,32 @@ def test_profile_reset_accepts_full_analytic_state_tuple():
     task._reset_idx(torch.tensor([0]))
     assert writes[0][0, 2] == pytest.approx(0.595)
     assert task.episode_length_buf.item() == 0
+
+
+def test_checkpoint_checks_semantic_configuration_before_model_loading():
+    """Equal network dimensions do not permit different dynamics or evaluation rules."""
+    from quadcopter_waypoint.utils.reference_loop_checkpoint import (
+        checkpoint_metadata,
+        validate_checkpoint,
+    )
+
+    cfg = dict(
+        sim=dict(dt=0.01, gravity=[0, 0, -9.81]),
+        decimation=4,
+        robot={"mass": 0.032},
+        deck={"friction": 1.0},
+        safe_contact_normal_speed=0.55,
+        controller_velocity_gain=[2.0, 2.0, 2.5],
+    )
+    expected = checkpoint_metadata(cfg)
+    validate_checkpoint({"reference_loop": expected}, expected)
+    changed = copy.deepcopy(cfg)
+    changed["robot"]["mass"] = 0.031
+    with pytest.raises(ValueError, match="configuration"):
+        validate_checkpoint({"reference_loop": checkpoint_metadata(changed)}, expected)
+    with pytest.raises(ValueError, match="incompatible"):
+        validate_checkpoint({"model": {"legacy_22d": torch.zeros(22)}}, expected)
+    wrong = copy.deepcopy(expected)
+    wrong["contract"]["control"] = "old"
+    with pytest.raises(ValueError, match="incompatible"):
+        validate_checkpoint({"reference_loop": wrong}, expected)
