@@ -64,3 +64,42 @@ class VelocitySurrogate:
         equivalent_v=body.v_w+reference.final_acceleration/body.v_w.new_tensor(self.limits.velocity_gain)
         return self.controller.compute(equivalent_v,body.v_w,body.q_w,quat_apply_inverse(body.q_w,body.omega_w),
                                        self.mass,self.inertia,9.81,attitude_reference_wxyz=reference.attitude_wxyz)
+
+
+def read_body_state(robot):
+    """Read current solved body-point state in ENU/wxyz without contact or trajectory data."""
+    return KinematicState(robot.data.root_pos_w.clone(),robot.data.root_quat_w.clone(),
+                          robot.data.root_lin_vel_w.clone(),robot.data.root_ang_vel_w.clone())
+
+
+def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, dt):
+    """Build independent truth predicates using original thresholds and actual filtered collision forces."""
+    from ..contracts import TruthSnapshot
+    from ..geometry import contact_state
+    from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply_inverse
+    body,deck=read_body_state(robot),driver.read_state()
+    c=contact_state(body,deck,model)
+    normal=quat_apply(deck.q_w,deck.p_w.new_tensor([0.,0.,1.]).expand_as(deck.p_w))
+    body_up=quat_apply(body.q_w,normal.new_tensor([0.,0.,1.]).expand_as(normal))
+    angle=torch.acos((body_up*normal).sum(-1).clamp(-1,1))
+    angular=body.omega_w.norm(dim=-1)
+    forces=[]
+    for sensor in (deck_sensor,ground_sensor):
+        matrix=sensor.data.force_matrix_w
+        forces.append(matrix.reshape(len(body.p_w),-1,3).norm(dim=-1).sum(dim=-1))
+    force,ground_force=forces
+    contact=force>cfg['contact_force_n']
+    ground=ground_force>cfg['contact_force_n']
+    # Collision footprint is relative to deck centre; target accuracy uses eccentric c separately.
+    footprint=quat_apply_inverse(deck.q_w,c.p_f_w-deck.p_w)
+    inside=(footprint[:,:2].abs()<(.25-cfg['edge_margin_m'])).all(-1)
+    penetration=(-c.e_d[:,2]).clamp_min(0)
+    hard=contact & ((force>cfg['hard_force_n']) | (force*dt>cfg['hard_impulse_ns'])
+        | (c.u_d[:,2].abs()>cfg['hard_normal_speed_mps']) | (penetration>cfg['fatal_penetration_m']))
+    safe=contact & ~ground & inside & (c.e_d[:,:2].norm(dim=-1)<cfg['success_radius_m']) & ~hard \
+        & (c.u_d[:,2].abs()<cfg['safe_normal_speed_mps']) & (c.u_d[:,:2].norm(dim=-1)<cfg['safe_tangent_speed_mps']) \
+        & (angular<cfg['safe_angular_speed_rps']) & (angle<cfg['safe_body_deck_angle_deg']*torch.pi/180) \
+        & (body_up[:,2]>cfg['safe_world_up']) & (penetration<=cfg['success_penetration_m'])
+    fatal=ground | hard | ((~inside)&(c.e_d[:,2]<0)) | (body.p_w[:,2]<cfg['min_crash_height_m']) \
+        | (body.p_w[:,2]>cfg['max_flight_height_m']) | ((body.p_w[:,:2]-origins[:,:2]).norm(dim=-1)>cfg['max_xy_distance_m'])
+    return TruthSnapshot(contact,safe,fatal,c,force,angle,angular)

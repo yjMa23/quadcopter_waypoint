@@ -1,0 +1,17 @@
+{
+  "run_completed": true,
+  "CPU_physics_reset": "PASS",
+  "num_envs": 1,
+  "reset_cycles": 10,
+  "ordinary_steps": 256,
+  "automatic_resets": 1,
+  "wrapper_intrinsic_deadline": "PASS",
+  "obs_dim": 39,
+  "motion_envelope": {
+    "max_speed_mps": 0.06434443225197489,
+    "max_acceleration_mps2": 0.04642603658956967,
+    "max_angular_speed_rps": 0.04345099091704266,
+    "ground_clearance_min_m": 0.2256006703552596
+  },
+  "legacy_imports": []
+}

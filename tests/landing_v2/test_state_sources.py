@@ -57,3 +57,13 @@ def test_control_is_invariant_to_external_truth_and_reset_flushes_delays():
     provider.reset(torch.tensor([0]))
     provider.update(packet(.02,.02,z=.8),.02)
     assert provider.update(None,.04).contact.e_d[0,2] == pytest.approx(.765)
+
+
+def test_float32_sensor_stamp_remains_valid_after_long_global_runtime():
+    """Global simulation time cannot round a fresh measurement into future/invalid status."""
+    from quadcopter_waypoint.landing_v2.contracts import KinematicState
+    from dataclasses import replace
+    p=packet(1234.57,1234.57)
+    p=replace(p,imu_acc_w=p.imu_acc_w.float(),predicted_acc_w=p.predicted_acc_w.float(),body=KinematicState(*(x.float() for x in vars(p.body).values())),deck=KinematicState(*(x.float() for x in vars(p.deck).values())))
+    e=ObservationProvider(VehicleModel()).update(p,1234.57)
+    assert e.valid.all() and e.age_s.abs().max() < 1e-10

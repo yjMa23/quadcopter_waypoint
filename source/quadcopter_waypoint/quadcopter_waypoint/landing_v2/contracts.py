@@ -131,3 +131,15 @@ class StateEstimate:
     contact_estimate: torch.Tensor
     age_s: torch.Tensor
     valid: torch.Tensor
+
+
+@dataclass(frozen=True)
+class TruthSnapshot:
+    """Evaluation-only solved predicates and physical metrics; never supplied to control."""
+    contact: torch.Tensor
+    safe: torch.Tensor
+    fatal: torch.Tensor
+    contact_state: ContactState
+    force_n: torch.Tensor
+    angle_rad: torch.Tensor
+    angular_speed_rps: torch.Tensor

@@ -1,0 +1,70 @@
+"""Actual DirectRLEnv reset/step acceptance, using public reset and step for all simulation."""
+import json
+import traceback
+from _runtime import launch_worker,bootstrap
+launch_worker('runtime')
+args,app,env=bootstrap()
+
+
+def main():
+    """Verify ten full/subset resets, native readback and 256 ordinary policy intervals."""
+    import torch
+    from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
+    task=env.unwrapped
+    ids=torch.tensor([15,1] if args.num_envs==16 else [0],device=task.device)
+    other=torch.tensor([i for i in range(args.num_envs) if i not in ids.tolist()],device=task.device,dtype=torch.long)
+    first=None
+    action=torch.zeros(args.num_envs,4,device=task.device)
+    task.cfg.log_mode='train'
+    for cycle in range(10):
+        t=task.sim.current_time
+        obs,_=env.reset(seed=args.seed)
+        assert task.sim.current_time==t
+        assert obs['policy'].shape==(args.num_envs,OBS_SCHEMA.dim)
+        if first is None: first=obs['policy'].clone()
+        else: torch.testing.assert_close(obs['policy'],first,atol=0,rtol=0)
+        assert (task.get_debug_state()['deck_twist']==0).all()
+        for _ in range(cycle+2): env.step(action)
+        before=task.get_debug_state()
+        env.reset(options={'env_ids':ids})
+        after=task.get_debug_state()
+        assert task.sim.current_time==t+(cycle+2)*task.step_dt or abs(task.sim.current_time-t-(cycle+2)*task.step_dt)<1e-6
+        assert (after['deck_twist'][ids]==0).all()
+        for key in before: torch.testing.assert_close(before[key][other],after[key][other],atol=0,rtol=0)
+    env.reset(seed=args.seed)
+    resets=0
+    for _ in range(256):
+        before=task._sim_step_counter
+        obs,reward,term,trunc,info=env.step(action)
+        assert task._sim_step_counter-before==4
+        assert torch.isfinite(obs['policy']).all() and torch.isfinite(reward).all()
+        assert not trunc.any()
+        debug=task.get_debug_state()
+        torch.testing.assert_close(debug['deck_pose'],task.driver.targets,atol=1e-5,rtol=0)
+        continuing=~term
+        torch.testing.assert_close(debug['deck_twist'][continuing],task.driver.twist[continuing],atol=2e-4,rtol=0)
+        resets+=int(term.sum())
+    # Check actual official wrapper on intrinsic deadline via an ordinary full-length rollout.
+    from isaaclab_rl.rl_games import RlGamesVecEnvWrapper
+    wrapper=RlGamesVecEnvWrapper(env,rl_device='cpu',clip_obs=float('inf'),clip_actions=1.)
+    wrapper.reset()
+    for _ in range(250):
+        _,_,done,info=wrapper.step(action)
+        if done.any():
+            assert 'time_outs' not in info or not info['time_outs'].any()
+    return dict(run_completed=True,CPU_physics_reset='PASS',num_envs=args.num_envs,reset_cycles=10,ordinary_steps=256,
+                automatic_resets=resets,wrapper_intrinsic_deadline='PASS',obs_dim=OBS_SCHEMA.dim,
+                motion_envelope=task.trajectory.check_envelope(),legacy_imports=[x for x in __import__('sys').modules if 'quadrotor_ship_landing_' in x])
+
+
+result=dict(run_completed=False)
+try:
+    result=main()
+except Exception as error:
+    result.update(runtime_error=str(error),traceback=traceback.format_exc())
+    traceback.print_exc()
+finally:
+    (args.output_dir/'summary.json').write_text(json.dumps(result,indent=2))
+    print(json.dumps(result),flush=True)
+    env.close()
+    app.close()
