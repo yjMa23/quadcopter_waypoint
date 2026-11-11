@@ -38,7 +38,7 @@ def main():
     from rl_games.common import env_configurations, vecenv
     from rl_games.common.algo_observer import IsaacAlgoObserver
     from rl_games.torch_runner import Runner
-    from isaaclab_rl.rl_games import RlGamesGpuEnv, RlGamesVecEnvWrapper
+    from isaaclab_rl.rl_games import RlGamesGpuEnv
     from quadcopter_waypoint.landing_v2.training import (
         register_agent,
         create_rlgames_wrapper,

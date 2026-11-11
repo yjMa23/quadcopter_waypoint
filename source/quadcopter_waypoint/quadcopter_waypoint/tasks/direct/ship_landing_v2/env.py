@@ -1,3 +1,6 @@
+# Copyright (c) 2022-2026, The Isaac Lab Project Developers.
+# SPDX-License-Identifier: BSD-3-Clause
+
 """Composition-based hierarchical landing; ordinary DirectRLEnv owns every physics solve."""
 
 import numpy as np
@@ -14,7 +17,6 @@ from quadcopter_waypoint.landing_v2.contracts import (
     TASK_ID,
     OBS_SCHEMA,
 )
-from quadcopter_waypoint.landing_v2.geometry import contact_state
 from quadcopter_waypoint.landing_v2.motion import DeckTrajectory, CONFIG_ROOT
 from quadcopter_waypoint.landing_v2.observation import (
     ObservationProvider,

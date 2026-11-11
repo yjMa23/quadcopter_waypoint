@@ -65,3 +65,24 @@ def test_schema_slices_hash_and_units_are_explicit():
         VehicleModel(offset_unit="mm")
     with pytest.raises(ValueError):
         contact_state(state(), state(), VehicleModel(r_bf_m=(0, 0, -35)))
+
+
+def test_isaac_reader_uses_link_pose_and_link_velocity_at_the_same_point():
+    """Isaac's legacy root_pos is link-based but root_lin_vel is COM-based; avoid that mixed state."""
+    from types import SimpleNamespace
+    from quadcopter_waypoint.landing_v2.backends.isaac import read_body_state
+
+    link = state(w=(0, 1, 0))
+    data = SimpleNamespace(
+        root_pos_w=link.p_w,
+        root_quat_w=link.q_w,
+        root_lin_vel_w=torch.tensor([[0.1, 0, 0]], dtype=torch.float64),
+        root_ang_vel_w=link.omega_w,
+        root_link_pos_w=link.p_w,
+        root_link_quat_w=link.q_w,
+        root_link_lin_vel_w=link.v_w,
+        root_link_ang_vel_w=link.omega_w,
+    )
+    body = read_body_state(SimpleNamespace(data=data))
+    c = contact_state(body, state(), VehicleModel())
+    assert c.v_f_w.tolist()[0] == pytest.approx([-0.035, 0, 0])

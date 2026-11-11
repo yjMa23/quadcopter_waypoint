@@ -107,12 +107,12 @@ class VelocitySurrogate:
 
 
 def read_body_state(robot):
-    """Read current solved body-point state in ENU/wxyz without contact or trajectory data."""
+    """Read solved root-link ENU pose/twist; legacy root_lin_vel_w belongs to COM, a different point."""
     return KinematicState(
-        robot.data.root_pos_w.clone(),
-        robot.data.root_quat_w.clone(),
-        robot.data.root_lin_vel_w.clone(),
-        robot.data.root_ang_vel_w.clone(),
+        robot.data.root_link_pos_w.clone(),
+        robot.data.root_link_quat_w.clone(),
+        robot.data.root_link_lin_vel_w.clone(),
+        robot.data.root_link_ang_vel_w.clone(),
     )
 
 

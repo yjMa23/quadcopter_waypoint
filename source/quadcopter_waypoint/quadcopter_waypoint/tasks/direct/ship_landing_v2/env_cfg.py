@@ -1,3 +1,6 @@
+# Copyright (c) 2022-2026, The Isaac Lab Project Developers.
+# SPDX-License-Identifier: BSD-3-Clause
+
 """Composition-based v2 task config; scene collision parameters copied from the frozen baseline."""
 
 import isaaclab.sim as sim_utils

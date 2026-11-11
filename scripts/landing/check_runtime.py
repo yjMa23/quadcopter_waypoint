@@ -11,6 +11,7 @@ def options(parser):
     """Allow the focused public authority boundary check without repeating the full reset matrix."""
     parser.add_argument("--authority-only", action="store_true")
     parser.add_argument("--reset-only", action="store_true")
+    parser.add_argument("--describe-model", action="store_true")
 
 
 args, app, env = bootstrap(options)
@@ -54,6 +55,26 @@ def main():
     from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
 
     task = env.unwrapped
+    if args.describe_model:
+        env.reset(seed=args.seed)
+        com = task.robot.data.body_com_pos_b[:, 0].clone()
+        difference = (
+            (task.robot.data.root_link_lin_vel_w - task.robot.data.root_lin_vel_w)
+            .abs()
+            .max()
+        )
+        assert not com.count_nonzero() and float(difference) == 0.0
+        return dict(
+            run_completed=True,
+            vehicle="SIM_MODEL_ONLY",
+            reference_point="root_link_actor_frame",
+            mass_kg=float(task.mass),
+            inertia_b_kg_m2=task.executor.inertia[0].tolist(),
+            root_link_to_com_m=com.tolist(),
+            com_frame_quaternion=task.robot.data.body_com_quat_b[:, 0].tolist(),
+            legacy_velocity_alias_difference=float(difference),
+            formal_trajectory_change_due_to_point_fix=False,
+        )
     ids = torch.tensor([15, 1] if args.num_envs == 16 else [0], device=task.device)
     other = torch.tensor(
         [i for i in range(args.num_envs) if i not in ids.tolist()],

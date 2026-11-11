@@ -1,7 +1,7 @@
 """Causal sensor queues, minimal contact estimation and schema-generated actor encoding."""
 
 from collections import deque
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 import torch
 from .contracts import KinematicState, StateEstimate, OBS_SCHEMA
 from .geometry import contact_state
