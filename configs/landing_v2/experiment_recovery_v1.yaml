@@ -1,0 +1,53 @@
+version: landing-v2-recovery-v1
+protocol_id: landing-v2-recovery-20261111-01
+qualification: exploratory
+output_root: outputs/landing_v2/recovery_v1
+bc_checkpoint: outputs/landing_v2/bc/best_bc.pth
+bc_sha256: 4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7
+teacher_dataset: outputs/landing_v2/teacher/teacher.pt
+probe_samples: 4930
+training_seeds: [42]
+scenario_train: [1000, 1127]
+scenario_validation: [2000, 2007]
+scenario_test_reserved: [3000, 3063]
+profiles: [approach_static, moving_warm, rotating_warm, combined_warm]
+num_envs: 16
+horizon: 24
+minibatch: 384
+mini_epochs: 5
+max_updates_per_run: 20
+save_every: 1
+sim_device: cpu
+learner_device: cpu
+torch_threads: 1
+state_source: sensor_emulated
+schedule:
+  - {start: 1, end: 20, profile: approach_static}
+arms:
+  adaptive: {learning_rate: 0.0001, lr_schedule: adaptive, schedule_type: legacy}
+  fixed: {learning_rate: 0.0001, lr_schedule: null, schedule_type: legacy}
+guard:
+  warning_mse_multiple: 2
+  stop_mse_multiple: 4
+  warning_flight_kl: 0.03
+  stop_flight_kl: 0.10
+budget:
+  teacher_attempts: 0
+  bc_epochs: 0
+  training_starts: 2
+  starts_per_arm: 1
+  transitions_per_arm: 7680
+  training_transitions: 15360
+  updates_per_arm: 20
+  update_attempts: 40
+  evaluation_episodes: 96
+  evaluation_transitions: 24000
+evaluation:
+  panels: [bc, adaptive, fixed]
+  episodes_per_profile: 8
+  num_envs: 1
+  stage_mode: learned
+  deterministic: true
+  episode_length_s: 10.0
+  policy_dt: 0.04
+  max_episode_steps: 250
