@@ -17,3 +17,4 @@ schedule:
   - {start: 201, end: 300, profile: rotating_warm}
   - {start: 301, end: 500, profile: combined_warm}
 reward_revisions_allowed: 1
+bc_checkpoint: outputs/landing_v2/bc/best_bc.pth

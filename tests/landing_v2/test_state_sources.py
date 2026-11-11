@@ -94,3 +94,41 @@ def test_float32_sensor_stamp_remains_valid_after_long_global_runtime():
     )
     e = ObservationProvider(VehicleModel()).update(p, 1234.57)
     assert e.valid.all() and e.age_s.abs().max() < 1e-10
+
+
+def test_delayed_stream_and_policy_are_invariant_to_global_clock_offset():
+    """The same 20 ms causal delay must encode identically at 0,1000,2000 s uptime."""
+    from dataclasses import replace
+    from quadcopter_waypoint.landing_v2.contracts import KinematicState
+    from quadcopter_waypoint.landing_v2.checkpoint import (
+        build_model,
+        deterministic_action,
+    )
+
+    def float_packet(t, arrival):
+        """Create an actually float32 sensor payload while retaining double host timestamps."""
+        p = packet(t, arrival)
+        return replace(
+            p,
+            body=KinematicState(*(v.float() for v in vars(p.body).values())),
+            deck=KinematicState(*(v.float() for v in vars(p.deck).values())),
+            imu_acc_w=p.imu_acc_w.float(),
+            predicted_acc_w=p.predicted_acc_w.float(),
+        )
+
+    model = build_model()
+    observations = []
+    actions = []
+    for offset in (0.0, 1000.0, 2000.0):
+        provider = ObservationProvider(VehicleModel())
+        provider.update(float_packet(offset, offset), offset)
+        provider.update(float_packet(offset + 0.02, offset + 0.04), offset + 0.02)
+        estimate = provider.update(None, offset + 0.04)
+        observation = ObservationEncoder(VehicleModel()).encode(
+            estimate, ControlMemory.zeros(1, "cpu"), torch.tensor([9.96])
+        )
+        observations.append(observation)
+        actions.append(deterministic_action(model, observation))
+    for observation, action in zip(observations[1:], actions[1:]):
+        torch.testing.assert_close(observation, observations[0], atol=0, rtol=0)
+        torch.testing.assert_close(action, actions[0], atol=0, rtol=0)

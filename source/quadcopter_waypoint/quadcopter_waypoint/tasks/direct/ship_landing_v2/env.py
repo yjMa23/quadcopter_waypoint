@@ -98,6 +98,14 @@ class ShipLandingV2(DirectRLEnv):
         self.saturation_count = torch.zeros_like(self.scene_seed)
         self.stage_change = torch.zeros(self.num_envs, device=self.device)
         self.episode_return = torch.zeros(self.num_envs, device=self.device)
+        self.actor_return = torch.zeros_like(self.episode_return)
+        self.terminal_return = torch.zeros_like(self.episode_return)
+        self.raw_stage_min = torch.ones_like(self.episode_return)
+        self.raw_stage_max = torch.zeros_like(self.episode_return)
+        self.previous_raw_stage = torch.zeros_like(self.episode_return)
+        self.stage_decrease_events = torch.zeros_like(self.scene_seed)
+        self.stage_increase_events = torch.zeros_like(self.scene_seed)
+        self.first_estimated_contact_s = torch.full_like(self.episode_return, -1.0)
         self.step_reward = torch.zeros_like(self.episode_return)
         self.contract = dict(
             task=TASK_ID,
@@ -180,6 +188,11 @@ class ShipLandingV2(DirectRLEnv):
         self.previous_velocity.copy_(packet.body.v_w)
         previous_recoveries = self.supervisor.recoveries.clone()
         entered = self.supervisor.step(self.estimate, self.physics_dt)
+        # The fourth solved sample is consumed in _get_dones: synchronize here so its
+        # returned observation and BC mask describe the authority of the NEXT action.
+        self.memory.supervisor.copy_(
+            torch.nn.functional.one_hot(self.supervisor.state, 4).float()
+        )
         self.unload_force[entered] = self.force[entered]
         self.unload_torque[entered] = self.torque[entered]
         before_success = self.evaluator.success.clone()
@@ -205,6 +218,14 @@ class ShipLandingV2(DirectRLEnv):
             self.physics_dt,
         )
         self.step_reward += reward
+        self.actor_return += reward * (~self.applied_terminal).float()
+        self.terminal_return += reward * self.applied_terminal.float()
+        first_estimate = self.estimate.contact_estimate & (
+            self.first_estimated_contact_s < 0
+        )
+        self.first_estimated_contact_s[first_estimate] = self.evaluator.elapsed_s[
+            first_estimate
+        ].float()
         self.previous_error.copy_(truth.contact_state.e_d)
         self.sample_count += 1
         self.terminal_count += self.applied_terminal.long()
@@ -261,6 +282,21 @@ class ShipLandingV2(DirectRLEnv):
         if actions.shape != (self.num_envs, 4) or not torch.isfinite(actions).all():
             raise ValueError("Finite N×4 action required")
         self.action.copy_(actions.clamp(-1, 1))
+        active = self.supervisor.authority
+        raw_stage = (self.action[:, 3] + 1) * 0.5
+        self.raw_stage_min[active] = torch.minimum(
+            self.raw_stage_min[active], raw_stage[active]
+        )
+        self.raw_stage_max[active] = torch.maximum(
+            self.raw_stage_max[active], raw_stage[active]
+        )
+        self.stage_decrease_events += (
+            (raw_stage < self.previous_raw_stage - 0.01) & active
+        ).long()
+        self.stage_increase_events += (
+            (raw_stage > self.previous_raw_stage + 0.01) & active
+        ).long()
+        self.previous_raw_stage[active] = raw_stage[active]
         self.step_reward.zero_()
         self.extras["episodes"] = []
         self.extras["physics"] = []
@@ -295,9 +331,6 @@ class ShipLandingV2(DirectRLEnv):
             x[~authority] = old[~authority]
         self.stage_change += (self.memory.stage - prior).abs()
         self.saturation_count += (reference.saturated & authority).long()
-        self.memory.supervisor.copy_(
-            torch.nn.functional.one_hot(self.supervisor.state, 4).float()
-        )
         force, torque, _ = self.executor.compute(reference, self.estimate.body)
         self.force[:, 0] = force
         self.torque[:, 0] = torque
@@ -346,6 +379,22 @@ class ShipLandingV2(DirectRLEnv):
                     ),
                     elapsed_s=float(e.elapsed_s[i]),
                     return_=float(self.episode_return[i]),
+                    return_before_handover=float(self.actor_return[i]),
+                    return_after_handover=float(self.terminal_return[i]),
+                    policy_stage_min=float(self.raw_stage_min[i]),
+                    policy_stage_max=float(self.raw_stage_max[i]),
+                    policy_stage_decreases=int(self.stage_decrease_events[i]),
+                    policy_stage_increases=int(self.stage_increase_events[i]),
+                    first_estimated_contact_s=float(self.first_estimated_contact_s[i]),
+                    estimated_contact_delay_s=(
+                        float(
+                            self.first_estimated_contact_s[i]
+                            - self.first_contact_time[i]
+                        )
+                        if self.contact_seen[i]
+                        and self.first_estimated_contact_s[i] >= 0
+                        else None
+                    ),
                     support_s=float(e.support_s[i]),
                     unload_s=float(e.unload_s[i]),
                     retention_s=float(e.retention_s[i]),
@@ -426,6 +475,12 @@ class ShipLandingV2(DirectRLEnv):
             self.saturation_count,
             self.stage_change,
             self.episode_return,
+            self.actor_return,
+            self.terminal_return,
+            self.raw_stage_max,
+            self.previous_raw_stage,
+            self.stage_decrease_events,
+            self.stage_increase_events,
             self.external_cut,
             self.contact_seen,
             self.first_contact_error,
@@ -435,6 +490,8 @@ class ShipLandingV2(DirectRLEnv):
             self.first_contact_time,
         ):
             x[ids] = 0
+        self.raw_stage_min[ids] = 1
+        self.first_estimated_contact_s[ids] = -1
         self.applied_terminal[ids] = False
         self.applied_scale[ids] = 1
         deck = self.driver.read_state()
@@ -476,9 +533,9 @@ class ShipLandingV2(DirectRLEnv):
 
     def reset(self, seed=None, options=None):
         """Expose indexed resets through the public API while retaining ordinary SDK full reset."""
-        if seed is not None:
-            self.episode_index.zero_()
         if options is None or "env_ids" not in options:
+            if seed is not None:
+                self.episode_index.zero_()
             return super().reset(seed=seed, options=options)
         ids = torch.as_tensor(options["env_ids"], device=self.device, dtype=torch.long)
         if (
@@ -487,6 +544,8 @@ class ShipLandingV2(DirectRLEnv):
             or torch.any((ids < 0) | (ids >= self.num_envs))
         ):
             raise ValueError("Invalid reset indices")
+        if seed is not None:
+            self.episode_index[ids] = 0
         self._reset_idx(ids)
         self.scene.write_data_to_sim()
         self.sim.forward()
@@ -513,6 +572,8 @@ class ShipLandingV2(DirectRLEnv):
             deck_twist=self.deck.root_physx_view.get_velocities().clone(),
             robot_pose=self.robot.root_physx_view.get_root_transforms().clone(),
             robot_twist=self.robot.root_physx_view.get_root_velocities().clone(),
+            authority=self.supervisor.authority.clone(),
+            episode_index=self.episode_index.clone(),
             clock=self.driver.clock.clone(),
             targets=self.driver.targets.clone(),
             velocity=self.memory.velocity.clone(),

@@ -113,7 +113,11 @@ class ObservationProvider:
                     raise ValueError("First sensor state must be finite for every row")
                 self.body = KinematicState(*(x.clone() for x in vars(p.body).values()))
                 self.deck = KinematicState(*(x.clone() for x in vars(p.deck).values()))
-                self.stamp = p.body.p_w.new_full((len(finite),), -1e9)
+                # Absolute uptime must not inherit float32 pose precision: its rounding otherwise
+                # changes age and therefore actor actions for identical delayed sensor streams.
+                self.stamp = torch.full(
+                    (len(finite),), -1e9, device=p.body.p_w.device, dtype=torch.float64
+                )
                 self.contact_flag = torch.zeros_like(finite)
             fresh = finite & (p.sample_time_s >= self.stamp)
             for target, source in ((self.body, p.body), (self.deck, p.deck)):

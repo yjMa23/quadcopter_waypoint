@@ -104,6 +104,7 @@ def evaluate(
                 command=__import__("sys").argv,
                 config=task.cfg.to_dict(),
                 contract=task.contract,
+                torch_threads=torch.get_num_threads(),
                 oracle_state=task.cfg.state_source == "ideal_state",
                 physics="cpu",
                 log_mode=log_mode,

@@ -5,11 +5,51 @@ import traceback
 from _runtime import launch_worker, bootstrap
 
 launch_worker("runtime")
-args, app, env = bootstrap()
+
+
+def options(parser):
+    """Allow the focused public authority boundary check without repeating the full reset matrix."""
+    parser.add_argument("--authority-only", action="store_true")
+    parser.add_argument("--reset-only", action="store_true")
+
+
+args, app, env = bootstrap(options)
+
+
+def check_public_authority():
+    """Verify last-substep takeover is immediately visible to actor and BC masks through public observations."""
+    import torch
+    from quadcopter_waypoint.landing_v2.baselines import baseline_action
+    from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
+
+    task = env.unwrapped
+    task.set_profile("approach_static", list(range(2000, 2000 + args.num_envs)))
+    task.cfg.log_mode = "eval"
+    obs, _ = env.reset(seed=2000)
+    last_takeovers = 0
+    for _ in range(250):
+        obs, reward, term, trunc, info = env.step(baseline_action(obs["policy"]))
+        flight = obs["policy"][:, OBS_SCHEMA.slices["supervisor"]][:, :2].sum(-1) > 0.5
+        torch.testing.assert_close(
+            flight, task.get_debug_state()["authority"], atol=0, rtol=0
+        )
+        before = torch.tensor(info["physics"][-2]["authority"])
+        after = torch.tensor(info["physics"][-1]["authority"])
+        last_takeovers += int((before & ~after).sum())
+    if args.num_envs == 16:
+        assert last_takeovers > 0
+    return dict(
+        run_completed=True,
+        authority_observation="PASS",
+        BC_flight_mask="PASS",
+        last_substep_takeovers=last_takeovers,
+    )
 
 
 def main():
     """Verify ten full/subset resets, native readback and 256 ordinary policy intervals."""
+    if args.authority_only:
+        return check_public_authority()
     import torch
     from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
 
@@ -36,7 +76,7 @@ def main():
         for _ in range(cycle + 2):
             env.step(action)
         before = task.get_debug_state()
-        env.reset(options={"env_ids": ids})
+        env.reset(seed=args.seed, options={"env_ids": ids})
         after = task.get_debug_state()
         assert (
             task.sim.current_time == t + (cycle + 2) * task.step_dt
@@ -47,6 +87,8 @@ def main():
             torch.testing.assert_close(
                 before[key][other], after[key][other], atol=0, rtol=0
             )
+    if args.reset_only:
+        return dict(run_completed=True, seeded_partial_reset="PASS")
     env.reset(seed=args.seed)
     resets = 0
     for _ in range(256):

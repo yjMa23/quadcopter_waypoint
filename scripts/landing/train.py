@@ -53,8 +53,12 @@ def main():
     )
     assert all(s in (42, 43) for s in args.training_seeds)
     experiment = yaml.safe_load(args.experiment.read_text())
-    if args.variant in ("all", "bc_init") and args.bc_init is None:
-        raise ValueError("--bc-init is required")
+    if args.bc_init is None and experiment.get("bc_checkpoint"):
+        args.bc_init = Path(experiment["bc_checkpoint"])
+    if args.variant in ("all", "bc_init") and (
+        args.bc_init is None or not args.bc_init.is_file()
+    ):
+        raise ValueError("The declared BC checkpoint must exist before BC-init PPO")
     runs = []
     variants = ("scratch", "bc_init") if args.variant == "all" else (args.variant,)
     wrapper = create_rlgames_wrapper(env, args.learner_device)

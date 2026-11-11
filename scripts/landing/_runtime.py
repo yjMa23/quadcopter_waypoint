@@ -63,11 +63,19 @@ def bootstrap(extra=None):
     if extra:
         extra(parser)
     AppLauncher.add_app_launcher_args(parser)
+    parser.set_defaults(device="cpu")
     args = parser.parse_args()
+    if hasattr(args, "sim_device"):
+        args.device = args.sim_device
     if args.video:
         args.enable_cameras = True
     app = AppLauncher(args).app
     os.environ["QUADCOPTER_TASK_SET"] = "landing_v2"
+    import torch
+
+    torch.set_num_threads(
+        1
+    )  # Small CPU batches otherwise spend time in thread-pool dispatch.
     import gymnasium as gym
     import quadcopter_waypoint.tasks
     from quadcopter_waypoint.tasks.direct.ship_landing_v2.env_cfg import (
