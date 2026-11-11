@@ -1,0 +1,7 @@
+# Landing v2 execution and acceptance
+
+Baseline: `ab8505b`; branch: `refactor/target-driven-hierarchical-landing-v2`.
+
+T0: checked actual HEAD/status; only the three expected design documents were untracked. No filesystem AGENTS.md in repository/parents; user-provided AGENTS instructions apply. Preserved baseline tag and archived previous target verbatim. Implementation proceeds in place as explicitly required by the plan.
+
+Success criteria are the existing T0–T9 contracts, targeted behavioral tests, real CPU reset/step runs, moving/rotating closed-loop evidence, bounded learning accounting, and separately labeled deployment/GPU gates. No criterion is relaxed for a pass.

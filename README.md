@@ -1,8 +1,10 @@
 # Quadcopter Waypoint RL
 
-基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：优先建立可信接触仿真与高并行 stress-test 平台，历史 RL 任务与 benchmark 保留原语义。
+基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：RL 学习三维甲板相对接触点速度与连续阶段，解析层协调可执行参考，面向视觉估计与真实 PX4 低层。历史 RL 任务与 benchmark 保留原语义。
 
-2026-11-10 当前正式入口：[CPU Reference Landing Loop v1 验收](docs/cpu_reference_loop_acceptance.md)。新任务 `Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1` 使用42维公开观测、`env.step(action)` 和物理时间支持→卸载→保持流程。规则基线9个easy用例与三种16-env批量各32回合通过；PPO仅验证5+2次更新/保存/加载/恢复，**不表示策略已学会着陆**。完整命令、逐回合结果和成功/失败视频见验收文档。新版仅验收CPU，旧22维checkpoint/RMS不兼容，新GPU接触路径未资格化。
+当前主线：[Target-driven Hierarchical Landing v2](docs/landing_v2/README.md)。
+
+2026-11-10 历史可回退入口：[CPU Reference Landing Loop v1 验收](docs/cpu_reference_loop_acceptance.md)。新任务 `Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1` 使用42维公开观测、`env.step(action)` 和物理时间支持→卸载→保持流程。规则基线9个easy用例与三种16-env批量各32回合通过；PPO仅验证5+2次更新/保存/加载/恢复，**不表示策略已学会着陆**。完整命令、逐回合结果和成功/失败视频见验收文档。新版仅验收CPU，旧22维checkpoint/RMS不兼容，新GPU接触路径未资格化。
 
 ```bash
 ISAACLAB_ROOT=/home/wlsea1/aa-workspace/IsaacLab \
@@ -51,7 +53,7 @@ Task ID: Isaac-Quadcopter-ShipLanding-Px4Hierarchical-Direct-v0
 
 其 deployment contract 对应 velocity-level PX4 reference；训练 backend 不依赖 ROS2/PX4，且 `VectorizedPx4LikeController != real PX4`。D1 ep30 固定评估虽然达到 `align=48.44% / crash=1.56% / deck miss=0% / ground crash=0% / hard contact=0%`，但 `settled=0% / timeout=98.44% / controller tracking mean=0.4425 m/s`，并存在 high-variation reference 与 post-latch drift，因此不再继续通过 hard `align_success/can_land` 阈值 patch 构造主方法。
 
-历史路线曾将毕业论文第一创新点设为以下内容；该优先级已由最终研究目标取代：
+历史路线曾将毕业论文第一创新点设为以下内容；该历史实现由 v2 重新建立主线，旧结果仍按原语义解释：
 
 ```text
 3-D deck-relative velocity
