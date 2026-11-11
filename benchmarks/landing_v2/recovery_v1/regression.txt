@@ -1,0 +1,16 @@
+.........................................................                [100%]
+=============================== warnings summary ===============================
+tests/landing_v2/test_training.py: 14 warnings
+  /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+tests/landing_v2/test_training.py::test_real_stock_runner_fixed_steps_and_raw_rollout_reference
+  /home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages/rl_games/common/a2c_common.py:261: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+    self.scaler = torch.cuda.amp.GradScaler(enabled=self.mixed_precision)
+
+tests/landing_v2/test_training.py::test_real_stock_runner_fixed_steps_and_raw_rollout_reference
+  /home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages/rl_games/algos_torch/a2c_continuous.py:130: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+    with torch.cuda.amp.autocast(enabled=self.mixed_precision):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+57 passed, 16 warnings in 4.42s

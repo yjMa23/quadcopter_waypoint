@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/wlsea1/quadcopter_waypoint/scripts/landing/train.py", line 28, in <module>
+    launch_worker("ppo", options)
+  File "/home/wlsea1/quadcopter_waypoint/scripts/landing/_runtime.py", line 35, in launch_worker
+    validate_recovery_args(checked, protocol, role)
+  File "/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py", line 66, in validate_recovery_args
+    raise ValueError("Recovery requires one BC-init seed42 arm, 20 updates, N16 and static CPU")
+ValueError: Recovery requires one BC-init seed42 arm, 20 updates, N16 and static CPU

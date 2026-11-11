@@ -6,9 +6,9 @@ import yaml
 from .motion import CONFIG_ROOT
 
 
-def profile_at_update(update):
-    """Return the preregistered curriculum profile for a one-based PPO update number."""
-    cfg = yaml.safe_load((CONFIG_ROOT / "experiment_pilot.yaml").read_text())
+def profile_at_update(update, experiment=None):
+    """Return the one-based update profile from the selected protocol; default remains pilot."""
+    cfg = experiment or yaml.safe_load((CONFIG_ROOT / "experiment_pilot.yaml").read_text())
     for item in cfg["schedule"]:
         if item["start"] <= update <= item["end"]:
             return item["profile"]
@@ -55,6 +55,10 @@ def register_agent(runner, context):
     from .checkpoint import metadata, validate_checkpoint, digest, deterministic_action
     from .contracts import OBS_SCHEMA
     from .runner import evaluate
+    from .learning_guard import (
+        BCProbe, RolloutReference, guard_status, update_metrics, policy_distribution,
+        rms_summary, source_fingerprint,
+    )
 
     class LandingAgent(A2CAgent):
         """Stock PPO with declared curriculum, validation and complete semantic checkpoint state."""
@@ -67,6 +71,14 @@ def register_agent(runner, context):
                 context.get("params_before", params),
             )
             self.meta["learner_device"] = str(self.ppo_device)
+            self.recovery = context.get("recovery")
+            self.ledger = context.get("ledger")
+            self.completed_updates = 0
+            self.step_lrs = []
+            self.launch_source = context.get("launch_source") or source_fingerprint()
+            self.meta["launch_source"] = self.launch_source
+            if self.recovery:
+                self.meta["recovery_protocol"] = copy.deepcopy(self.recovery)
             context["agent"] = self
             if "wrapper" in context:
                 context["wrapper"].terminal_value = lambda observation: self.get_values(
@@ -82,6 +94,67 @@ def register_agent(runner, context):
                 validate_checkpoint(state, self.meta)
                 self.model.load_state_dict(state["model"], strict=True)
                 self.save(str(context["output"] / "bc_initialized"))
+            if self.recovery:
+                self.probe = context.get("probe") or BCProbe(self.recovery)
+                context["initialization"] = self.probe.verify_initialization(self.model, self.optimizer)
+                context["initialization"]["scheduler"] = type(self.scheduler).__name__
+                expected = "IdentityScheduler" if context["arm"] == "fixed" else "AdaptiveScheduler"
+                if type(self.scheduler).__name__ != expected:
+                    raise ValueError("Installed stock scheduler mismatch")
+                (context["output"] / "initialization.json").write_text(json.dumps(context["initialization"], indent=2))
+                self.optimizer.register_step_pre_hook(self.before_optimizer_step)
+                self.optimizer.register_step_post_hook(self.after_optimizer_step)
+                self.save(str(context["output"] / "u000"))
+                with (context["output"] / "checkpoints.jsonl").open("a") as index:
+                    index.write(json.dumps(dict(update=0, checkpoint="u000.pth",
+                                                model=digest(self.model.state_dict()))) + "\n")
+
+        def before_optimizer_step(self, optimizer, args, kwargs):
+            """Observe actual step LR and reject nonfinite gradients before delegating to stock Adam."""
+            rates = [group["lr"] for group in optimizer.param_groups]
+            if context["arm"] == "fixed" and any(lr != 1e-4 for lr in rates):
+                raise ValueError("Fixed arm optimizer LR changed")
+            if any(p.grad is not None and not torch.isfinite(p.grad).all() for p in self.model.parameters()):
+                raise ValueError("Non-finite optimizer gradient")
+            self.step_lrs.append(rates)
+
+        def after_optimizer_step(self, optimizer, args, kwargs):
+            """Charge an actual optimizer step after Adam returns; diagnostics never call this hook."""
+            if self.ledger:
+                self.ledger.optimizer_step(context["arm"])
+            with (context["output"] / "optimizer_steps.jsonl").open("a") as stream:
+                stream.write(json.dumps(dict(epoch=self.epoch_num, step_in_update=len(self.step_lrs),
+                                             lr=self.step_lrs[-1]), allow_nan=False) + "\n")
+
+        def env_step(self, actions):
+            """Admit every real training step, including partial rollouts; validate public action shape."""
+            if self.ledger:
+                if actions.shape != (16, 4) or not torch.isfinite(actions).all():
+                    raise ValueError("Invalid training action protocol")
+                self.ledger.training_step(context["arm"], returned=False)
+            result = super().env_step(actions)
+            if self.ledger:
+                self.ledger.training_step(context["arm"], returned=True)
+            return result
+
+        def prepare_dataset(self, batch_dict):
+            """Clone the fixed rollout reference, then use stock dataset/advantage normalization unchanged."""
+            if self.recovery:
+                self.rollout_reference = RolloutReference(batch_dict)
+                raw = {k: v.detach().cpu().clone() for k, v in batch_dict.items() if isinstance(v, torch.Tensor)}
+            super().prepare_dataset(batch_dict)
+            if self.recovery:
+                prepared = {k: v.detach().cpu().clone() for k, v in self.dataset.values_dict.items()
+                            if isinstance(v, torch.Tensor)}
+                buffer = {k: v.detach().cpu().clone() for k, v in self.experience_buffer.tensor_dict.items()
+                          if isinstance(v, torch.Tensor)}
+                # Stock exposes normalized advantages only at the prepared-dataset boundary.
+                # Do not reconstruct a raw GAE field and label it an original rollout buffer.
+                torch.save(dict(stock_rollout=raw, stock_experience_buffer=buffer, stock_prepared_dataset=prepared,
+                                missing_rollout_fields=[k for k in ("advantages", "returns", "rewards", "values", "dones", "mus", "sigmas") if k not in raw and k not in buffer],
+                                public_flight_mask=self.rollout_reference.flight.cpu(),
+                                source=self.launch_source),
+                           context["output"] / f"rollout_u{self.epoch_num:03d}.pth")
 
         def get_full_state_weights(self):
             """Add schema/configs/probe, RNG and scheduler state; simulator/sensor history is not resumed."""
@@ -109,6 +182,14 @@ def register_agent(runner, context):
                 scheduler=dict(last_lr=self.last_lr, entropy_coef=self.entropy_coef),
             )
             state["frame"] = self.epoch_num * self.batch_size
+            if self.recovery:
+                state["epoch"] = self.completed_updates
+                state["frame"] = self.completed_updates * self.batch_size
+                state["recovery"] = dict(completed_updates=self.completed_updates,
+                                         launch_source=self.launch_source,
+                                         protocol_sha256=digest(self.recovery),
+                                         config_sha256=digest(self.meta["params"]),
+                                         budget=self.ledger.read() if self.ledger else None)
             return state
 
         def save(self, fn):
@@ -155,29 +236,54 @@ def register_agent(runner, context):
             )
 
         def train_epoch(self):
-            """Delegate one complete standard PPO update, then bounded evaluation every 100 updates."""
-            profile = profile_at_update(self.epoch_num)
+            """Delegate stock PPO, aggregate full-update diagnostics, save then stop at frozen boundaries."""
+            profile = profile_at_update(self.epoch_num, context.get("experiment"))
             if profile != self.current_profile:
                 context["env"].unwrapped.set_profile(profile, list(range(1000, 1128)))
                 self.obs = self.env_reset()
                 self.current_profile = profile
+            if self.ledger:
+                self.ledger.reserve_update(context["arm"])
+            self.step_lrs = []
             started = time.monotonic()
             result = super().train_epoch()
-            values = self.train_result
+            metrics = update_metrics(result, self.train_result)
+            if not all(np.isfinite(v) for group in (metrics["mean"], metrics["last"]) for v in group.values()):
+                raise ValueError("Non-finite stock update metric")
+            if any(not torch.isfinite(p).all() for p in self.model.parameters()):
+                raise ValueError("Non-finite policy parameter")
+            self.completed_updates += 1
             record = dict(
                 epoch=self.epoch_num,
                 transitions=self.epoch_num * self.batch_size,
                 profile=profile,
                 reward_mean=float(self.experience_buffer.tensor_dict["rewards"].mean()),
-                actor_loss=float(values[0].detach()),
-                critic_loss=float(values[1].detach()),
-                entropy=float(values[2].detach()),
-                kl=float(values[3].detach()),
+                **metrics,
                 update_seconds=time.monotonic() - started,
             )
+            if self.recovery:
+                mu, sigma = policy_distribution(self.model, self.rollout_reference.observation)
+                kl = self.rollout_reference.kl(mu, sigma)
+                probe = self.probe.measure(self.model)
+                status = guard_status(probe["mse_mu"], self.probe.baseline, kl, self.recovery["guard"])
+                rates = [lr for step in self.step_lrs for lr in step]
+                record.update(fixed_reference_kl=kl, bc_probe=probe, guard=status,
+                              lr=dict(steps=self.step_lrs, min=min(rates), max=max(rates), last=rates[-1]),
+                              completed_updates=self.completed_updates, sigma_mean=sigma.mean(0).cpu().tolist(),
+                              rms=rms_summary(self.model), launch_source=self.launch_source)
+                self.ledger.complete_update(context["arm"], status)
+                record["budget"] = self.ledger.read()["arms"][context["arm"]]
+                if self.completed_updates % self.recovery["save_every"] == 0:
+                    self.save(str(context["output"] / f"u{self.completed_updates:03d}"))
+                with (context["output"] / "checkpoints.jsonl").open("a") as index:
+                    index.write(json.dumps(dict(update=self.completed_updates,
+                                                checkpoint=f"u{self.completed_updates:03d}.pth",
+                                                model=digest(self.model.state_dict()))) + "\n")
+                if status == "LEARNING_GUARD_STOP":
+                    self.max_epochs = self.epoch_num
             with self.audit.open("a") as f:
-                f.write(json.dumps(record) + "\n")
-            if self.epoch_num % 100 == 0:
+                f.write(json.dumps(record, allow_nan=False) + "\n")
+            if not self.recovery and self.epoch_num % 100 == 0:
                 model = self.model
 
                 class View:

@@ -1,0 +1,46 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_incomplete_ledger_cannot_claim_a_complete_baseline ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-52/test_incomplete_ledger_cannot_0')
+
+    def test_incomplete_ledger_cannot_claim_a_complete_baseline(tmp_path):
+        """A summary alone cannot grant training when no episode attempts exist in the ledger."""
+        from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+    
+        ledger = BudgetLedger(recovery_protocol(tmp_path))
+        ledger.begin_panel("bc", "source")
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE ValueError
+
+tests/landing_v2/test_training.py:408: Failed
+________________ test_constructing_bc_diagnostic_preserves_rng _________________
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-52/test_constructing_bc_diagnosti0')
+
+    def test_constructing_bc_diagnostic_preserves_rng(tmp_path):
+        """Caching the BC reference model must not consume the training initialization stream."""
+        from pathlib import Path
+        from quadcopter_waypoint.landing_v2.learning_guard import BCProbe
+    
+        protocol = recovery_protocol(tmp_path)
+        if not Path(protocol["bc_checkpoint"]).is_file():
+            pytest.skip("Original exploratory BC asset unavailable")
+        before = torch.get_rng_state().clone()
+        BCProbe(protocol)
+>       assert torch.equal(torch.get_rng_state(), before)
+E       assert False
+E        +  where False = <built-in method equal of type object at 0x7e7b0d2e9fa0>(tensor([ 66,  99, 190,  ...,   0,   0,   0], dtype=torch.uint8), tensor([ 66,  99, 190,  ...,   0,   0,   0], dtype=torch.uint8))
+E        +    where <built-in method equal of type object at 0x7e7b0d2e9fa0> = torch.equal
+E        +    and   tensor([ 66,  99, 190,  ...,   0,   0,   0], dtype=torch.uint8) = <function get_rng_state at 0x7e7c1177d260>()
+E        +      where <function get_rng_state at 0x7e7c1177d260> = torch.get_rng_state
+
+tests/landing_v2/test_training.py:422: AssertionError
+----------------------------- Captured stdout call -----------------------------
+build mlp: 39
+RunningMeanStd:  (1,)
+RunningMeanStd:  (39,)
+=========================== short test summary info ============================
+FAILED tests/landing_v2/test_training.py::test_incomplete_ledger_cannot_claim_a_complete_baseline
+FAILED tests/landing_v2/test_training.py::test_constructing_bc_diagnostic_preserves_rng
+2 failed, 17 deselected in 0.76s

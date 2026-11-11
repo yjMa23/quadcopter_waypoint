@@ -1,0 +1,90 @@
+FFFFFFF                                                                  [100%]
+=================================== FAILURES ===================================
+_______ test_update_metrics_use_all_stock_results_and_keep_last_separate _______
+
+    def test_update_metrics_use_all_stock_results_and_keep_last_separate():
+        """A changing mini-epoch must not be reported as its last minibatch alone."""
+>       from quadcopter_waypoint.landing_v2.learning_guard import update_metrics
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:160: ModuleNotFoundError
+___ test_fixed_rollout_reference_is_cloned_and_empty_flight_is_not_a_number ____
+
+    def test_fixed_rollout_reference_is_cloned_and_empty_flight_is_not_a_number():
+        """Rolling stock mu/sigma replacements must not move the diagnostic reference."""
+>       from quadcopter_waypoint.landing_v2.learning_guard import RolloutReference, guard_status
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:171: ModuleNotFoundError
+____ test_diagnostic_restores_all_submodule_modes_state_and_rng_on_failure _____
+
+    def test_diagnostic_restores_all_submodule_modes_state_and_rng_on_failure():
+        """Mixed RMS/module flags and all random streams survive even a failing diagnostic."""
+        import random
+        import numpy as np
+>       from quadcopter_waypoint.landing_v2.learning_guard import diagnostic_scope, policy_distribution
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:191: ModuleNotFoundError
+_______________ test_recovery_cli_and_resolved_runner_parameters _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-47/test_recovery_cli_and_resolved0')
+
+    def test_recovery_cli_and_resolved_runner_parameters(tmp_path):
+        """Recovery rejects expanded runs and connects the chosen scheduler and static curriculum."""
+        from types import SimpleNamespace
+>       from quadcopter_waypoint.landing_v2.learning_guard import validate_recovery_args, resolved_params
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:219: ModuleNotFoundError
+_____ test_training_reservations_survive_failure_reload_and_output_change ______
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-47/test_training_reservations_sur0')
+
+    def test_training_reservations_survive_failure_reload_and_output_change(tmp_path):
+        """The final admitted rollout consumes its whole reservation even when it fails halfway."""
+>       from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:243: ModuleNotFoundError
+______ test_evaluation_admission_enforces_done_autoreset_and_interruption ______
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-47/test_evaluation_admission_enfo0')
+
+    def test_evaluation_admission_enforces_done_autoreset_and_interruption(tmp_path):
+        """Auto-reset cannot grant a free episode, and an interrupted attempt is never retried."""
+>       from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+E       ModuleNotFoundError: No module named 'quadcopter_waypoint.landing_v2.learning_guard'
+
+tests/landing_v2/test_training.py:267: ModuleNotFoundError
+_____________ test_deterministic_action_preserves_mixed_rms_modes ______________
+
+    def test_deterministic_action_preserves_mixed_rms_modes():
+        """Checkpoint probes must not silently unfreeze an eval-only input RMS child."""
+        from quadcopter_waypoint.landing_v2.checkpoint import deterministic_action
+    
+        model = build_model()
+        model.train()
+        model.running_mean_std.eval()
+        flags = [m.training for m in model.modules()]
+        deterministic_action(model, torch.zeros(2, 39))
+>       assert [m.training for m in model.modules()] == flags
+E       assert [True, True, ...ue, True, ...] == [True, True, ...ue, True, ...]
+E         
+E         At index 2 diff: True != False
+E         Use -v to get more diff
+
+tests/landing_v2/test_training.py:295: AssertionError
+----------------------------- Captured stdout call -----------------------------
+build mlp: 39
+RunningMeanStd:  (1,)
+RunningMeanStd:  (39,)
+=========================== short test summary info ============================
+FAILED tests/landing_v2/test_training.py::test_update_metrics_use_all_stock_results_and_keep_last_separate
+FAILED tests/landing_v2/test_training.py::test_fixed_rollout_reference_is_cloned_and_empty_flight_is_not_a_number
+FAILED tests/landing_v2/test_training.py::test_diagnostic_restores_all_submodule_modes_state_and_rng_on_failure
+FAILED tests/landing_v2/test_training.py::test_recovery_cli_and_resolved_runner_parameters
+FAILED tests/landing_v2/test_training.py::test_training_reservations_survive_failure_reload_and_output_change
+FAILED tests/landing_v2/test_training.py::test_evaluation_admission_enforces_done_autoreset_and_interruption
+FAILED tests/landing_v2/test_training.py::test_deterministic_action_preserves_mixed_rms_modes
+7 failed, 8 deselected in 0.56s

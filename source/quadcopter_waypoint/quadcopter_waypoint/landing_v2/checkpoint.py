@@ -169,27 +169,11 @@ def build_model(params=None, device="cpu"):
 
 
 def deterministic_action(model, observation):
-    """Return clamped stock policy means without changing RMS, model mode or RNG state."""
-    previous = model.training
-    model.eval()
-    device = next(model.parameters()).device
-    with torch.no_grad(), torch.random.fork_rng(
-        devices=[device.index or 0] if device.type == "cuda" else []
-    ):
-        result = (
-            model(
-                dict(
-                    obs=observation.to(device),
-                    is_train=False,
-                    prev_actions=None,
-                    rnn_states=None,
-                )
-            )["mus"]
-            .clamp(-1, 1)
-            .clone()
-        )
-    model.train(previous)
-    return result
+    """Return clamped means for raw observations, preserving all tensor/module/RNG state."""
+    from .learning_guard import policy_distribution
+
+    mu, _ = policy_distribution(model, observation)
+    return mu.clamp(-1, 1)
 
 
 def save_policy(path, model, meta=None, kind="bc", extra=None):

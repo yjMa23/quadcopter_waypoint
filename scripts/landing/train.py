@@ -5,11 +5,8 @@ import traceback
 from pathlib import Path
 from _runtime import launch_worker, bootstrap
 
-launch_worker("ppo")
-
-
 def options(parser):
-    """Expose bounded run selection and independent learner/simulation devices."""
+    """Expose historical pilot options and a recovery-only arm selector."""
     parser.add_argument("--sim-device", default="cpu")
     parser.add_argument("--learner-device", default="cpu")
     parser.add_argument(
@@ -25,8 +22,10 @@ def options(parser):
     parser.add_argument("--training-seeds", type=int, nargs="+", default=[42, 43])
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--restore-only", action="store_true")
+    parser.add_argument("--arm", choices=("adaptive", "fixed"))
 
 
+launch_worker("ppo", options)
 args, app, env = bootstrap(options)
 
 
@@ -44,6 +43,9 @@ def main():
         create_rlgames_wrapper,
     )
     from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
+    from quadcopter_waypoint.landing_v2.learning_guard import (
+        load_protocol, PROTOCOL_ID, BudgetLedger, resolved_params, source_fingerprint,
+    )
 
     torch.set_num_threads(1)
     assert (
@@ -52,7 +54,9 @@ def main():
         and args.sim_device == args.device == "cpu"
     )
     assert all(s in (42, 43) for s in args.training_seeds)
-    experiment = yaml.safe_load(args.experiment.read_text())
+    experiment = load_protocol(args.experiment)
+    recovery = experiment.get("protocol_id") == PROTOCOL_ID
+    ledger = BudgetLedger(experiment) if recovery else None
     if args.bc_init is None and experiment.get("bc_checkpoint"):
         args.bc_init = Path(experiment["bc_checkpoint"])
     if args.variant in ("all", "bc_init") and (
@@ -74,13 +78,13 @@ def main():
     )
     for variant in variants:
         for seed in args.training_seeds:
-            output = args.output_dir / f"{variant}_{seed}"
+            output = args.output_dir if recovery else args.output_dir / f"{variant}_{seed}"
             output.mkdir(parents=True, exist_ok=True)
             if (output / "updates.jsonl").exists():
                 raise FileExistsError(
                     "Use a new output directory; retries count against budget"
                 )
-            params = yaml.safe_load(AGENT_CFG.read_text())
+            params = resolved_params(experiment, args.arm, output) if recovery else yaml.safe_load(AGENT_CFG.read_text())
             params["params"]["seed"] = seed
             cfg = params["params"]["config"]
             cfg.update(
@@ -98,7 +102,11 @@ def main():
                 output=output,
                 bc_init=args.bc_init if variant == "bc_init" else None,
                 params_before=copy.deepcopy(params["params"]),
+                experiment=experiment,
             )
+            if recovery:
+                context.update(recovery=experiment, ledger=ledger, arm=args.arm,
+                               launch_source=source_fingerprint())
             env.unwrapped.cfg.log_mode = "train"
             runner = Runner(IsaacAlgoObserver())
             register_agent(runner, context)
@@ -135,6 +143,9 @@ def main():
                 checkpoint=str(output / "final.pth"),
                 roundtrip=policy.validation,
             )
+            if recovery:
+                record.update(arm=args.arm, status=ledger.read()["arms"][args.arm]["status"],
+                              completed_updates=agent.completed_updates, launch_source=agent.launch_source)
             (output / "summary.json").write_text(json.dumps(record, indent=2))
             runs.append(record)
     result = dict(
@@ -154,6 +165,10 @@ try:
     result = main()
 except Exception as error:
     result.update(runtime_error=str(error), traceback=traceback.format_exc())
+    if args.arm:
+        from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger, load_protocol
+
+        BudgetLedger(load_protocol(args.experiment)).technical_stop(error)
     traceback.print_exc()
 finally:
     (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))

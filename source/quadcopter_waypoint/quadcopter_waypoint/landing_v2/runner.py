@@ -8,14 +8,16 @@ from pathlib import Path
 
 
 def evaluate(
-    env, profile, policy, episodes, seed, output, video=False, log_mode="eval"
+    env, profile, policy, episodes, seed, output, video=False, log_mode="eval", *, ledger=None, panel=None
 ):
-    """Collect per-env quotas, preserving every outcome and causal trace without first-finisher bias."""
+    """Collect per-env quotas; a recovery ledger admits each N1 episode/step before public env.step."""
     import numpy as np
     import torch
     from quadcopter_waypoint.landing_v2.baselines import baseline_action
 
     task = env.unwrapped
+    if ledger and task.num_envs != 1:
+        raise ValueError("Budgeted recovery evaluation requires num_envs=1")
     output.mkdir(parents=True, exist_ok=True)
     seeds = list(range(seed, seed + episodes))
     task.set_profile(profile, seeds)
@@ -28,6 +30,7 @@ def evaluate(
     counts = [0] * task.num_envs
     rows = []
     frames = []
+    admitted_seed = None
     if video:
         for _ in range(5):
             frame = env.render()
@@ -37,6 +40,9 @@ def evaluate(
             raise RuntimeError("Empty RGB stream")
     with gzip.open(output / "trace.jsonl.gz", "wt") as trace, torch.no_grad():
         for step in range(250 * max(quota) + 10):
+            if ledger and admitted_seed is None:
+                admitted_seed = seeds[counts[0]]
+                ledger.admit_episode(panel, profile, admitted_seed)
             action = (
                 policy.action(obs["policy"])
                 if hasattr(policy, "action")
@@ -45,7 +51,16 @@ def evaluate(
             if video:
                 frames.append(env.render())
             before = obs["policy"].clone()
+            if not torch.isfinite(action).all() or action.shape != (task.num_envs, 4) or (action.abs() > 1).any():
+                raise ValueError("Invalid evaluation action protocol")
+            if ledger:
+                ledger.evaluation_step(panel, profile, admitted_seed, returned=False)
             obs, reward, term, trunc, info = env.step(action)
+            if ledger:
+                ledger.evaluation_step(panel, profile, admitted_seed, returned=True)
+                done = bool((term | trunc)[0])
+                if done != bool(info["episodes"]):
+                    raise ValueError("Evaluation done/terminal evidence mismatch")
             if log_mode != "train":
                 trace.write(
                     json.dumps(
@@ -64,6 +79,11 @@ def evaluate(
                 if counts[i] < quota[i]:
                     rows.append(row)
                     counts[i] += 1
+                    if ledger:
+                        if row["scenario_seed"] != admitted_seed:
+                            raise ValueError("Evaluation scene seed mismatch")
+                        ledger.finish_episode(panel, profile, admitted_seed, row["success"])
+                        admitted_seed = None
             if counts == quota:
                 if video and "terminal_frame" in info:
                     frames.append(info["terminal_frame"])

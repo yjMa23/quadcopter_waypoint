@@ -1,0 +1,90 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_real_stock_runner_fixed_steps_and_raw_rollout_reference _________
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-49/test_real_stock_runner_fixed_s0')
+
+    def test_real_stock_runner_fixed_steps_and_raw_rollout_reference(tmp_path):
+        """Exercise installed stock PPO on synthetic observations, without Isaac or physical interaction."""
+        from pathlib import Path
+        from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, BudgetLedger, offline_agent
+        from quadcopter_waypoint.landing_v2.checkpoint import digest
+    
+        protocol = recovery_protocol(tmp_path)
+        if not Path(protocol["bc_checkpoint"]).is_file():
+            pytest.skip("Original exploratory BC asset unavailable; never synthesize a replacement")
+        torch.set_num_threads(1)
+        probe = BCProbe(protocol)
+        agent, context = offline_agent(protocol, "fixed", tmp_path / "agent", probe)
+        assert context["initialization"]["model_exact"]
+        assert context["initialization"]["raw_mu_max_error"] <= 1e-6
+        ledger = BudgetLedger(protocol)
+        ledger.begin_panel("bc", context["launch_source"])
+        ledger.finish_panel("bc", completed=32, successes=1)
+        with ledger.transaction() as state:
+            state["arms"]["adaptive"]["status"] = "COMPLETE"
+        ledger.start_training("fixed", context["launch_source"])
+        agent.ledger = ledger
+        agent.init_tensors()
+        agent.epoch_num = 1
+        obs = probe.observation[:16].clone()
+    
+        class SyntheticVecEnv:
+            """Supply repeated raw observations solely to exercise stock train_epoch boundaries."""
+    
+            def reset(self):
+                """Return raw public input without simulator state or physics steps."""
+                return obs.clone()
+    
+            def step(self, actions):
+                """Return finite synthetic rewards and no terminations for a complete 24-step batch."""
+                return obs.clone(), torch.zeros(16), torch.zeros(16, dtype=torch.bool), {}
+    
+        agent.vec_env = SyntheticVecEnv()
+        agent.is_tensor_obses = True
+        agent.obs = {"obs": obs.clone()}
+        agent.current_profile = "approach_static"
+        agent.last_mean_rewards = -100500
+>       agent.train_epoch()
+
+tests/landing_v2/test_training.py:381: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/training.py:241: in train_epoch
+    result = super().train_epoch()
+             ^^^^^^^^^^^^^^^^^^^^^
+.deps/physics-rate/site-packages/rl_games/common/a2c_common.py:1199: in train_epoch
+    super().train_epoch()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <quadcopter_waypoint.landing_v2.training.register_agent.<locals>.LandingAgent object at 0x7a9b4e8c6490>
+
+    def train_epoch(self):
+>       self.vec_env.set_train_info(self.frame, self)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: 'SyntheticVecEnv' object has no attribute 'set_train_info'
+
+.deps/physics-rate/site-packages/rl_games/common/a2c_common.py:602: AttributeError
+----------------------------- Captured stdout call -----------------------------
+build mlp: 39
+RunningMeanStd:  (1,)
+RunningMeanStd:  (39,)
+self.seed = 42
+Exact experiment name requested from command line: ppo
+seq_length: 4
+current training device: cpu
+build mlp: 39
+RunningMeanStd:  (1,)
+RunningMeanStd:  (39,)
+=============================== warnings summary ===============================
+tests/landing_v2/test_training.py::test_real_stock_runner_fixed_steps_and_raw_rollout_reference
+  /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/lib/python3.11/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+tests/landing_v2/test_training.py::test_real_stock_runner_fixed_steps_and_raw_rollout_reference
+  /home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages/rl_games/common/a2c_common.py:261: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+    self.scaler = torch.cuda.amp.GradScaler(enabled=self.mixed_precision)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/landing_v2/test_training.py::test_real_stock_runner_fixed_steps_and_raw_rollout_reference
+1 failed, 1 passed, 15 deselected, 2 warnings in 1.79s

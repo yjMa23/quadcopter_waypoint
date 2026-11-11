@@ -5,11 +5,10 @@ import traceback
 from pathlib import Path
 from _runtime import launch_worker, bootstrap
 
-launch_worker("evaluation")
-
-
 def options(parser):
-    """Expose only public policy/profile and evidence options."""
+    """Expose public evaluation options and a recovery-only panel selector."""
+    parser.add_argument("--experiment", type=Path)
+    parser.add_argument("--panel", choices=("bc", "adaptive", "fixed"))
     parser.add_argument(
         "--policy",
         choices=("rules", "fixed_stage", "wait", "failure", "checkpoint"),
@@ -28,13 +27,19 @@ def options(parser):
     )
 
 
+launch_worker("evaluation", options)
 args, app, env = bootstrap(options)
 
 
 from quadcopter_waypoint.landing_v2.runner import evaluate
 
 result = dict(run_completed=False)
+ledger = None
 try:
+    if args.panel:
+        from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger, load_protocol
+
+        ledger = BudgetLedger(load_protocol(args.experiment))
     policy = args.policy
     if policy == "checkpoint":
         from quadcopter_waypoint.landing_v2.checkpoint import FrozenPolicy, metadata
@@ -100,6 +105,8 @@ try:
                     args.output_dir / profile,
                     args.video,
                     args.log_mode,
+                    ledger=ledger,
+                    panel=args.panel,
                 )
             )
     if args.dev_easy:
@@ -131,9 +138,14 @@ try:
                 )
             )
     result = dict(run_completed=True, results=results)
+    if ledger:
+        ledger.finish_panel(args.panel, completed=sum(r["episodes"] for r in results),
+                            successes=sum(r["agent_success"] for r in results))
 except Exception as error:
     result.update(runtime_error=str(error), traceback=traceback.format_exc())
     traceback.print_exc()
+    if ledger:
+        ledger.technical_stop(error)
 finally:
     (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
     env.close()
