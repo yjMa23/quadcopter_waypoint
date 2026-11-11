@@ -1,0 +1,103 @@
+{
+  "version": "landing_obs_v2",
+  "dim": 39,
+  "fields": [
+    {
+      "name": "e_d",
+      "size": 3,
+      "unit": "m",
+      "frame": "D"
+    },
+    {
+      "name": "u_d",
+      "size": 3,
+      "unit": "m/s",
+      "frame": "D"
+    },
+    {
+      "name": "relative_rot",
+      "size": 3,
+      "unit": "rad",
+      "frame": "D"
+    },
+    {
+      "name": "deck_normal_w",
+      "size": 3,
+      "unit": "1",
+      "frame": "W"
+    },
+    {
+      "name": "relative_omega_d",
+      "size": 3,
+      "unit": "rad/s",
+      "frame": "D"
+    },
+    {
+      "name": "body_v_w",
+      "size": 3,
+      "unit": "m/s",
+      "frame": "W"
+    },
+    {
+      "name": "body_omega_b",
+      "size": 3,
+      "unit": "rad/s",
+      "frame": "B"
+    },
+    {
+      "name": "body_up_w",
+      "size": 3,
+      "unit": "1",
+      "frame": "W"
+    },
+    {
+      "name": "previous_v_w",
+      "size": 3,
+      "unit": "m/s",
+      "frame": "W"
+    },
+    {
+      "name": "previous_a_w",
+      "size": 3,
+      "unit": "m/s2",
+      "frame": "W"
+    },
+    {
+      "name": "stage",
+      "size": 1,
+      "unit": "1",
+      "frame": "none"
+    },
+    {
+      "name": "supervisor",
+      "size": 4,
+      "unit": "one_hot",
+      "frame": "none"
+    },
+    {
+      "name": "contact_estimate",
+      "size": 1,
+      "unit": "1",
+      "frame": "none"
+    },
+    {
+      "name": "age_s",
+      "size": 1,
+      "unit": "s",
+      "frame": "none"
+    },
+    {
+      "name": "valid",
+      "size": 1,
+      "unit": "bool",
+      "frame": "none"
+    },
+    {
+      "name": "remaining_s",
+      "size": 1,
+      "unit": "s",
+      "frame": "none"
+    }
+  ],
+  "hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd"
+}
