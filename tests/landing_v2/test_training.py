@@ -431,3 +431,23 @@ def test_constructing_bc_diagnostic_preserves_rng(tmp_path):
     before = torch.get_rng_state().clone()
     BCProbe(protocol)
     assert torch.equal(torch.get_rng_state(), before)
+
+
+def test_technical_stop_marks_interrupted_evaluation_incomplete_without_refund(tmp_path):
+    """A crashed admitted episode must be visibly incomplete and keep its full reservation."""
+    from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+
+    ledger = BudgetLedger(recovery_protocol(tmp_path))
+    ledger.begin_panel("bc", "source")
+    ledger.admit_episode("bc", "approach_static", 2000)
+    ledger.evaluation_step("bc", "approach_static", 2000, returned=False)
+    ledger.technical_stop("env.step failed")
+    state = ledger.read()
+    panel = state["evaluation"]["panels"]["bc"]
+    assert panel["status"] == "INCOMPLETE"
+    assert panel["episodes"]["approach_static:2000"]["status"] == "INCOMPLETE"
+    assert state["status"] == "TECHNICAL_STOP"
+    assert (state["evaluation"]["episode_attempts"], state["evaluation"]["reserved_transitions"],
+            state["evaluation"]["step_calls"], state["evaluation"]["actual_transitions"]) == (1, 250, 1, 0)
+    with pytest.raises(ValueError):
+        BudgetLedger(ledger.protocol).admit_episode("bc", "approach_static", 2001)

@@ -517,6 +517,12 @@ class BudgetLedger:
                 state["status"] = "BASELINE_NOT_READY"
 
     def technical_stop(self, reason):
-        """Latch a whole-experiment technical stop without refunding reservations or attempts."""
+        """Latch a technical stop and label interrupted evaluations incomplete, without any refund."""
         with self.transaction() as state:
             state.update(status="TECHNICAL_STOP", reason=str(reason))
+            for panel in state["evaluation"]["panels"].values():
+                if panel["status"] == "RUNNING":
+                    panel["status"] = "INCOMPLETE"
+                for episode in panel["episodes"].values():
+                    if episode["status"] == "RUNNING":
+                        episode["status"] = "INCOMPLETE"
