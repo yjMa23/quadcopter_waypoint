@@ -82,7 +82,7 @@ Route A的姿态来自同一最终specific force，未重新使用独立SLERP。
 
 旧CPU1/16 reset与旧16-env GPU smoke各执行一次PASS。新任务训练/运行不导入历史Env；旧结构锁定测试保留在legacy/full-suite范围，不进入`tests/landing_v2`主线job。旧GPU候选复用原hash且仍NOT_QUALIFIED，未升级/追逐GPU接口。
 
-独立全分支审查一次，Important问题均修复并有RED/GREEN，未请求第二轮；[审查记录](../../benchmarks/landing_v2/20261111/review.md)。一项Minor延后：原纯真值不变性测试的无关dictionary变更不能覆盖未来Env接线错误，当前分离另由typed signatures/import graph和独立源码审查支撑；未来动态非干涉回归保护仍需加强。
+独立全分支审查一次，Important问题均修复并有RED/GREEN，未请求第二轮；[审查记录](../../benchmarks/landing_v2/20261111/review.md)。原纯真值测试的无关dictionary不足以覆盖Env接线，已补真实SDK边界回归：[state_boundary](../../benchmarks/landing_v2/20261111/state_boundary.json)。仅改变接触真值缓存和未执行的未来运动参数，真实评价改变而实际SensorPacket/编码/动作/估计接管不变；零物理步，缓存/原生状态完全还原，不制造策略成功。当前审查意见无延后项。
 
 四个缺失原件仍为`logs/imitation/behavior_cloning/{bc_init_rlgames.pth,best_bc.pth}`、`logs/imitation/expert_dataset/manifest.json`、`logs/imitation/actor_preserving_ppo/bc_init_separate_formal_lambda50.pth`；预期hash沿用`benchmarks/native_reset_fix_20261110/original_assets.sha256`。未猜地址、开放远端服务或改写旧结果。
 

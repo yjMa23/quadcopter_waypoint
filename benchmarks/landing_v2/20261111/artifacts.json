@@ -3225,6 +3225,11 @@
     "sha256": "ea8385d0b970ef177274f99a18eebefd2604d8434ff7499027ab425d89595bf1"
   },
   {
+    "path": "outputs/landing_v2/logs/landing_v2_state_boundary.log.gz",
+    "bytes": 2436,
+    "sha256": "7a988f98d0fac81f062d02591ff3ae04a6a80cc17cfeb2231c34c2aaedb7c223"
+  },
+  {
     "path": "outputs/landing_v2/logs/landing_v2_teacher.log.gz",
     "bytes": 2494,
     "sha256": "17f362bbc4c419c0a02dea64f308b3425741d75ff6cfa69e8fc83ece5fd32f85"
@@ -5928,6 +5933,11 @@
     "path": "outputs/landing_v2/runtime_release16.log",
     "bytes": 8364,
     "sha256": "7b339d0036ddb9c412d330bf527bd64d9aa7bf4e94e16836ac47e428ab010714"
+  },
+  {
+    "path": "outputs/landing_v2/state_boundary/summary.json",
+    "bytes": 244,
+    "sha256": "0a1d8571beb37dcaff9f10b673a65c61c9e08a73b59a7b70c1de18a163f6b31e"
   },
   {
     "path": "outputs/landing_v2/teacher/budget_audit.json",

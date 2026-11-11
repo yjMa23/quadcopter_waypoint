@@ -1,16 +1,16 @@
 # T0–T9 execution checklist
 
-| Task | Result / verification |
+| Task | 本轮结果与验证 |
 | --- | --- |
-| T0 | Committed target/archive; original target byte-identical; local archive tag points to ab8505b |
-| T1 | Pure PX4 contract PASS; actual firmware/messages/agent unavailable, SITL NOT_RUN |
-| T2 | Rigid-point math, transport derivative, 39D schema/hash tests PASS |
-| T3 | Causal estimate/queue/validity and truth separation tests PASS; actual vision not integrated |
-| T4 | Derivative/envelope tests PASS; native CPU1/16 reset/readback PASS; legacy stress distribution correction tested |
-| T5 | Route A acceleration/attitude feasibility tests PASS; surrogate only, Route B absent |
-| T6 | Direct SDK bases, physical sample timing, intrinsic and external-cut real-wrapper checks PASS |
-| T7 | Rules and frozen reward; moving19/32, rotating20/32, combined22/32 preliminary validation; failures retained |
-| T8 | Teacher budget FAIL (minimum257 physical attempts,256 retained); collector corrected without recollection; BC30 completed; four bounded PPO runs in progress |
-| T9 | Pending final formal evaluation, videos, legacy compatibility, full suite, independent review and commits |
+| T0 | 原地建分支，三份预期文档提交；旧目标原样归档；ab8505b本地tag保留 |
+| T1 | PX4纯合同7测试PASS；实际SITL NOT_RUN；依赖/版本未知项分列 |
+| T2 | 双侧刚体补偿、旋转transport、ENU/FLU/wxyz、39D schema/hash与一致root-link状态通过 |
+| T3 | 因果SensorPacket→StateEstimate，真值分离；实际20ms延迟，真实sensor/truth/future边界回归通过，误报/漏检保留；视觉未实测 |
+| T4 | 轨迹导数/净空/旧stress范围测试；新旧1/16 CPU reset/readback通过；GPU新物理未资格化 |
+| T5 | 完整参考约束与同一最终加速度的姿态/推力协调；surrogate PASS，真实PX4未验收 |
+| T6 | SDK直接基类、完成子步一次消费、last-substep接管、intrinsic/external wrapper、部分reset与日志/动作无干预通过 |
+| T7 | reward冻结；同一step公开rules/fixed/learned入口；移动19/32、旋转20/32、组合22/32，失败不删除 |
+| T8 | 已执行有界pilot：四run各500、PPO共768000；全部最终0/32。教师预算FAIL（至少257，保留256）；BC30/BC-init探索性，不称合规学习成功 |
+| T9 | 完整历史一次312pass/4缺件；最终新版46pass；独立审查一次与修复；四视频/轨迹/真实checkpoint/hash/命令交付；未合并推送 |
 
-This checklist records execution of the existing plan; it does not replace the design or authorize further experiments.
+本清单记录既定计划的执行范围及失败，不把NOT_RUN或失败改写为通过。详见[acceptance](acceptance.md)。

@@ -35,3 +35,5 @@ unset HTTP_PROXY HTTPS_PROXY ALL_PROXY
 "$TASK_PY" -m pytest -q tests/landing_v2
 # Sourced ROS system interpreter discovers dependencies; its Python3.10 plugins are isolated from contract pytest.
 bash -c 'source /opt/ros/humble/setup.bash; python3 scripts/landing/check_px4.py --mode sitl --output-dir outputs/landing_v2/px4_final_isolated'
+
+"$TASK_PY" scripts/landing/check_runtime.py --headless --device cpu --num-envs 16 --state-boundary-only --output-dir outputs/landing_v2/state_boundary

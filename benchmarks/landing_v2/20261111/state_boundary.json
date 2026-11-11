@@ -1,0 +1,9 @@
+{
+  "run_completed": true,
+  "actual_sensor_truth_future_boundary": "PASS",
+  "packet_encoder_action_authority_equal": true,
+  "truth_evaluator_changed": true,
+  "physics_steps": 0,
+  "truth_cache_restored": true,
+  "policy_evaluation": false
+}

@@ -12,6 +12,7 @@ def options(parser):
     parser.add_argument("--authority-only", action="store_true")
     parser.add_argument("--reset-only", action="store_true")
     parser.add_argument("--describe-model", action="store_true")
+    parser.add_argument("--state-boundary-only", action="store_true")
 
 
 args, app, env = bootstrap(options)
@@ -47,10 +48,105 @@ def check_public_authority():
     )
 
 
+def check_state_boundary():
+    """Probe actual sensor production against altered truth/future channels without a physics step."""
+    import torch
+    from quadcopter_waypoint.landing_v2.observation import (
+        ObservationProvider,
+        ObservationEncoder,
+        ControlMemory,
+    )
+    from quadcopter_waypoint.landing_v2.supervisor import Supervisor
+    from quadcopter_waypoint.landing_v2.evaluator import LandingEvaluator
+    from quadcopter_waypoint.landing_v2.backends.isaac import read_truth
+    from quadcopter_waypoint.landing_v2.baselines import baseline_action
+
+    task = env.unwrapped
+    env.reset(seed=args.seed)
+    time_before = task.sim.current_time
+    matrix = task.deck_sensor.data.force_matrix_w
+    original_force = matrix.clone()
+    original_amplitude = task.trajectory.amplitude.clone()
+    original_native = task.get_debug_state()
+    packets = []
+    observations = []
+    actions = []
+    authorities = []
+    failures = []
+    try:
+        for force, amplitude in ((0.0, 0.0), (1e6, 0.5)):
+            # Only diagnostic cached truth and unexecuted future parameters change. Never submit a
+            # target/wrench, rewrite robot state, step physics, or use this probe as a policy result.
+            matrix.fill_(force)
+            task.trajectory.amplitude.fill_(amplitude)
+            truth = read_truth(
+                task.robot,
+                task.driver,
+                task.deck_sensor,
+                task.ground_sensor,
+                task.vehicle,
+                task.terrain.env_origins,
+                task.eval_cfg,
+                task.physics_dt,
+            )
+            judge = LandingEvaluator(task.num_envs, task.device)
+            judge.consume(
+                1,
+                0.01,
+                truth,
+                torch.zeros(task.num_envs, dtype=torch.bool),
+                torch.ones(task.num_envs),
+            )
+            failures.append(judge.failure.clone())
+            now = task._sim_step_counter * task.physics_dt
+            packet = task._sensor_packet(now, 0.02)
+            estimate = ObservationProvider(task.vehicle).update(packet, now + 0.02)
+            supervisor = Supervisor(task.num_envs, task.device)
+            supervisor.step(estimate, 0.12)
+            memory = ControlMemory.zeros(task.num_envs, task.device)
+            observation = ObservationEncoder(task.vehicle).encode(
+                estimate, memory, torch.full((task.num_envs,), 10.0)
+            )
+            packets.append(
+                [
+                    *vars(packet.body).values(),
+                    *vars(packet.deck).values(),
+                    packet.imu_acc_w,
+                    packet.predicted_acc_w,
+                    packet.valid,
+                ]
+            )
+            observations.append(observation)
+            actions.append(baseline_action(observation))
+            authorities.append(supervisor.authority.clone())
+    finally:
+        matrix.copy_(original_force)
+        task.trajectory.amplitude.copy_(original_amplitude)
+    assert not failures[0].any() and failures[1].all()
+    for a, b in zip(packets[0], packets[1]):
+        torch.testing.assert_close(a, b, atol=0, rtol=0)
+    for pairs in (observations, actions, authorities):
+        torch.testing.assert_close(pairs[0], pairs[1], atol=0, rtol=0)
+    for key, value in original_native.items():
+        torch.testing.assert_close(value, task.get_debug_state()[key], atol=0, rtol=0)
+    assert task.sim.current_time == time_before
+    return dict(
+        run_completed=True,
+        actual_sensor_truth_future_boundary="PASS",
+        packet_encoder_action_authority_equal=True,
+        truth_evaluator_changed=True,
+        physics_steps=0,
+        truth_cache_restored=True,
+        policy_evaluation=False,
+    )
+
+
 def main():
     """Verify ten full/subset resets, native readback and 256 ordinary policy intervals."""
     if args.authority_only:
         return check_public_authority()
+    if args.state_boundary_only:
+        return check_state_boundary()
     import torch
     from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
 
