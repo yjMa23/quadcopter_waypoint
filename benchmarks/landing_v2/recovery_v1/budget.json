@@ -1,0 +1,642 @@
+{
+  "protocol_id": "landing-v2-recovery-20261111-01",
+  "protocol_sha256": "4d5078b6eac483a03608e12190b7642692679c70f00fcb1c0f4c6c7084b3226a",
+  "status": "COMPLETE",
+  "teacher_attempts": 0,
+  "bc_epochs": 0,
+  "source": {
+    "commit": "a62789983f57258f0563f53724a44ce695776fe2",
+    "source_sha256": "48865e757800d940dc8a289154fdca92b08bae64bf8d9e9904a9e1776a8c508f"
+  },
+  "arms": {
+    "adaptive": {
+      "training_starts": 1,
+      "update_attempts": 1,
+      "reserved_transitions": 384,
+      "step_calls": 24,
+      "actual_transitions": 384,
+      "completed_updates": 1,
+      "optimized_transitions": 384,
+      "optimizer_steps": 5,
+      "status": "LEARNING_GUARD_STOP"
+    },
+    "fixed": {
+      "training_starts": 1,
+      "update_attempts": 1,
+      "reserved_transitions": 384,
+      "step_calls": 24,
+      "actual_transitions": 384,
+      "completed_updates": 1,
+      "optimized_transitions": 384,
+      "optimizer_steps": 5,
+      "status": "LEARNING_GUARD_STOP"
+    }
+  },
+  "evaluation": {
+    "episode_attempts": 96,
+    "reserved_transitions": 24000,
+    "step_calls": 19689,
+    "actual_transitions": 19689,
+    "panels": {
+      "bc": {
+        "status": "COMPLETE",
+        "episodes": {
+          "approach_static:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2001": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2003": {
+            "status": "COMPLETE",
+            "step_calls": 165,
+            "actual_transitions": 165,
+            "success": false
+          },
+          "approach_static:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2005": {
+            "status": "COMPLETE",
+            "step_calls": 138,
+            "actual_transitions": 138,
+            "success": true
+          },
+          "approach_static:2006": {
+            "status": "COMPLETE",
+            "step_calls": 133,
+            "actual_transitions": 133,
+            "success": false
+          },
+          "approach_static:2007": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 246,
+            "actual_transitions": 246,
+            "success": false
+          },
+          "moving_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 195,
+            "actual_transitions": 195,
+            "success": false
+          },
+          "moving_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 141,
+            "actual_transitions": 141,
+            "success": true
+          },
+          "moving_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 226,
+            "actual_transitions": 226,
+            "success": true
+          },
+          "moving_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 222,
+            "actual_transitions": 222,
+            "success": false
+          },
+          "rotating_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 208,
+            "actual_transitions": 208,
+            "success": true
+          },
+          "rotating_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 153,
+            "actual_transitions": 153,
+            "success": true
+          },
+          "rotating_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 243,
+            "actual_transitions": 243,
+            "success": false
+          },
+          "combined_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 244,
+            "actual_transitions": 244,
+            "success": true
+          },
+          "combined_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 130,
+            "actual_transitions": 130,
+            "success": false
+          },
+          "combined_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 155,
+            "actual_transitions": 155,
+            "success": false
+          },
+          "combined_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 247,
+            "actual_transitions": 247,
+            "success": false
+          }
+        },
+        "completed": 32,
+        "successes": 6
+      },
+      "adaptive": {
+        "status": "COMPLETE",
+        "episodes": {
+          "approach_static:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2001": {
+            "status": "COMPLETE",
+            "step_calls": 143,
+            "actual_transitions": 143,
+            "success": true
+          },
+          "approach_static:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": true
+          },
+          "approach_static:2003": {
+            "status": "COMPLETE",
+            "step_calls": 129,
+            "actual_transitions": 129,
+            "success": false
+          },
+          "approach_static:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2005": {
+            "status": "COMPLETE",
+            "step_calls": 137,
+            "actual_transitions": 137,
+            "success": false
+          },
+          "approach_static:2006": {
+            "status": "COMPLETE",
+            "step_calls": 126,
+            "actual_transitions": 126,
+            "success": true
+          },
+          "approach_static:2007": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 202,
+            "actual_transitions": 202,
+            "success": true
+          },
+          "moving_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 145,
+            "actual_transitions": 145,
+            "success": false
+          },
+          "moving_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 139,
+            "actual_transitions": 139,
+            "success": true
+          },
+          "moving_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 186,
+            "actual_transitions": 186,
+            "success": true
+          },
+          "moving_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 248,
+            "actual_transitions": 248,
+            "success": false
+          },
+          "rotating_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 236,
+            "actual_transitions": 236,
+            "success": true
+          },
+          "rotating_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 222,
+            "actual_transitions": 222,
+            "success": true
+          },
+          "rotating_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 127,
+            "actual_transitions": 127,
+            "success": false
+          },
+          "rotating_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 87,
+            "actual_transitions": 87,
+            "success": false
+          },
+          "rotating_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 240,
+            "actual_transitions": 240,
+            "success": true
+          },
+          "combined_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 168,
+            "actual_transitions": 168,
+            "success": false
+          },
+          "combined_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 177,
+            "actual_transitions": 177,
+            "success": false
+          },
+          "combined_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 160,
+            "actual_transitions": 160,
+            "success": false
+          },
+          "combined_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 146,
+            "actual_transitions": 146,
+            "success": true
+          },
+          "combined_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 215,
+            "actual_transitions": 215,
+            "success": true
+          }
+        },
+        "completed": 32,
+        "successes": 11
+      },
+      "fixed": {
+        "status": "COMPLETE",
+        "episodes": {
+          "approach_static:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2001": {
+            "status": "COMPLETE",
+            "step_calls": 108,
+            "actual_transitions": 108,
+            "success": false
+          },
+          "approach_static:2002": {
+            "status": "COMPLETE",
+            "step_calls": 224,
+            "actual_transitions": 224,
+            "success": false
+          },
+          "approach_static:2003": {
+            "status": "COMPLETE",
+            "step_calls": 129,
+            "actual_transitions": 129,
+            "success": false
+          },
+          "approach_static:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "approach_static:2005": {
+            "status": "COMPLETE",
+            "step_calls": 105,
+            "actual_transitions": 105,
+            "success": true
+          },
+          "approach_static:2006": {
+            "status": "COMPLETE",
+            "step_calls": 93,
+            "actual_transitions": 93,
+            "success": false
+          },
+          "approach_static:2007": {
+            "status": "COMPLETE",
+            "step_calls": 189,
+            "actual_transitions": 189,
+            "success": false
+          },
+          "moving_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 202,
+            "actual_transitions": 202,
+            "success": true
+          },
+          "moving_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 193,
+            "actual_transitions": 193,
+            "success": true
+          },
+          "moving_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 102,
+            "actual_transitions": 102,
+            "success": false
+          },
+          "moving_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 162,
+            "actual_transitions": 162,
+            "success": false
+          },
+          "moving_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 149,
+            "actual_transitions": 149,
+            "success": false
+          },
+          "rotating_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 200,
+            "actual_transitions": 200,
+            "success": true
+          },
+          "rotating_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 135,
+            "actual_transitions": 135,
+            "success": true
+          },
+          "rotating_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 116,
+            "actual_transitions": 116,
+            "success": false
+          },
+          "rotating_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 170,
+            "actual_transitions": 170,
+            "success": false
+          },
+          "combined_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 237,
+            "actual_transitions": 237,
+            "success": false
+          },
+          "combined_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 165,
+            "actual_transitions": 165,
+            "success": false
+          },
+          "combined_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 233,
+            "actual_transitions": 233,
+            "success": false
+          },
+          "combined_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 210,
+            "actual_transitions": 210,
+            "success": true
+          },
+          "combined_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 124,
+            "actual_transitions": 124,
+            "success": false
+          },
+          "combined_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 148,
+            "actual_transitions": 148,
+            "success": true
+          },
+          "combined_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 216,
+            "actual_transitions": 216,
+            "success": true
+          }
+        },
+        "completed": 32,
+        "successes": 8
+      }
+    }
+  },
+  "result": "BOTH_LEARNING_GUARD_STOP",
+  "common_update": 1
+}

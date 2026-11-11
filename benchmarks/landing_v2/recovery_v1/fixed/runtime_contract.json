@@ -1,0 +1,5 @@
+{
+  "episode_length_s": 10.0,
+  "policy_dt": 0.04,
+  "max_episode_steps": 250
+}

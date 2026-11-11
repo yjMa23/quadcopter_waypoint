@@ -1,0 +1,27 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__ test_technical_stop_marks_interrupted_evaluation_incomplete_without_refund __
+
+tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-55/test_technical_stop_marks_inte0')
+
+    def test_technical_stop_marks_interrupted_evaluation_incomplete_without_refund(tmp_path):
+        """A crashed admitted episode must be visibly incomplete and keep its full reservation."""
+        from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+    
+        ledger = BudgetLedger(recovery_protocol(tmp_path))
+        ledger.begin_panel("bc", "source")
+        ledger.admit_episode("bc", "approach_static", 2000)
+        ledger.evaluation_step("bc", "approach_static", 2000, returned=False)
+        ledger.technical_stop("env.step failed")
+        state = ledger.read()
+        panel = state["evaluation"]["panels"]["bc"]
+>       assert panel["status"] == "INCOMPLETE"
+E       AssertionError: assert 'RUNNING' == 'INCOMPLETE'
+E         
+E         - INCOMPLETE
+E         + RUNNING
+
+tests/landing_v2/test_training.py:447: AssertionError
+=========================== short test summary info ============================
+FAILED tests/landing_v2/test_training.py::test_technical_stop_marks_interrupted_evaluation_incomplete_without_refund
+1 failed, 19 deselected in 0.57s

@@ -1,0 +1,5 @@
+{"epoch": 1, "step_in_update": 1, "lr": [0.0001]}
+{"epoch": 1, "step_in_update": 2, "lr": [6.666666666666667e-05]}
+{"epoch": 1, "step_in_update": 3, "lr": [0.0001]}
+{"epoch": 1, "step_in_update": 4, "lr": [0.00015000000000000001]}
+{"epoch": 1, "step_in_update": 5, "lr": [0.00022500000000000002]}

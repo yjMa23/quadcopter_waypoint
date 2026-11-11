@@ -1,0 +1,377 @@
+{
+  "protocol_id": "landing-v2-recovery-20261111-01",
+  "qualification": "exploratory development regression seeds; original teacher budget violated",
+  "launch_source": {
+    "commit": "a62789983f57258f0563f53724a44ce695776fe2",
+    "source_sha256": "48865e757800d940dc8a289154fdca92b08bae64bf8d9e9904a9e1776a8c508f"
+  },
+  "preflight": {
+    "source": {
+      "commit": "a62789983f57258f0563f53724a44ce695776fe2",
+      "source_sha256": "48865e757800d940dc8a289154fdca92b08bae64bf8d9e9904a9e1776a8c508f"
+    },
+    "protocol_sha256": "4d5078b6eac483a03608e12190b7642692679c70f00fcb1c0f4c6c7084b3226a",
+    "bc_sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+    "teacher_sha256": "4ae175def7b189bc9545b7958d6d5809c0ff989161b8ba17a142db19f232c943",
+    "baseline_mse_mu": 0.01749604381620884,
+    "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+    "samples": 4930,
+    "arms": {
+      "adaptive": {
+        "model_exact": true,
+        "optimizer_empty": true,
+        "raw_mu_max_error": 0.0,
+        "baseline_mse_mu": 0.01749604381620884,
+        "samples": 4930,
+        "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+        "scheduler": "AdaptiveScheduler"
+      },
+      "fixed": {
+        "model_exact": true,
+        "optimizer_empty": true,
+        "raw_mu_max_error": 0.0,
+        "baseline_mse_mu": 0.01749604381620884,
+        "samples": 4930,
+        "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+        "scheduler": "IdentityScheduler"
+      }
+    },
+    "physical_steps": 0,
+    "optimizer_steps": 0
+  },
+  "status": "COMPLETE",
+  "common_update": 1,
+  "panels": {
+    "bc": {
+      "status": "COMPLETE",
+      "profiles": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 1,
+          "first_contact": 4,
+          "authority": 4,
+          "fatal": 0,
+          "deadline": 5,
+          "return_mean": 0.9388695433735847,
+          "reasons": {
+            "deadline": 5,
+            "premature_estimated_handover": 2,
+            "success": 1
+          }
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 4,
+          "authority": 4,
+          "fatal": 0,
+          "deadline": 4,
+          "return_mean": 10.422374254092574,
+          "reasons": {
+            "deadline": 4,
+            "premature_estimated_handover": 2,
+            "success": 2
+          }
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 4,
+          "authority": 4,
+          "fatal": 0,
+          "deadline": 4,
+          "return_mean": 9.616189617663622,
+          "reasons": {
+            "deadline": 4,
+            "premature_estimated_handover": 2,
+            "success": 2
+          }
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 1,
+          "first_contact": 5,
+          "authority": 5,
+          "fatal": 0,
+          "deadline": 4,
+          "return_mean": -4.227930597960949,
+          "reasons": {
+            "deadline": 4,
+            "success": 1,
+            "premature_estimated_handover": 3
+          }
+        }
+      },
+      "success": 6,
+      "episodes": 32
+    },
+    "adaptive": {
+      "status": "COMPLETE",
+      "profiles": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 3,
+          "first_contact": 5,
+          "authority": 5,
+          "fatal": 0,
+          "deadline": 3,
+          "return_mean": 21.800067072734237,
+          "reasons": {
+            "deadline": 3,
+            "success": 3,
+            "premature_estimated_handover": 2
+          }
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 3,
+          "first_contact": 5,
+          "authority": 5,
+          "fatal": 0,
+          "deadline": 4,
+          "return_mean": 25.36859924532473,
+          "reasons": {
+            "deadline": 4,
+            "success": 3,
+            "premature_estimated_handover": 1
+          }
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 3,
+          "first_contact": 7,
+          "authority": 7,
+          "fatal": 0,
+          "deadline": 2,
+          "return_mean": 14.608377188444138,
+          "reasons": {
+            "premature_estimated_handover": 3,
+            "success": 3,
+            "deadline": 2
+          }
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 7,
+          "authority": 7,
+          "fatal": 0,
+          "deadline": 3,
+          "return_mean": 6.225310273468494,
+          "reasons": {
+            "deadline": 3,
+            "premature_estimated_handover": 3,
+            "success": 2
+          }
+        }
+      },
+      "success": 11,
+      "episodes": 32
+    },
+    "fixed": {
+      "status": "COMPLETE",
+      "profiles": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 1,
+          "first_contact": 7,
+          "authority": 6,
+          "fatal": 0,
+          "deadline": 2,
+          "return_mean": -8.90558191947639,
+          "reasons": {
+            "deadline": 2,
+            "premature_estimated_handover": 5,
+            "success": 1
+          }
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 5,
+          "authority": 5,
+          "fatal": 0,
+          "deadline": 4,
+          "return_mean": 11.577079270035028,
+          "reasons": {
+            "deadline": 4,
+            "success": 2,
+            "premature_estimated_handover": 2
+          }
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 7,
+          "authority": 6,
+          "fatal": 0,
+          "deadline": 3,
+          "return_mean": 6.0537393018603325,
+          "reasons": {
+            "deadline": 3,
+            "premature_estimated_handover": 3,
+            "success": 2
+          }
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 3,
+          "first_contact": 7,
+          "authority": 7,
+          "fatal": 0,
+          "deadline": 1,
+          "return_mean": 12.237370789051056,
+          "reasons": {
+            "premature_estimated_handover": 4,
+            "success": 3,
+            "deadline": 1
+          }
+        }
+      },
+      "success": 8,
+      "episodes": 32
+    }
+  },
+  "arms": {
+    "adaptive": {
+      "training_starts": 1,
+      "update_attempts": 1,
+      "reserved_transitions": 384,
+      "step_calls": 24,
+      "actual_transitions": 384,
+      "completed_updates": 1,
+      "optimized_transitions": 384,
+      "optimizer_steps": 5,
+      "status": "LEARNING_GUARD_STOP",
+      "updates": [
+        {
+          "update": 1,
+          "mse_mu": 0.018845094367861748,
+          "action_mae_vs_bc": [
+            0.008241686969995499,
+            0.0069545721635222435,
+            0.01989719085395336,
+            0.03260151296854019
+          ],
+          "fixed_reference_kl": {
+            "all_mean": 0.1883339136838913,
+            "flight_mean": 0.1883339136838913,
+            "samples": 384,
+            "flight_samples": 384
+          },
+          "lr": {
+            "steps": [
+              [
+                0.0001
+              ],
+              [
+                6.666666666666667e-05
+              ],
+              [
+                0.0001
+              ],
+              [
+                0.00015000000000000001
+              ],
+              [
+                0.00022500000000000002
+              ]
+            ],
+            "min": 6.666666666666667e-05,
+            "max": 0.00022500000000000002,
+            "last": 0.00022500000000000002
+          },
+          "mean": {
+            "actor_loss": 0.04208161309361458,
+            "critic_loss": 1.227425217628479,
+            "entropy": 1.6757419109344482,
+            "kl": 0.041524969041347504
+          },
+          "last": {
+            "actor_loss": 0.03208615258336067,
+            "critic_loss": 1.2162796258926392,
+            "entropy": 1.6757146120071411,
+            "kl": 0.0014425046974793077
+          },
+          "guard": "LEARNING_GUARD_STOP",
+          "sigma_mean": [
+            0.3680943548679352,
+            0.3676433861255646,
+            0.36764809489250183,
+            0.36811456084251404
+          ]
+        }
+      ]
+    },
+    "fixed": {
+      "training_starts": 1,
+      "update_attempts": 1,
+      "reserved_transitions": 384,
+      "step_calls": 24,
+      "actual_transitions": 384,
+      "completed_updates": 1,
+      "optimized_transitions": 384,
+      "optimizer_steps": 5,
+      "status": "LEARNING_GUARD_STOP",
+      "updates": [
+        {
+          "update": 1,
+          "mse_mu": 0.01883940026164055,
+          "action_mae_vs_bc": [
+            0.006984010338783264,
+            0.005383254960179329,
+            0.02032257430255413,
+            0.03306690230965614
+          ],
+          "fixed_reference_kl": {
+            "all_mean": 0.19079114496707916,
+            "flight_mean": 0.19079114496707916,
+            "samples": 384,
+            "flight_samples": 384
+          },
+          "lr": {
+            "steps": [
+              [
+                0.0001
+              ],
+              [
+                0.0001
+              ],
+              [
+                0.0001
+              ],
+              [
+                0.0001
+              ],
+              [
+                0.0001
+              ]
+            ],
+            "min": 0.0001,
+            "max": 0.0001,
+            "last": 0.0001
+          },
+          "mean": {
+            "actor_loss": 0.041546571999788284,
+            "critic_loss": 1.2269518375396729,
+            "entropy": 1.6757434606552124,
+            "kl": 0.041425637900829315
+          },
+          "last": {
+            "actor_loss": 0.03256392106413841,
+            "critic_loss": 1.2171443700790405,
+            "entropy": 1.675721526145935,
+            "kl": 0.0005285479710437357
+          },
+          "guard": "LEARNING_GUARD_STOP",
+          "sigma_mean": [
+            0.3680466115474701,
+            0.3676958978176117,
+            0.3676983416080475,
+            0.3680630028247833
+          ]
+        }
+      ]
+    }
+  }
+}

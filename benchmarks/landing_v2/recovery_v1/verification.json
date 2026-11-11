@@ -1,0 +1,16 @@
+{
+  "protocol_config_initialization": "PASS",
+  "cpu_horizon": "PASS",
+  "budget": "PASS",
+  "checkpoint_hashes": "PASS",
+  "same_runtime_source": "PASS",
+  "panels": "PASS",
+  "fixed_lr": "PASS",
+  "learning_guard": "FAIL_BOTH_STOP_AT_U1",
+  "update20": "NOT_RUN",
+  "teacher_bc_scratch_seed43_px4_gpu_video": "NOT_RUN",
+  "full_regression": "57 passed (once on runtime source)",
+  "post_review_targeted": "20 passed (interruption status and artificial PPO fixture)",
+  "source_review": "one review; no Critical/Important, one Minor fixed",
+  "test_fixture_deviation": "Corrected: earlier synthetic-only tests reused validation observations; real arms unaffected"
+}

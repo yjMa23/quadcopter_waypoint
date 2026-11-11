@@ -1,0 +1,34 @@
+{
+  "source": {
+    "commit": "a62789983f57258f0563f53724a44ce695776fe2",
+    "source_sha256": "48865e757800d940dc8a289154fdca92b08bae64bf8d9e9904a9e1776a8c508f"
+  },
+  "protocol_sha256": "4d5078b6eac483a03608e12190b7642692679c70f00fcb1c0f4c6c7084b3226a",
+  "bc_sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+  "teacher_sha256": "4ae175def7b189bc9545b7958d6d5809c0ff989161b8ba17a142db19f232c943",
+  "baseline_mse_mu": 0.01749604381620884,
+  "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+  "samples": 4930,
+  "arms": {
+    "adaptive": {
+      "model_exact": true,
+      "optimizer_empty": true,
+      "raw_mu_max_error": 0.0,
+      "baseline_mse_mu": 0.01749604381620884,
+      "samples": 4930,
+      "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+      "scheduler": "AdaptiveScheduler"
+    },
+    "fixed": {
+      "model_exact": true,
+      "optimizer_empty": true,
+      "raw_mu_max_error": 0.0,
+      "baseline_mse_mu": 0.01749604381620884,
+      "samples": 4930,
+      "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+      "scheduler": "IdentityScheduler"
+    }
+  },
+  "physical_steps": 0,
+  "optimizer_steps": 0
+}

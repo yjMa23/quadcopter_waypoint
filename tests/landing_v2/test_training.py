@@ -353,6 +353,7 @@ def test_real_stock_runner_fixed_steps_and_raw_rollout_reference(tmp_path):
     from pathlib import Path
     from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, BudgetLedger, offline_agent
     from quadcopter_waypoint.landing_v2.checkpoint import digest
+    from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
 
     protocol = recovery_protocol(tmp_path)
     if not Path(protocol["bc_checkpoint"]).is_file():
@@ -371,7 +372,9 @@ def test_real_stock_runner_fixed_steps_and_raw_rollout_reference(tmp_path):
     agent.ledger = ledger
     agent.init_tensors()
     agent.epoch_num = 1
-    obs = probe.observation[:16].clone()
+    # Use artificial PPO inputs: the original validation observations are diagnostic-only.
+    obs = torch.zeros(16, OBS_SCHEMA.dim)
+    obs[:, OBS_SCHEMA.slices["supervisor"].start] = 1
 
     class SyntheticVecEnv:
         """Supply repeated raw observations solely to exercise stock train_epoch boundaries."""

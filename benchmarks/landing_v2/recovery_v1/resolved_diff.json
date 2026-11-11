@@ -1,0 +1,12 @@
+[
+  {
+    "path": "params.config.train_dir",
+    "adaptive": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/recovery_v1/adaptive/rl_games",
+    "fixed": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/recovery_v1/fixed/rl_games"
+  },
+  {
+    "path": "params.config.lr_schedule",
+    "adaptive": "adaptive",
+    "fixed": null
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "model_exact": true,
+  "optimizer_empty": true,
+  "raw_mu_max_error": 0.0,
+  "baseline_mse_mu": 0.01749604381620884,
+  "samples": 4930,
+  "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+  "scheduler": "AdaptiveScheduler"
+}

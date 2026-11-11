@@ -1,0 +1,94 @@
+{
+  "model": {
+    "exact": true,
+    "adaptive": "3ccd0a9a3b2f4daeb0afde32ebd06a047b469f81dc74459512211b236e88101e",
+    "fixed": "3ccd0a9a3b2f4daeb0afde32ebd06a047b469f81dc74459512211b236e88101e"
+  },
+  "optimizer": {
+    "exact": true,
+    "adaptive": "3211da01832f5db7671879a916208f861ab7273791163c45e9f39a48a1b15981",
+    "fixed": "3211da01832f5db7671879a916208f861ab7273791163c45e9f39a48a1b15981"
+  },
+  "rng": {
+    "exact": true,
+    "adaptive": "27ad98c3bbf2b01881052786b24c89974f340c8f3fa71ecf64f2e3c84979219f",
+    "fixed": "27ad98c3bbf2b01881052786b24c89974f340c8f3fa71ecf64f2e3c84979219f"
+  },
+  "first_rollout": {
+    "actions": {
+      "exact": true,
+      "shape": [
+        384,
+        4
+      ]
+    },
+    "neglogpacs": {
+      "exact": true,
+      "shape": [
+        384
+      ]
+    },
+    "values": {
+      "exact": true,
+      "shape": [
+        384,
+        1
+      ]
+    },
+    "mus": {
+      "exact": true,
+      "shape": [
+        384,
+        4
+      ]
+    },
+    "sigmas": {
+      "exact": true,
+      "shape": [
+        384,
+        4
+      ]
+    },
+    "obses": {
+      "exact": true,
+      "shape": [
+        384,
+        39
+      ]
+    },
+    "dones": {
+      "exact": true,
+      "shape": [
+        384
+      ]
+    },
+    "returns": {
+      "exact": true,
+      "shape": [
+        384,
+        1
+      ]
+    }
+  },
+  "prepared_dataset": {
+    "old_values": true,
+    "old_logp_actions": true,
+    "advantages": true,
+    "returns": true,
+    "actions": true,
+    "obs": true,
+    "dones": true,
+    "mu": true,
+    "sigma": true
+  },
+  "stock_buffer": {
+    "obses": true,
+    "rewards": true,
+    "values": true,
+    "neglogpacs": true,
+    "dones": true,
+    "actions": true,
+    "mus": true,
+    "sigmas": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "frozen_protocol_file_sha256": "9fdc6bc30e61f805153348649ad0cd42ecedbc5ecf67389eb9b950272b5e1775",
+  "report_file_sha256": "770541403457e9b21ad57073362745f28e4bfb99d82ff75bb0856d9c1317fa6d",
+  "bc_sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+  "runtime_source_commit": "a62789983f57258f0563f53724a44ce695776fe2",
+  "runtime_source_sha256": "48865e757800d940dc8a289154fdca92b08bae64bf8d9e9904a9e1776a8c508f",
+  "checkpoint_hashes": "checkpoints.json"
+}
