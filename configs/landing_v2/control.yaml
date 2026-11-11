@@ -10,3 +10,4 @@ velocity_gain: [2.0, 2.0, 2.5]
 sensor_latency_s: 0.02
 sensor_position_noise_std_m: 0.0
 sensor_velocity_noise_std_mps: 0.0
+reference_response_time_s: 0.25

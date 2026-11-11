@@ -18,6 +18,7 @@ class ControlLimits:
     max_tilt_rad: float = math.radians(35)
     terminal_slack: float = .35
     stage_rate: float = 1.5
+    response_time_s: float = .25
     velocity_gain: tuple = (2.,2.,2.5)
 
 
@@ -88,7 +89,9 @@ class ReferencePlanner:
         raw=relative_action_to_body_reference(estimate.body,estimate.deck,self.model,relative)
         raw=torch.where(estimate.valid[:,None],raw,torch.zeros_like(raw))
         target_v=limit_norm(raw,self.limits.max_speed)
-        desired_a=limit_norm((target_v-memory.velocity)/dt,self.limits.max_reference_acceleration)
+        # A finite response time brakes before the target; dividing by dt creates a jerk-limited
+        # bang-bang overshoot and injects spurious acceleration feedforward into the attitude loop.
+        desired_a=limit_norm((target_v-memory.velocity)/self.limits.response_time_s,self.limits.max_reference_acceleration)
         reference_a=memory.acceleration+limit_norm(desired_a-memory.acceleration,self.limits.max_reference_jerk*dt)
         applied_v=limit_norm(memory.velocity+reference_a*dt,self.limits.max_speed)
         reference_a=(applied_v-memory.velocity)/dt

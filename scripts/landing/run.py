@@ -1,0 +1,50 @@
+"""Unified quota-balanced baseline/checkpoint evaluation through ordinary env.step(action)."""
+import csv
+import gzip
+import json
+import traceback
+from pathlib import Path
+from _runtime import launch_worker,bootstrap
+launch_worker('evaluation')
+
+
+def options(parser):
+    """Expose only public policy/profile and evidence options."""
+    parser.add_argument('--policy',choices=('rules','fixed_stage','wait','failure','checkpoint'),default='rules')
+    parser.add_argument('--checkpoint',type=Path)
+    parser.add_argument('--episodes',type=int,default=32)
+    parser.add_argument('--matrix',action='store_true')
+    parser.add_argument('--reward-check',action='store_true')
+    parser.add_argument('--dev-easy',action='store_true')
+    parser.add_argument('--log-mode',choices=('debug','eval','train'),default='eval')
+
+
+args,app,env=bootstrap(options)
+
+
+
+
+from quadcopter_waypoint.landing_v2.runner import evaluate
+
+result=dict(run_completed=False)
+try:
+    policy=args.policy
+    if policy=='checkpoint':
+        from quadcopter_waypoint.landing_v2.checkpoint import FrozenPolicy
+        policy=FrozenPolicy(args.checkpoint)
+    profiles=['static_easy','translation_easy','heave_easy','approach_static','moving_warm','rotating_warm','combined_warm'] if args.matrix else [args.profile]
+    results=[]
+    for profile in profiles:
+        results.append(evaluate(env,profile,policy,args.episodes,args.seed,args.output_dir/profile,args.video,args.log_mode))
+    if args.dev_easy:
+        for profile in ('static_easy','translation_easy','heave_easy'):
+            results.append(evaluate(env,profile,'rules',3,145,args.output_dir/('dev_'+profile),False,args.log_mode))
+    if args.reward_check:
+        for mode in ('rules','wait','failure'):
+            results.append(evaluate(env,'static_easy',mode,1,145,args.output_dir/('reward_'+mode),False,args.log_mode))
+    result=dict(run_completed=True,results=results)
+except Exception as error:
+    result.update(runtime_error=str(error),traceback=traceback.format_exc());traceback.print_exc()
+finally:
+    (args.output_dir/'summary.json').write_text(json.dumps(result,indent=2))
+    env.close();app.close()

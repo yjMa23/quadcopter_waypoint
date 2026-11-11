@@ -48,3 +48,18 @@ def test_compatible_tilt_improves_without_breaking_acceleration_bounds():
     acc,_,diag=c.coordinate(torch.zeros(1,3,dtype=torch.float64),normal,torch.ones(1),torch.zeros(1))
     assert acc[0,0] > .1
     assert diag['attitude_residual_rad'].item() < .002
+
+
+def test_constant_reference_converges_without_jerk_limited_limit_cycle():
+    """A held command must converge, rather than accelerate bang-bang through its target forever."""
+    model=VehicleModel()
+    planner=ReferencePlanner(model)
+    memory=ControlMemory.zeros(1,'cpu',torch.float64)
+    e=estimate(deck=state())
+    history=[]
+    for i in range(500):
+        planner.step(torch.tensor([[.308625,0.,0.,1.]],dtype=torch.float64),e,memory,.01,i*.01)
+        history.append(float(memory.velocity[0,0]))
+    assert max(history)<.12445
+    assert max(history[-100:])-min(history[-100:])<1e-3
+    assert abs(history[-1]-.12345)<1e-3

@@ -13,6 +13,7 @@ from quadcopter_waypoint.landing_v2.motion import DeckTrajectory, CONFIG_ROOT
 from quadcopter_waypoint.landing_v2.observation import ObservationProvider, ObservationEncoder, ControlMemory
 from quadcopter_waypoint.landing_v2.supervisor import Supervisor
 from quadcopter_waypoint.landing_v2.evaluator import LandingEvaluator
+from quadcopter_waypoint.landing_v2.reward import RewardModel
 from quadcopter_waypoint.landing_v2.reference import ReferencePlanner, ControlLimits
 from quadcopter_waypoint.landing_v2.backends.isaac import DeckDriver,VelocitySurrogate,read_body_state,read_truth
 from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply
@@ -67,6 +68,8 @@ class ShipLandingV2(DirectRLEnv):
         self.step_reward=torch.zeros_like(self.episode_return)
         self.contract=dict(task=TASK_ID,obs_hash=OBS_SCHEMA.hash,action='foot-relative-physical-velocity-stage-v2')
         self.reference=None
+        self.reward_model=RewardModel()
+        self.previous_error=torch.zeros(self.num_envs,3,device=self.device)
 
     def _setup_scene(self):
         """Author baseline-equivalent collisions and filtered sensors, without historical task instances."""
@@ -109,13 +112,19 @@ class ShipLandingV2(DirectRLEnv):
         packet=self._sensor_packet(now,delay)
         self.estimate=self.provider.update(packet,now)
         self.previous_velocity.copy_(packet.body.v_w)
+        previous_recoveries=self.supervisor.recoveries.clone()
         entered=self.supervisor.step(self.estimate,self.physics_dt)
         self.unload_force[entered]=self.force[entered]
         self.unload_torque[entered]=self.torque[entered]
         before_success=self.evaluator.success.clone()
         before_failure=self.evaluator.failure.clone()
         self.evaluator.consume(sample_id,self.physics_dt,truth,self.applied_terminal,self.applied_scale)
-        self.step_reward+=80*(self.evaluator.success & ~before_success).float()-30*(self.evaluator.failure & ~before_failure).float()
+        saturated=torch.zeros_like(self.applied_terminal) if self.reference is None else self.reference.saturated & ~self.applied_terminal
+        reward,_=self.reward_model.transition(self.previous_error,truth.contact_state.e_d,truth.contact_state.u_d,
+            truth.angle_rad,truth.angular_speed_rps,saturated,self.supervisor.recoveries>previous_recoveries,
+            self.evaluator.success & ~before_success,self.evaluator.failure & ~before_failure,self.physics_dt)
+        self.step_reward+=reward
+        self.previous_error.copy_(truth.contact_state.e_d)
         self.sample_count+=1
         self.terminal_count+=self.applied_terminal.long()
         self.false_positive+=(self.estimate.contact_estimate & ~truth.contact).long()
@@ -189,7 +198,7 @@ class ShipLandingV2(DirectRLEnv):
         return terminated,torch.zeros_like(terminated)
 
     def _get_rewards(self):
-        """Return accumulated substep reward; independent RewardModel is installed in T7."""
+        """Return the independent RewardModel sum over solved physical samples."""
         return self.step_reward.clone()
 
     def _get_observations(self):
@@ -202,7 +211,7 @@ class ShipLandingV2(DirectRLEnv):
         ids=self.robot._ALL_INDICES if env_ids is None else env_ids
         super()._reset_idx(ids)
         base_seeds=self.cfg.scenario_seeds or [int(self.cfg.seed or 0)+i for i in range(self.num_envs)]
-        seeds=[base_seeds[int(i)%len(base_seeds)] for i in ids.tolist()]
+        seeds=[base_seeds[(int(i)+int(self.episode_index[i])*self.num_envs)%len(base_seeds)] for i in ids.tolist()]
         self.scene_seed[ids]=torch.tensor(seeds,device=self.device)
         self.trajectory.reset(ids,seeds,self.terrain.env_origins[ids])
         self.driver.reset(ids)
@@ -230,12 +239,14 @@ class ShipLandingV2(DirectRLEnv):
         self.robot.write_root_velocity_to_sim(state[:,7:],ids)
         self.robot.write_joint_state_to_sim(self.robot.data.default_joint_pos[ids],self.robot.data.default_joint_vel[ids],None,ids)
         self.estimate=self.provider.update(self._sensor_packet(self._sim_step_counter*self.physics_dt,ids=ids),self._sim_step_counter*self.physics_dt)
+        self.previous_error[ids]=self.estimate.contact.e_d[ids]
         self.episode_index[ids]+=1
         # DirectRLEnv will consume only samples newer than this cursor after reset.
         self.last_consumed=self._sim_step_counter
 
     def reset(self,seed=None,options=None):
         """Expose indexed resets through the public API while retaining ordinary SDK full reset."""
+        if seed is not None: self.episode_index.zero_()
         if options is None or 'env_ids' not in options: return super().reset(seed=seed,options=options)
         ids=torch.as_tensor(options['env_ids'],device=self.device,dtype=torch.long)
         if ids.ndim!=1 or ids.unique().numel()!=len(ids) or torch.any((ids<0)|(ids>=self.num_envs)):
@@ -244,6 +255,16 @@ class ShipLandingV2(DirectRLEnv):
         self.scene.write_data_to_sim()
         self.sim.forward()
         return self._get_observations(),self.extras
+
+    def set_profile(self,profile,scenario_seeds):
+        """Select a declared episode distribution; caller must next use public reset before stepping."""
+        self.cfg.profile=profile
+        self.cfg.scenario_seeds=list(scenario_seeds)
+        self.trajectory=DeckTrajectory(self.num_envs,self.device,profile)
+        self.driver.trajectory=self.trajectory
+        xy=self.trajectory.cfg.get('target_xy_m',[0.,0.])
+        self.vehicle=VehicleModel(r_dc_m=(*xy,0.))
+        self.provider.model=self.encoder.model=self.planner.model=self.vehicle
 
     def get_debug_state(self):
         """Return cloned acceptance-only state; formal actors must use policy observations."""

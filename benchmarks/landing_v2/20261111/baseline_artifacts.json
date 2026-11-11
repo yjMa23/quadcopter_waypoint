@@ -1,0 +1,327 @@
+[
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_heave_easy/manifest.json",
+    "sha256": "df34961769b4a061785dfdcbd04523194ee4b775fa388eb517c42960e8e2c13e",
+    "bytes": 19359
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_heave_easy/episodes.json",
+    "sha256": "154759641a9c35620f47e53558f7989d431026948c721fd600614f9187b429d1",
+    "bytes": 5634
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_heave_easy/trace.jsonl.gz",
+    "sha256": "2b2a20cc5077cc1e5933f1c919813c1e80d161420db3af258edcb353361ccf1e",
+    "bytes": 566850
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_heave_easy/episodes.csv",
+    "sha256": "5ef0256237414a2310580f3ddf54d8829d734a9634bd706110929ec427e5a492",
+    "bytes": 3542
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_heave_easy/summary.json",
+    "sha256": "3ff08b1b9b4daf90554a074781b4efb68b13c38d5bd80e0da6d4c643225abfa3",
+    "bytes": 461
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_static_easy/manifest.json",
+    "sha256": "58073ecfe29c1494ccd006ef7948db49482c69b86f549b6f3e858118b53fae92",
+    "bytes": 19360
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_static_easy/episodes.json",
+    "sha256": "8638dc529445fc0fd51bdfa46f081a5efa73111733de25d13300fa75cb679049",
+    "bytes": 5652
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_static_easy/trace.jsonl.gz",
+    "sha256": "7e0be2088704fcd032a4baafac3b03549e0703cd933c40ec44270801d2f14e04",
+    "bytes": 574291
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_static_easy/episodes.csv",
+    "sha256": "e808e7218a2089585195440c5a339eb649f07c2eb36d3b15c2357d74e2069887",
+    "bytes": 3560
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_static_easy/summary.json",
+    "sha256": "1e3abcabfa94b00205e3d822b6be85b19650df05ff7f242d36ae028a54c2d895",
+    "bytes": 421
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_wait/manifest.json",
+    "sha256": "607c10de90884787bfaa9405a82c3b56e67b1e85c475b895c876459fb486a47b",
+    "bytes": 19338
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_wait/episodes.json",
+    "sha256": "e18e178aebcefda2c6444115ecdbfd581cb8effb2a889eae6f10ca55c5023290",
+    "bytes": 1792
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_wait/trace.jsonl.gz",
+    "sha256": "6dbd59426a9db1ba25b41409b0140b502b8203abcaae1b142c77f4cef86efddf",
+    "bytes": 1526813
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_wait/episodes.csv",
+    "sha256": "bf61d161e51cd7d89f2f642825f23be78d62d510183d2f9f2d811ffadc4a350d",
+    "bytes": 1308
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_wait/summary.json",
+    "sha256": "486e1a1a5730fa94b172ec2bac4aedc1f22a8cae402a9f70f758121fcd06334b",
+    "bytes": 408
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_translation_easy/manifest.json",
+    "sha256": "18a437a932c73465ddbb22cd7554aefb994c2d684adc55e188ccf5dc62a161a6",
+    "bytes": 19365
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_translation_easy/episodes.json",
+    "sha256": "d526a201b14a76bed2bda2c2c0e52ac9cf84fb3aa02c4056d817699f94bc21ac",
+    "bytes": 5623
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_translation_easy/trace.jsonl.gz",
+    "sha256": "b68d4d78d4601134ffa4a4b34e03f57ec699f99f2388e735d31abdb8feca8c23",
+    "bytes": 595151
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_translation_easy/episodes.csv",
+    "sha256": "89f8651be94fa6faaa38ae1480c81df0f705f0fe94ce5dd31a23391f8b86afc5",
+    "bytes": 3531
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/dev_translation_easy/summary.json",
+    "sha256": "b2391ec2cee0eb463cd660c7832bd22648928c7e3fff0f86e625e9d6f724b7f7",
+    "bytes": 428
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/combined_warm/manifest.json",
+    "sha256": "e35fc0678fcd17d19559e272831be8c4bdb9d6f93531813d5612dc7b9d6648c0",
+    "bytes": 19713
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/combined_warm/episodes.json",
+    "sha256": "2538a7ea97fa526e113e3c7416e19be386aece262931a606863b3c1241556d39",
+    "bytes": 61089
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/combined_warm/trace.jsonl.gz",
+    "sha256": "9eeb75adab862d8b977461e4685ed32694d1296bd8a0fcc02557595864894063",
+    "bytes": 3661511
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/combined_warm/episodes.csv",
+    "sha256": "2d296f30fa9a43743175d2546d2f31720ce8015055af232455439cbf57007c4e",
+    "bytes": 35681
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/combined_warm/summary.json",
+    "sha256": "c754d0ca10a8ee8a8788034e1d935abab2e36034c3f7872a46b540879637fe54",
+    "bytes": 761
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/static_easy/manifest.json",
+    "sha256": "ee49891e78cd44d95ffd324cda183d4fd415ada852bc179ba8ca01e597e48032",
+    "bytes": 19711
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/static_easy/episodes.json",
+    "sha256": "4e324a42f962970a12ff6378496cdbaab3e4c5560ad6c22a6ff42b0256b949dd",
+    "bytes": 60218
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/static_easy/trace.jsonl.gz",
+    "sha256": "b17846bc813ef858be4dc39a6af3986fc535c0fc5f2baeb0fd5195780c03deb9",
+    "bytes": 1307344
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/static_easy/episodes.csv",
+    "sha256": "a1aaeb42eae76a25411289b75217a291d1dd96b7af3a026c34c2848a552ee3e5",
+    "bytes": 34810
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/static_easy/summary.json",
+    "sha256": "8e2ff80345a23197e3e5264541a803e9d30cdce58904b1d3e5f1957d2c02c160",
+    "bytes": 759
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_rules/manifest.json",
+    "sha256": "607c10de90884787bfaa9405a82c3b56e67b1e85c475b895c876459fb486a47b",
+    "bytes": 19338
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_rules/episodes.json",
+    "sha256": "c5706f40f206810cdb9e66e4365333d2e16b47f77a62fcbc89439dce7291ff5a",
+    "bytes": 1876
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_rules/trace.jsonl.gz",
+    "sha256": "5b1ab2409a3f28a217ebfc587c4e6ae9c65c1275c463c21ca746561436f8731f",
+    "bytes": 518834
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_rules/episodes.csv",
+    "sha256": "b2501a04ffa1ea8902b7414f4c95812f59feecc77cfdabea839b13789a8e4404",
+    "bytes": 1392
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_rules/summary.json",
+    "sha256": "610ac5e5acdfaba646ca149907d4d0b1b38e638d7fc4d905db99678e149b6f21",
+    "bytes": 405
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/heave_easy/manifest.json",
+    "sha256": "015e4317e761e6dfa4b61823d8df2544ab14cdabaa1f0cc0a61e4a6041eec29d",
+    "bytes": 19710
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/heave_easy/episodes.json",
+    "sha256": "a83487729bf725c314167b185479fe27814c87010076e847426e749feae4c352",
+    "bytes": 60172
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/heave_easy/trace.jsonl.gz",
+    "sha256": "e792d02a77290e569dc76cc44ef330812717aab9408c80c15230840a93f5a757",
+    "bytes": 1389974
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/heave_easy/episodes.csv",
+    "sha256": "4a12f1ef23c0a7d2f17ede5a4512ef2a17fa56f4167ed74131109cdbe3af409f",
+    "bytes": 34764
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/heave_easy/summary.json",
+    "sha256": "9ae2662e2f5dfc6c4ba5a81ec3dc9d3239cfd728de4a3fab9be29d2ee005219f",
+    "bytes": 757
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/approach_static/manifest.json",
+    "sha256": "c0b634e8b04f47b7cc04b480448f24df55e5874dd9b162965d58b07aada8be11",
+    "bytes": 19715
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/approach_static/episodes.json",
+    "sha256": "f0ca79613d9e4b03fb1e3fbdd590422c1a2fac5062be1ddb9ef55ef22d64b654",
+    "bytes": 60123
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/approach_static/trace.jsonl.gz",
+    "sha256": "4e18d3b9ce9b12af2c2dbcd7ecdcd8438352f163b31cc915b1e2a997fcfe17be",
+    "bytes": 3021275
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/approach_static/episodes.csv",
+    "sha256": "6d49387907fadd539454d1a24c6150386bbb102ba7be3d146111ea6984db1cf6",
+    "bytes": 34715
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/approach_static/summary.json",
+    "sha256": "d4d5ecc7daade21971309a56d3cbd9a47ca8700198a0972cb5d4026c7138749d",
+    "bytes": 763
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_failure/manifest.json",
+    "sha256": "607c10de90884787bfaa9405a82c3b56e67b1e85c475b895c876459fb486a47b",
+    "bytes": 19338
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_failure/episodes.json",
+    "sha256": "c593b5769ac7d7180e8eb243c65f28dd2878b6348dcec1370531975d56e7bcdc",
+    "bytes": 1765
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_failure/trace.jsonl.gz",
+    "sha256": "a5c6dbcac5ca6ea4e1c58430b202c906b7e8499bbf8ebe74b9ee7e9f744b6524",
+    "bytes": 157485
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_failure/episodes.csv",
+    "sha256": "99ebb76944b42509d575992a0d7ac03d811221dcdc1b20aa9a4906aebb1b0310",
+    "bytes": 1281
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/reward_failure/summary.json",
+    "sha256": "a880c27175e43757652aee091d55f5e865bb27f5cabe8312c562f24814dd1892",
+    "bytes": 404
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/rotating_warm/manifest.json",
+    "sha256": "e80ac79f8bbc6f79c60304773f2eb5ebae729b8cd278d713ca3adfe75168a749",
+    "bytes": 19713
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/rotating_warm/episodes.json",
+    "sha256": "fb1def25ce183a2caeea0afa3c55591da5c1555c05aa9500a18cfaa77f1445ef",
+    "bytes": 61139
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/rotating_warm/trace.jsonl.gz",
+    "sha256": "a94e41e73952076edda53f83b0fa81c604d443539ef7710ad9847caf1df12c56",
+    "bytes": 3719644
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/rotating_warm/episodes.csv",
+    "sha256": "54a2a8250092aca6c357cc44cb706dfa83dffcd3357ce3bc935ea298d7803ac0",
+    "bytes": 35731
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/rotating_warm/summary.json",
+    "sha256": "da569e9e18df31d556824a484f4ce40b5f747d14b630e7179be7360d27e7cb29",
+    "bytes": 761
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/translation_easy/manifest.json",
+    "sha256": "60b86af407cfae86f27a531641ee06147a93c18e7702140a4664b07d754e07f8",
+    "bytes": 19716
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/translation_easy/episodes.json",
+    "sha256": "34cb89ae280fe9be18400c0d971cfc1fd803f9195e6f67da6954f7bdca18dae3",
+    "bytes": 59881
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/translation_easy/trace.jsonl.gz",
+    "sha256": "0f0fed7cbfe75d434bdccf77321847b26cab2588d159a6ba1aaeaf77dfb4c223",
+    "bytes": 1406921
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/translation_easy/episodes.csv",
+    "sha256": "870b456925b7f12b73cc2dfab74b719d52fa27a7480985a5aa5143ea23d91023",
+    "bytes": 34473
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/translation_easy/summary.json",
+    "sha256": "ef3204349e9eca588da946da322f4b29f29e3f5cb71781966f70214dc37d3aed",
+    "bytes": 765
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/moving_warm/manifest.json",
+    "sha256": "aa0f565c1d6483ab22a08adb8089f1454406328edf5ba66f207172b9cb5b7ec9",
+    "bytes": 19711
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/moving_warm/episodes.json",
+    "sha256": "c0bb63acf38f5c1c3addfd5c481646e826af1a0a532e0885f6774f2adc09c2f9",
+    "bytes": 59846
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/moving_warm/trace.jsonl.gz",
+    "sha256": "8b5a5cfc2b854865e32255c4e31aa56455171b32604829037558e5ccfc6a12ae",
+    "bytes": 3100686
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/moving_warm/episodes.csv",
+    "sha256": "857fe1079b6ce5332dca14658a4527ae2184c7171129772969eb0967809c739f",
+    "bytes": 34438
+  },
+  {
+    "path": "outputs/landing_v2/baseline_matrix_final/moving_warm/summary.json",
+    "sha256": "67633d6e5d77d6bf3fe65531b0e153fd3202d3bc3fff04c0ac697616721e4b2d",
+    "bytes": 759
+  }
+]

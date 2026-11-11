@@ -1,0 +1,23 @@
+version: reward-v2-frozen-1
+# r = 5*(||e_before||-||e_after||) + dt*(-0.2 -2.5*||e_xy||
+#   -near*(30*||e_xy||+80*||e_xy||²+8*abs(e_z-0.005)
+#          +7*||u_xy||²+6*relu(-u_z-0.18)²+2*angle²+0.03*omega²)
+#   -0.05*saturation) -0.2*new_recovery +80*new_success -30*new_failure
+# near = clamp(1-max(e_z,0)/0.25,0,1); SI units, no stage gates.
+progress: 5.0
+time: 0.2
+horizontal: 2.5
+precision_linear: 30.0
+precision_square: 80.0
+clearance: 8.0
+clearance_target: 0.005
+tangent_velocity: 7.0
+descent_excess: 6.0
+descent_limit: 0.18
+angle: 2.0
+angular: 0.03
+near_height: 0.25
+saturation: 0.05
+recovery: 0.2
+success: 80.0
+failure: -30.0
