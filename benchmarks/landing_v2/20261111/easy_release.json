@@ -1,0 +1,222 @@
+{
+  "run_completed": true,
+  "results": [
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 1360,
+      "profile": "static_easy",
+      "episodes": 3,
+      "agent_success": 3,
+      "reasons": {
+        "success": 3
+      },
+      "mean_return": 79.210693359375,
+      "scenario_seeds": [
+        145,
+        146,
+        147
+      ],
+      "quota": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    },
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 1376,
+      "profile": "translation_easy",
+      "episodes": 3,
+      "agent_success": 3,
+      "reasons": {
+        "success": 3
+      },
+      "mean_return": 78.62548065185547,
+      "scenario_seeds": [
+        145,
+        146,
+        147
+      ],
+      "quota": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    },
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 1328,
+      "profile": "heave_easy",
+      "episodes": 3,
+      "agent_success": 2,
+      "reasons": {
+        "premature_estimated_handover": 1,
+        "success": 2
+      },
+      "mean_return": 42.87092145284017,
+      "scenario_seeds": [
+        145,
+        146,
+        147
+      ],
+      "quota": [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    },
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 1360,
+      "profile": "static_easy",
+      "episodes": 1,
+      "agent_success": 1,
+      "reasons": {
+        "success": 1
+      },
+      "mean_return": 79.11193084716797,
+      "scenario_seeds": [
+        145
+      ],
+      "quota": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    },
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 4000,
+      "profile": "static_easy",
+      "episodes": 1,
+      "agent_success": 0,
+      "reasons": {
+        "deadline": 1
+      },
+      "mean_return": -2.2292494773864746,
+      "scenario_seeds": [
+        145
+      ],
+      "quota": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    },
+    {
+      "run_completed": true,
+      "num_envs": 16,
+      "simulator_transitions": 560,
+      "profile": "static_easy",
+      "episodes": 1,
+      "agent_success": 0,
+      "reasons": {
+        "fatal": 1
+      },
+      "mean_return": -47.81257629394531,
+      "scenario_seeds": [
+        145
+      ],
+      "quota": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "qualification": "SIM_MODEL_ONLY",
+      "state_source": "sensor_emulated"
+    }
+  ]
+}

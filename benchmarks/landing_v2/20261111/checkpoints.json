@@ -1,0 +1,42 @@
+[
+  {
+    "run": "scratch_42",
+    "path": "outputs/landing_v2/pilot_scratch42/scratch_42/final.pth",
+    "sha256": "06acee0bf8c8e7101e599853bfda9b15bdefe64a8045b6df3dd428ab38fc7f3c",
+    "bytes": 126769,
+    "updates": 500,
+    "ppo_transitions": 192000
+  },
+  {
+    "run": "scratch_43",
+    "path": "outputs/landing_v2/pilot_seed43/scratch_43/final.pth",
+    "sha256": "52c490375890ef9812cec2d7721514d41e8bfdba9f79a8238263cd4bfe744be6",
+    "bytes": 126513,
+    "updates": 500,
+    "ppo_transitions": 192000
+  },
+  {
+    "run": "bc_init_42",
+    "path": "outputs/landing_v2/pilot_bc42/bc_init_42/final.pth",
+    "sha256": "fa26563edded2ada79f5d2c110ac6cb79abedceae130091322d581f7a2d6e7c8",
+    "bytes": 126513,
+    "updates": 500,
+    "ppo_transitions": 192000
+  },
+  {
+    "run": "bc_init_43",
+    "path": "outputs/landing_v2/pilot_seed43/bc_init_43/final.pth",
+    "sha256": "2289fe0a23af018c0aaac912dcb9b79cd34915e9e1ea9e7f2d1961f37972d38a",
+    "bytes": 126897,
+    "updates": 500,
+    "ppo_transitions": 192000
+  },
+  {
+    "run": "bc",
+    "path": "outputs/landing_v2/bc/best_bc.pth",
+    "sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+    "bytes": 110842,
+    "epochs": 30,
+    "teacher_budget": "FAIL"
+  }
+]

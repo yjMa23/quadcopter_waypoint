@@ -1,0 +1,8 @@
+{
+  "new_gpu_physics": "NOT_QUALIFIED",
+  "legacy_gpu_smoke": "PASS",
+  "cpu_physics_cuda_learner": "PASS_ONE_UPDATE",
+  "historical_candidate": "benchmarks/physics_rate_deck_contact_20261110/gpu_cpu_readback_1env_summary.json",
+  "candidate_sha256": "7d822c072e109172238af62a6512ec4f1e4382426a2be84634765eecec3daae8",
+  "rendering_gpu": "SEPARATE_GATE"
+}

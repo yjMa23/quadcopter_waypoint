@@ -1,0 +1,50 @@
+[
+  {
+    "run": "scratch_42",
+    "epoch": 500,
+    "frame": 192000,
+    "finite_model": true,
+    "head_parameter_delta_l2": {
+      "a2c_network.value.weight": 0.5564353343325403,
+      "a2c_network.value.bias": 0.021350417286157608,
+      "a2c_network.mu.weight": 1.560337449011597,
+      "a2c_network.mu.bias": 0.30370623190067286
+    }
+  },
+  {
+    "run": "scratch_43",
+    "epoch": 500,
+    "frame": 192000,
+    "finite_model": true,
+    "head_parameter_delta_l2": {
+      "a2c_network.value.weight": 0.8012243311792913,
+      "a2c_network.value.bias": 0.08862754702568054,
+      "a2c_network.mu.weight": 1.6210727986092253,
+      "a2c_network.mu.bias": 0.19643913680091443
+    }
+  },
+  {
+    "run": "bc_init_42",
+    "epoch": 500,
+    "frame": 192000,
+    "finite_model": true,
+    "head_parameter_delta_l2": {
+      "a2c_network.value.weight": 0.6049816346199389,
+      "a2c_network.value.bias": 0.2054263949394226,
+      "a2c_network.mu.weight": 1.6706310375348716,
+      "a2c_network.mu.bias": 0.3009224222965348
+    }
+  },
+  {
+    "run": "bc_init_43",
+    "epoch": 500,
+    "frame": 192000,
+    "finite_model": true,
+    "head_parameter_delta_l2": {
+      "a2c_network.value.weight": 0.611750252479762,
+      "a2c_network.value.bias": 0.07065877318382263,
+      "a2c_network.mu.weight": 1.3986552503818417,
+      "a2c_network.mu.bias": 0.3263791362403947
+    }
+  }
+]

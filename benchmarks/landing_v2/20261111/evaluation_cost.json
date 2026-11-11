@@ -1,0 +1,8 @@
+{
+  "formal_policy_variants": 12,
+  "profiles": 4,
+  "episodes": 1536,
+  "simulated_transitions": 347744,
+  "ppo_training_cost_excluded": true,
+  "teacher_cost_excluded": true
+}

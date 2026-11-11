@@ -1,0 +1,129 @@
+[
+  {
+    "path": "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/rollout.mp4",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "25/1",
+          "nb_frames": "157"
+        }
+      ],
+      "format": {
+        "duration": "6.280000"
+      }
+    },
+    "full_decode_ok": true,
+    "success": true,
+    "reason": "success",
+    "seed": 2006,
+    "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+    "manual_full_video_review": false,
+    "frames_extracted": [
+      "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/contact_frame.png",
+      "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/terminal_frame.png"
+    ],
+    "frames_visually_checked": [
+      "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/terminal_frame.png"
+    ],
+    "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+  },
+  {
+    "path": "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/rollout.mp4",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "25/1",
+          "nb_frames": "122"
+        }
+      ],
+      "format": {
+        "duration": "4.880000"
+      }
+    },
+    "full_decode_ok": true,
+    "success": true,
+    "reason": "success",
+    "seed": 2005,
+    "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+    "manual_full_video_review": false,
+    "frames_extracted": [
+      "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/contact_frame.png",
+      "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/terminal_frame.png"
+    ],
+    "frames_visually_checked": [
+      "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/contact_frame.png",
+      "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/terminal_frame.png"
+    ],
+    "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+  },
+  {
+    "path": "outputs/landing_v2/video_rules_static145/static_easy/rollout.mp4",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "25/1",
+          "nb_frames": "86"
+        }
+      ],
+      "format": {
+        "duration": "3.440000"
+      }
+    },
+    "full_decode_ok": true,
+    "success": true,
+    "reason": "success",
+    "seed": 145,
+    "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+    "manual_full_video_review": false,
+    "frames_extracted": [
+      "outputs/landing_v2/video_rules_static145/static_easy/contact_frame.png",
+      "outputs/landing_v2/video_rules_static145/static_easy/terminal_frame.png"
+    ],
+    "frames_visually_checked": [],
+    "visual_note": "Full decode checked; no manual key-frame inspection claimed."
+  },
+  {
+    "path": "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/rollout.mp4",
+    "probe": {
+      "programs": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 1280,
+          "height": 720,
+          "r_frame_rate": "25/1",
+          "nb_frames": "111"
+        }
+      ],
+      "format": {
+        "duration": "4.440000"
+      }
+    },
+    "full_decode_ok": true,
+    "success": false,
+    "reason": "fatal",
+    "seed": 2009,
+    "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+    "manual_full_video_review": false,
+    "frames_extracted": [
+      "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/contact_frame.png",
+      "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/terminal_frame.png"
+    ],
+    "frames_visually_checked": [
+      "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/terminal_frame.png"
+    ],
+    "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+  }
+]

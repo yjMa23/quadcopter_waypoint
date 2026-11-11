@@ -1,0 +1,11 @@
+{
+  "run_completed": true,
+  "restore": {
+    "model_exact": true,
+    "optimizer_exact": true,
+    "epoch": 500,
+    "frame": 192000,
+    "simulation_state_restored": false
+  },
+  "new_transitions": 0
+}

@@ -1,0 +1,239 @@
+{
+  "branch": "refactor/target-driven-hierarchical-landing-v2",
+  "baseline_commit": "ab8505b01fda4ee41bc620fbab2c87c947f2ed95",
+  "source_commit": "82edd72a81e14ad0cab598d90efa5ca6e431d6a6",
+  "formal_evaluation_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+  "point_contract_fix": "Root-link pose and velocity use explicit link aliases; current model COM offsets exactly zero, so formal trajectories unchanged.",
+  "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+  "architecture": "IMPLEMENTED",
+  "cpu_physics_reset": "PASS",
+  "state_source": "CAUSAL_EMULATED_CONTACT_ERRORS_RETAINED",
+  "control_feasibility": "SURROGATE_ONLY",
+  "baseline": "MOVING_ROTATING_SUCCESSES_WITH_FAILURES",
+  "learned_policy": "PPO_FAIL_BC_EXPLORATORY",
+  "teacher_budget": "FAIL_MINIMUM257_ACTUAL_UNKNOWN",
+  "px4_sitl": "NOT_RUN",
+  "gpu_physics": "NOT_QUALIFIED",
+  "gpu_learner": "PASS_ONE_REAL_UPDATE",
+  "legacy_assets": "FOUR_EXTERNAL_DEPENDENCIES",
+  "tests": {
+    "new_targeted": 46,
+    "full_history_snapshot_passed": 312,
+    "full_history_snapshot_failed": 4,
+    "subtests": 21,
+    "full_history_runs": 1
+  },
+  "checkpoints": [
+    {
+      "run": "scratch_42",
+      "path": "outputs/landing_v2/pilot_scratch42/scratch_42/final.pth",
+      "sha256": "06acee0bf8c8e7101e599853bfda9b15bdefe64a8045b6df3dd428ab38fc7f3c",
+      "bytes": 126769,
+      "updates": 500,
+      "ppo_transitions": 192000
+    },
+    {
+      "run": "scratch_43",
+      "path": "outputs/landing_v2/pilot_seed43/scratch_43/final.pth",
+      "sha256": "52c490375890ef9812cec2d7721514d41e8bfdba9f79a8238263cd4bfe744be6",
+      "bytes": 126513,
+      "updates": 500,
+      "ppo_transitions": 192000
+    },
+    {
+      "run": "bc_init_42",
+      "path": "outputs/landing_v2/pilot_bc42/bc_init_42/final.pth",
+      "sha256": "fa26563edded2ada79f5d2c110ac6cb79abedceae130091322d581f7a2d6e7c8",
+      "bytes": 126513,
+      "updates": 500,
+      "ppo_transitions": 192000
+    },
+    {
+      "run": "bc_init_43",
+      "path": "outputs/landing_v2/pilot_seed43/bc_init_43/final.pth",
+      "sha256": "2289fe0a23af018c0aaac912dcb9b79cd34915e9e1ea9e7f2d1961f37972d38a",
+      "bytes": 126897,
+      "updates": 500,
+      "ppo_transitions": 192000
+    },
+    {
+      "run": "bc",
+      "path": "outputs/landing_v2/bc/best_bc.pth",
+      "sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+      "bytes": 110842,
+      "epochs": 30,
+      "teacher_budget": "FAIL"
+    }
+  ],
+  "budgets": {
+    "ppo_training_transitions": 768000,
+    "ppo_budget": 768000,
+    "ppo_budget_status": "PASS",
+    "scratch42_cuda_transitions": 384,
+    "scratch42_cpu_transitions": 191616,
+    "other_three_runs_transitions": 576000,
+    "teacher_simulator_transitions": 43584,
+    "teacher_saved_episodes": 256,
+    "teacher_minimum_actual_complete_attempts": 257,
+    "teacher_budget_status": "FAIL",
+    "bc_epochs": 30,
+    "periodic_validation_transitions": 579376,
+    "periodic_validation_episodes": 2560,
+    "reserved_test_seeds_used": false,
+    "note": "Validation and teacher costs are separate from PPO optimization transitions. No post-fix retraining/recollection."
+  },
+  "videos": [
+    {
+      "path": "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/rollout.mp4",
+      "probe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "25/1",
+            "nb_frames": "157"
+          }
+        ],
+        "format": {
+          "duration": "6.280000"
+        }
+      },
+      "full_decode_ok": true,
+      "success": true,
+      "reason": "success",
+      "seed": 2006,
+      "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+      "manual_full_video_review": false,
+      "frames_extracted": [
+        "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/contact_frame.png",
+        "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/terminal_frame.png"
+      ],
+      "frames_visually_checked": [
+        "outputs/landing_v2/video_bc_rotating_2006/rotating_warm/terminal_frame.png"
+      ],
+      "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+    },
+    {
+      "path": "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/rollout.mp4",
+      "probe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "25/1",
+            "nb_frames": "122"
+          }
+        ],
+        "format": {
+          "duration": "4.880000"
+        }
+      },
+      "full_decode_ok": true,
+      "success": true,
+      "reason": "success",
+      "seed": 2005,
+      "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+      "manual_full_video_review": false,
+      "frames_extracted": [
+        "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/contact_frame.png",
+        "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/terminal_frame.png"
+      ],
+      "frames_visually_checked": [
+        "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/contact_frame.png",
+        "outputs/landing_v2/video_rules_rotating_2005/rotating_warm/terminal_frame.png"
+      ],
+      "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+    },
+    {
+      "path": "outputs/landing_v2/video_rules_static145/static_easy/rollout.mp4",
+      "probe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "25/1",
+            "nb_frames": "86"
+          }
+        ],
+        "format": {
+          "duration": "3.440000"
+        }
+      },
+      "full_decode_ok": true,
+      "success": true,
+      "reason": "success",
+      "seed": 145,
+      "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+      "manual_full_video_review": false,
+      "frames_extracted": [
+        "outputs/landing_v2/video_rules_static145/static_easy/contact_frame.png",
+        "outputs/landing_v2/video_rules_static145/static_easy/terminal_frame.png"
+      ],
+      "frames_visually_checked": [],
+      "visual_note": "Full decode checked; no manual key-frame inspection claimed."
+    },
+    {
+      "path": "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/rollout.mp4",
+      "probe": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "25/1",
+            "nb_frames": "111"
+          }
+        ],
+        "format": {
+          "duration": "4.440000"
+        }
+      },
+      "full_decode_ok": true,
+      "success": false,
+      "reason": "fatal",
+      "seed": 2009,
+      "source_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
+      "manual_full_video_review": false,
+      "frames_extracted": [
+        "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/contact_frame.png",
+        "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/terminal_frame.png"
+      ],
+      "frames_visually_checked": [
+        "outputs/landing_v2/video_scratch_42_rotating_2009/rotating_warm/terminal_frame.png"
+      ],
+      "visual_note": "Successful rotated-deck drone/terminal frames inspected; PPO terminal leaves the fixed camera view."
+    }
+  ],
+  "environment": {
+    "python": "3.11.15 (main, Jun 23 2026, 15:19:43) [Clang 22.1.3 ]",
+    "packages": {
+      "torch": "2.11.0+cu128",
+      "isaacsim": "5.1.0.0",
+      "isaaclab": "0.54.2",
+      "rl-games": "1.6.1"
+    },
+    "isaaclab_commit": "37ddf626871758333d6ed89cf64ad702aef127d0",
+    "isaaclab_release": "2.3.2"
+  },
+  "no_merge": true,
+  "no_push": true,
+  "no_hardware_actuation": true,
+  "configuration_sha256": {
+    "configs/landing_v2/control.yaml": "b5f7cebbc9b8ec209a4d15a05a33d3e03940946abaeb47b9519794f2d04523d0",
+    "configs/landing_v2/evaluator.yaml": "2d13af5f8f7045de1a6b2b0a6f0252aeadc7e1f79eba1acf8421c33848a0df55",
+    "configs/landing_v2/experiment_pilot.yaml": "13a7a8bcafde0d40385fa4b0af09d729c7324f7f4f900ef107ebf8fb565173c5",
+    "configs/landing_v2/obs_schema_v2.json": "a05f1178dad04d1759f97ab4c24d66dd7c01fe8ab75aab1aa4e22ce165895a6e",
+    "configs/landing_v2/profiles.yaml": "8aa97ff2b382ba6b727ae7e85328f0298b461afe64246fdee487517912902bd2",
+    "configs/landing_v2/reward.yaml": "0a767627881bc44721cd80e2862fd055615aa8ac0cfbe256b57d8fbc8a2b5a9b"
+  },
+  "legacy_asset_inventory": "legacy_assets.json",
+  "artifact_inventory": "artifacts.json",
+  "artifact_count": 1231
+}

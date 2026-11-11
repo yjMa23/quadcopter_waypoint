@@ -1,0 +1,17 @@
+{
+  "ppo_training_transitions": 768000,
+  "ppo_budget": 768000,
+  "ppo_budget_status": "PASS",
+  "scratch42_cuda_transitions": 384,
+  "scratch42_cpu_transitions": 191616,
+  "other_three_runs_transitions": 576000,
+  "teacher_simulator_transitions": 43584,
+  "teacher_saved_episodes": 256,
+  "teacher_minimum_actual_complete_attempts": 257,
+  "teacher_budget_status": "FAIL",
+  "bc_epochs": 30,
+  "periodic_validation_transitions": 579376,
+  "periodic_validation_episodes": 2560,
+  "reserved_test_seeds_used": false,
+  "note": "Validation and teacher costs are separate from PPO optimization transitions. No post-fix retraining/recollection."
+}
