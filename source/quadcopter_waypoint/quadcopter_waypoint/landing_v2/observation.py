@@ -1,0 +1,132 @@
+"""Causal sensor queues, minimal contact estimation and schema-generated actor encoding."""
+from collections import deque
+from dataclasses import dataclass, fields
+import torch
+from .contracts import KinematicState, StateEstimate, OBS_SCHEMA
+from .geometry import contact_state
+from quadcopter_waypoint.utils.physical_deck_attitude_math import (
+    quat_apply, quat_apply_inverse, quat_conjugate, quat_multiply, axis_angle_from_quat)
+
+
+@dataclass
+class ControlMemory:
+    """Applied references and estimated authority only; no evaluator state."""
+    velocity: torch.Tensor
+    acceleration: torch.Tensor
+    stage: torch.Tensor
+    supervisor: torch.Tensor
+
+    @classmethod
+    def zeros(cls, n, device, dtype=torch.float32):
+        """Allocate N independent control rows, with initial flying authority."""
+        z = torch.zeros(n, device=device, dtype=dtype)
+        onehot = torch.zeros(n,4,device=device,dtype=dtype)
+        onehot[:,0] = 1
+        return cls(z[:,None].repeat(1,3),z[:,None].repeat(1,3),z,onehot)
+
+    def reset(self, ids):
+        """Clear selected histories without modifying other environment rows."""
+        self.velocity[ids] = 0
+        self.acceleration[ids] = 0
+        self.stage[ids] = 0
+        self.supervisor[ids] = 0
+        self.supervisor[ids,0] = 1
+
+
+class ContactEstimator:
+    """Estimate support from geometry, relative motion and causal IMU force residual."""
+
+    def update(self, contact, deck, imu_acc_w, predicted_acc_w, valid):
+        """Return an N boolean estimate; SI thresholds are dev-calibrated simulation parameters."""
+        residual = quat_apply_inverse(deck.q_w, imu_acc_w - predicted_acc_w)[:,2]
+        return (valid & (contact.e_d[:,2].abs() < .025)
+                & (contact.e_d[:,:2].norm(dim=-1) < .2)
+                & (contact.u_d[:,2].abs() < .25) & (contact.u_d[:,:2].norm(dim=-1) < .25)
+                & (residual > .3))
+
+
+class ObservationProvider:
+    """Consume only arrived SensorPackets and expose owned copies to control components."""
+
+    def __init__(self, model, max_age_s=.12):
+        """Configure fixed geometry and maximum measurement age; no truth source is accepted."""
+        self.model, self.max_age_s = model, max_age_s
+        self.pending = deque()
+        self.body = self.deck = None
+        self.contact_estimator = ContactEstimator()
+
+    def reset(self, ids):
+        """Flush selected queued rows and invalidate their cached state before reset initialization."""
+        for packet in self.pending:
+            packet.valid[ids] = False
+        if self.body is not None:
+            self.stamp[ids] = -1e9
+            self.contact_flag[ids] = False
+
+    def update(self, packet, now):
+        """Queue a sampled packet and return finite latest arrived estimates at monotonic now."""
+        if packet is not None:
+            if packet.sample_time_s > now + 1e-9 or packet.arrival_time_s < packet.sample_time_s:
+                raise ValueError('Noncausal sensor timestamps')
+            # Own packet data: neither reset invalidation nor estimate consumers can mutate the producer.
+            from dataclasses import replace
+            packet = replace(packet, body=KinematicState(*(x.clone() for x in vars(packet.body).values())),
+                             deck=KinematicState(*(x.clone() for x in vars(packet.deck).values())),
+                             valid=packet.valid.clone(), imu_acc_w=packet.imu_acc_w.clone(),
+                             predicted_acc_w=packet.predicted_acc_w.clone())
+            self.pending.append(packet)
+        waiting = deque()
+        while self.pending:
+            p = self.pending.popleft()
+            if p.arrival_time_s > now + 1e-9:
+                waiting.append(p)
+                continue
+            finite = p.valid.clone()
+            for value in (*vars(p.body).values(), *vars(p.deck).values(), p.imu_acc_w,p.predicted_acc_w):
+                finite &= torch.isfinite(value).all(dim=-1)
+            if self.body is None:
+                if not finite.all():
+                    raise ValueError('First sensor state must be finite for every row')
+                self.body = KinematicState(*(x.clone() for x in vars(p.body).values()))
+                self.deck = KinematicState(*(x.clone() for x in vars(p.deck).values()))
+                self.stamp = p.body.p_w.new_full((len(finite),),-1e9)
+                self.contact_flag = torch.zeros_like(finite)
+            fresh = finite & (p.sample_time_s >= self.stamp)
+            for target, source in ((self.body,p.body),(self.deck,p.deck)):
+                for name, value in vars(target).items():
+                    value[fresh] = getattr(source,name)[fresh]
+            self.stamp[fresh] = p.sample_time_s
+            c = contact_state(self.body,self.deck,self.model)
+            flag = self.contact_estimator.update(c,self.deck,p.imu_acc_w,p.predicted_acc_w,finite)
+            self.contact_flag[fresh] = flag[fresh]
+        self.pending = waiting
+        if self.body is None:
+            raise ValueError('No initial arrived measurement')
+        age = now - self.stamp
+        valid = (age >= -1e-8) & (age <= self.max_age_s)
+        # Copy owned cache into a value snapshot so historical estimates remain immutable in use.
+        body = KinematicState(*(x.clone() for x in vars(self.body).values()))
+        deck = KinematicState(*(x.clone() for x in vars(self.deck).values()))
+        return StateEstimate(body,deck,contact_state(body,deck,self.model),
+                             self.contact_flag.clone() & valid,age,valid)
+
+
+class ObservationEncoder:
+    """Serialize deployment-state fields in the frozen schema order."""
+
+    def __init__(self, model):
+        """Bind the point model used by the state provider and reference planner."""
+        self.model = model
+
+    def encode(self, estimate, memory, remaining_s):
+        """Return finite N×schema.dim actor/critic input with explicit data age and validity."""
+        e, b, d = estimate, estimate.body, estimate.deck
+        up = b.p_w.new_tensor([0.,0.,1.]).expand_as(b.p_w)
+        values = dict(e_d=e.contact.e_d, u_d=e.contact.u_d,
+            relative_rot=axis_angle_from_quat(quat_multiply(quat_conjugate(d.q_w),b.q_w)),
+            deck_normal_w=quat_apply(d.q_w,up), relative_omega_d=quat_apply_inverse(d.q_w,b.omega_w-d.omega_w),
+            body_v_w=b.v_w,body_omega_b=quat_apply_inverse(b.q_w,b.omega_w),body_up_w=quat_apply(b.q_w,up),
+            previous_v_w=memory.velocity,previous_a_w=memory.acceleration,stage=memory.stage[:,None],
+            supervisor=memory.supervisor,contact_estimate=e.contact_estimate[:,None],age_s=e.age_s[:,None],
+            valid=e.valid[:,None],remaining_s=remaining_s[:,None])
+        return torch.cat([values[f.name].to(b.p_w.dtype) for f in OBS_SCHEMA.fields],dim=-1)

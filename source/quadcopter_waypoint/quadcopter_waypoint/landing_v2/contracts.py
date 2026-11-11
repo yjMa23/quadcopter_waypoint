@@ -108,3 +108,26 @@ OBS_SCHEMA = ObservationSchema(tuple(ObservationField(*x) for x in (
     ('stage',1,'1','none'), ('supervisor',4,'one_hot','none'), ('contact_estimate',1,'1','none'),
     ('age_s',1,'s','none'), ('valid',1,'bool','none'), ('remaining_s',1,'s','none'),
 )))
+
+
+@dataclass(frozen=True)
+class SensorPacket:
+    """Measurable packet; timestamps are monotonic seconds, IMU/predicted accelerations ENU m/s²."""
+    sample_time_s: float
+    arrival_time_s: float
+    body: KinematicState
+    deck: KinematicState
+    imu_acc_w: torch.Tensor
+    predicted_acc_w: torch.Tensor
+    valid: torch.Tensor
+
+
+@dataclass(frozen=True)
+class StateEstimate:
+    """Causal control-only state, with no contact-force or future-trajectory references."""
+    body: KinematicState
+    deck: KinematicState
+    contact: ContactState
+    contact_estimate: torch.Tensor
+    age_s: torch.Tensor
+    valid: torch.Tensor
