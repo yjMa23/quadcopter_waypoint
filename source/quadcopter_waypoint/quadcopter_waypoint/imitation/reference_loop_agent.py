@@ -231,7 +231,9 @@ class ReferenceLoopPlayer(players.PpoPlayerContinuous):
 
 def register_reference_loop_runner(runner, env, env_cfg, agent_cfg):
     """Register audited stock PPO only for the versioned reference task, leaving legacy algorithms intact."""
-    if not hasattr(env.unwrapped, "contract"):
+    from quadcopter_waypoint.utils.reference_loop_contract import TASK_ID
+
+    if getattr(env.unwrapped, "contract", {}).get("task") != TASK_ID:
         return
     metadata = checkpoint_metadata(env_cfg.to_dict())
     metadata["env_config"] = env_cfg.to_dict()

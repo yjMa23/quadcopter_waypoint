@@ -1,0 +1,29 @@
+{
+  "teacher_budget": "FAIL",
+  "saved_attempts": 256,
+  "actual_completed_attempts": null,
+  "minimum_completed_attempts": 257,
+  "simulator_transitions": 43584,
+  "reason": "Original collector continued baseline control in quota-complete rows; complete physical attempts were undercounted. No recollection performed.",
+  "profiles": [
+    {
+      "profile": "moving_warm",
+      "recorded_attempts": 96,
+      "minimum_unrecorded_complete_attempts": 1,
+      "max_postquota_policy_steps": 315
+    },
+    {
+      "profile": "rotating_warm",
+      "recorded_attempts": 96,
+      "minimum_unrecorded_complete_attempts": 0,
+      "max_postquota_policy_steps": 249
+    },
+    {
+      "profile": "combined_warm",
+      "recorded_attempts": 64,
+      "minimum_unrecorded_complete_attempts": 0,
+      "max_postquota_policy_steps": 228
+    }
+  ],
+  "corrected_collector": "One cohort/one episode per row, completed rows park; regression test passes, no additional physical teacher collection authorized/performed."
+}

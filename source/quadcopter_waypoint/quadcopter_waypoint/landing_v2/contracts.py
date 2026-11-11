@@ -1,15 +1,17 @@
 """SI, ENU/FLU, wxyz contracts for the v2 reference pipeline."""
+
 from dataclasses import dataclass
 import torch
 
-TASK_ID = 'Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2'
-CONTROL_VERSION = 'route-a-velocity-acceleration-yaw-v2'
-ACTION_VERSION = 'foot-relative-physical-velocity-stage-v2'
+TASK_ID = "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2"
+CONTROL_VERSION = "route-a-velocity-acceleration-yaw-v2"
+ACTION_VERSION = "foot-relative-physical-velocity-stage-v2"
 
 
 @dataclass(frozen=True)
 class ReferenceCommand:
     """Batched Route A setpoint; time/expiry in seconds, vectors [N,3] in ENU SI."""
+
     time_s: float
     valid_until_s: float
     mode: str
@@ -22,6 +24,7 @@ class ReferenceCommand:
 @dataclass(frozen=True)
 class KinematicState:
     """World ENU state; p/v/omega [N,3], q [N,4] wxyz, shared dtype/device."""
+
     p_w: torch.Tensor
     q_w: torch.Tensor
     v_w: torch.Tensor
@@ -31,19 +34,24 @@ class KinematicState:
 @dataclass(frozen=True)
 class VehicleModel:
     """Fixed reference offsets in metres; Crazyflie foot proxy is SIM_MODEL_ONLY."""
-    r_bf_m: tuple = (0., 0., -.035)
-    r_dc_m: tuple = (0., 0., 0.)
-    offset_unit: str = 'm'
+
+    r_bf_m: tuple = (0.0, 0.0, -0.035)
+    r_dc_m: tuple = (0.0, 0.0, 0.0)
+    offset_unit: str = "m"
 
     def __post_init__(self):
         """Reject wrong units and implausible simulation offsets before kinematics."""
-        if self.offset_unit != 'm' or any(len(x) != 3 or max(abs(y) for y in x) > 1 for x in (self.r_bf_m, self.r_dc_m)):
-            raise ValueError('Reference offsets must be 3-vectors in metres within 1 m')
+        if self.offset_unit != "m" or any(
+            len(x) != 3 or max(abs(y) for y in x) > 1
+            for x in (self.r_bf_m, self.r_dc_m)
+        ):
+            raise ValueError("Reference offsets must be 3-vectors in metres within 1 m")
 
 
 @dataclass(frozen=True)
 class ContactState:
     """Target c and foot f world states; e/u/e_dot are expressed in deck axes."""
+
     p_c_w: torch.Tensor
     v_c_w: torch.Tensor
     p_f_w: torch.Tensor
@@ -56,6 +64,7 @@ class ContactState:
 @dataclass(frozen=True)
 class ObservationField:
     """One ordered field with dimension, SI unit and explicit coordinate meaning."""
+
     name: str
     size: int
     unit: str
@@ -65,8 +74,9 @@ class ObservationField:
 @dataclass(frozen=True)
 class ObservationSchema:
     """Derive encoder dimensions/slices and compatibility hash from ordered fields."""
+
     fields: tuple
-    version: str = 'landing_obs_v2'
+    version: str = "landing_obs_v2"
 
     @property
     def dim(self):
@@ -85,34 +95,62 @@ class ObservationSchema:
     def as_dict(self):
         """Serialize all semantic fields and derived dimension for manifests."""
         from dataclasses import asdict
-        return dict(version=self.version, dim=self.dim, fields=[asdict(f) for f in self.fields])
+
+        return dict(
+            version=self.version, dim=self.dim, fields=[asdict(f) for f in self.fields]
+        )
 
     @property
     def hash(self):
         """Bind field order, units, frames and version to checkpoint compatibility."""
         import hashlib
         import json
-        return hashlib.sha256(json.dumps(self.as_dict(), sort_keys=True).encode()).hexdigest()
+
+        return hashlib.sha256(
+            json.dumps(self.as_dict(), sort_keys=True).encode()
+        ).hexdigest()
 
     def with_field_unit(self, name, unit):
         """Return a revised schema; used by explicit version-migration tooling."""
         from dataclasses import replace
-        return replace(self, fields=tuple(replace(f, unit=unit) if f.name == name else f for f in self.fields))
+
+        return replace(
+            self,
+            fields=tuple(
+                replace(f, unit=unit) if f.name == name else f for f in self.fields
+            ),
+        )
 
 
-OBS_SCHEMA = ObservationSchema(tuple(ObservationField(*x) for x in (
-    ('e_d',3,'m','D'), ('u_d',3,'m/s','D'), ('relative_rot',3,'rad','D'),
-    ('deck_normal_w',3,'1','W'), ('relative_omega_d',3,'rad/s','D'),
-    ('body_v_w',3,'m/s','W'), ('body_omega_b',3,'rad/s','B'), ('body_up_w',3,'1','W'),
-    ('previous_v_w',3,'m/s','W'), ('previous_a_w',3,'m/s2','W'),
-    ('stage',1,'1','none'), ('supervisor',4,'one_hot','none'), ('contact_estimate',1,'1','none'),
-    ('age_s',1,'s','none'), ('valid',1,'bool','none'), ('remaining_s',1,'s','none'),
-)))
+OBS_SCHEMA = ObservationSchema(
+    tuple(
+        ObservationField(*x)
+        for x in (
+            ("e_d", 3, "m", "D"),
+            ("u_d", 3, "m/s", "D"),
+            ("relative_rot", 3, "rad", "D"),
+            ("deck_normal_w", 3, "1", "W"),
+            ("relative_omega_d", 3, "rad/s", "D"),
+            ("body_v_w", 3, "m/s", "W"),
+            ("body_omega_b", 3, "rad/s", "B"),
+            ("body_up_w", 3, "1", "W"),
+            ("previous_v_w", 3, "m/s", "W"),
+            ("previous_a_w", 3, "m/s2", "W"),
+            ("stage", 1, "1", "none"),
+            ("supervisor", 4, "one_hot", "none"),
+            ("contact_estimate", 1, "1", "none"),
+            ("age_s", 1, "s", "none"),
+            ("valid", 1, "bool", "none"),
+            ("remaining_s", 1, "s", "none"),
+        )
+    )
+)
 
 
 @dataclass(frozen=True)
 class SensorPacket:
     """Measurable packet; timestamps are monotonic seconds, IMU/predicted accelerations ENU m/s²."""
+
     sample_time_s: float
     arrival_time_s: float
     body: KinematicState
@@ -125,6 +163,7 @@ class SensorPacket:
 @dataclass(frozen=True)
 class StateEstimate:
     """Causal control-only state, with no contact-force or future-trajectory references."""
+
     body: KinematicState
     deck: KinematicState
     contact: ContactState
@@ -136,6 +175,7 @@ class StateEstimate:
 @dataclass(frozen=True)
 class TruthSnapshot:
     """Evaluation-only solved predicates and physical metrics; never supplied to control."""
+
     contact: torch.Tensor
     safe: torch.Tensor
     fatal: torch.Tensor

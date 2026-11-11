@@ -1,0 +1,13 @@
+{
+  "run_completed": true,
+  "attempts": 256,
+  "successes": 163,
+  "simulator_transitions": 43584,
+  "eligible_flight_samples": 20693,
+  "train_scenario_range": [
+    1000,
+    1127
+  ],
+  "validation_scene_seeds_used": false,
+  "policy": "public_rules"
+}

@@ -1,0 +1,72 @@
+{
+  "run_completed": true,
+  "runs": [
+    {
+      "variant": "scratch",
+      "training_seed": 42,
+      "updates": 1,
+      "transitions": 384,
+      "checkpoint": "outputs/landing_v2/cuda_learner_start/scratch_42/final.pth",
+      "roundtrip": {
+        "distribution_changed": true,
+        "device_migration": true,
+        "fixed_action_max_error": 1.862645149230957e-07,
+        "device": "cpu",
+        "tolerance": 1e-05
+      }
+    }
+  ],
+  "ppo_transitions": 384,
+  "teacher_cost_separate": true,
+  "validation_interactions_separate": true,
+  "experiment": {
+    "version": "landing-v2-pilot-1",
+    "training_seeds": [
+      42,
+      43
+    ],
+    "scenario_train": [
+      1000,
+      1127
+    ],
+    "scenario_validation": [
+      2000,
+      2031
+    ],
+    "scenario_test_reserved": [
+      3000,
+      3063
+    ],
+    "num_envs": 16,
+    "horizon": 24,
+    "minibatch": 384,
+    "max_updates_per_run": 500,
+    "max_ppo_transitions": 768000,
+    "teacher_attempts": 256,
+    "bc_epochs": 30,
+    "validation_every": 100,
+    "schedule": [
+      {
+        "start": 1,
+        "end": 100,
+        "profile": "approach_static"
+      },
+      {
+        "start": 101,
+        "end": 200,
+        "profile": "moving_warm"
+      },
+      {
+        "start": 201,
+        "end": 300,
+        "profile": "rotating_warm"
+      },
+      {
+        "start": 301,
+        "end": 500,
+        "profile": "combined_warm"
+      }
+    ],
+    "reward_revisions_allowed": 1
+  }
+}

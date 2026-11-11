@@ -1,0 +1,158 @@
+"""Run the preregistered scratch and BC-init stock-PPO pilot within its exact interaction budget."""
+
+import json
+import traceback
+from pathlib import Path
+from _runtime import launch_worker, bootstrap
+
+launch_worker("ppo")
+
+
+def options(parser):
+    """Expose bounded run selection and independent learner/simulation devices."""
+    parser.add_argument("--sim-device", default="cpu")
+    parser.add_argument("--learner-device", default="cpu")
+    parser.add_argument(
+        "--experiment",
+        type=Path,
+        default=Path("configs/landing_v2/experiment_pilot.yaml"),
+    )
+    parser.add_argument("--bc-init", type=Path)
+    parser.add_argument(
+        "--variant", choices=("scratch", "bc_init", "all"), default="all"
+    )
+    parser.add_argument("--updates", type=int, default=500)
+    parser.add_argument("--training-seeds", type=int, nargs="+", default=[42, 43])
+    parser.add_argument("--resume", type=Path)
+    parser.add_argument("--restore-only", action="store_true")
+
+
+args, app, env = bootstrap(options)
+
+
+def main():
+    """Use official wrappers/Runner and stock PPO; record each run's real frames and checkpoint."""
+    import torch
+    import yaml
+    import copy
+    from rl_games.common import env_configurations, vecenv
+    from rl_games.common.algo_observer import IsaacAlgoObserver
+    from rl_games.torch_runner import Runner
+    from isaaclab_rl.rl_games import RlGamesGpuEnv, RlGamesVecEnvWrapper
+    from quadcopter_waypoint.landing_v2.training import (
+        register_agent,
+        create_rlgames_wrapper,
+    )
+    from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
+
+    torch.set_num_threads(1)
+    assert (
+        args.num_envs == 16
+        and 0 < args.updates <= 500
+        and args.sim_device == args.device == "cpu"
+    )
+    assert all(s in (42, 43) for s in args.training_seeds)
+    experiment = yaml.safe_load(args.experiment.read_text())
+    if args.variant in ("all", "bc_init") and args.bc_init is None:
+        raise ValueError("--bc-init is required")
+    runs = []
+    variants = ("scratch", "bc_init") if args.variant == "all" else (args.variant,)
+    wrapper = create_rlgames_wrapper(env, args.learner_device)
+    vecenv.register(
+        "IsaacRlgWrapper",
+        lambda config_name, num_actors, **kwargs: RlGamesGpuEnv(
+            config_name, num_actors, **kwargs
+        ),
+    )
+    env_configurations.register(
+        "rlgpu",
+        {"vecenv_type": "IsaacRlgWrapper", "env_creator": lambda **kwargs: wrapper},
+    )
+    for variant in variants:
+        for seed in args.training_seeds:
+            output = args.output_dir / f"{variant}_{seed}"
+            output.mkdir(parents=True, exist_ok=True)
+            if (output / "updates.jsonl").exists():
+                raise FileExistsError(
+                    "Use a new output directory; retries count against budget"
+                )
+            params = yaml.safe_load(AGENT_CFG.read_text())
+            params["params"]["seed"] = seed
+            cfg = params["params"]["config"]
+            cfg.update(
+                device=args.learner_device,
+                device_name=args.learner_device,
+                num_actors=16,
+                max_epochs=args.updates,
+                train_dir=str(output / "rl_games"),
+                full_experiment_name="ppo",
+                print_stats=False,
+            )
+            context = dict(
+                env=env,
+                wrapper=wrapper,
+                output=output,
+                bc_init=args.bc_init if variant == "bc_init" else None,
+                params_before=copy.deepcopy(params["params"]),
+            )
+            env.unwrapped.cfg.log_mode = "train"
+            runner = Runner(IsaacAlgoObserver())
+            register_agent(runner, context)
+            runner.load(params)
+            runner.reset()
+            if args.restore_only:
+                if args.resume is None:
+                    raise ValueError("--restore-only requires --resume")
+                agent = runner.algo_factory.create(
+                    runner.algo_name, base_name="run", params=runner.params
+                )
+                agent.restore(str(args.resume))
+                return dict(
+                    run_completed=True,
+                    restore=context["restore_evidence"],
+                    new_transitions=0,
+                )
+            runner.run(
+                dict(
+                    train=True,
+                    play=False,
+                    sigma=None,
+                    **({"checkpoint": str(args.resume)} if args.resume else {}),
+                )
+            )
+            agent = context["agent"]
+            agent.save(str(output / "final"))
+            policy = FrozenPolicy(output / "final.pth")
+            record = dict(
+                variant=variant,
+                training_seed=seed,
+                updates=agent.epoch_num,
+                transitions=agent.frame,
+                checkpoint=str(output / "final.pth"),
+                roundtrip=policy.validation,
+            )
+            (output / "summary.json").write_text(json.dumps(record, indent=2))
+            runs.append(record)
+    result = dict(
+        run_completed=True,
+        runs=runs,
+        ppo_transitions=sum(x["transitions"] for x in runs),
+        teacher_cost_separate=True,
+        validation_interactions_separate=True,
+        experiment=experiment,
+    )
+    assert result["ppo_transitions"] <= 768000
+    return result
+
+
+result = dict(run_completed=False)
+try:
+    result = main()
+except Exception as error:
+    result.update(runtime_error=str(error), traceback=traceback.format_exc())
+    traceback.print_exc()
+finally:
+    (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
+    print(json.dumps(result), flush=True)
+    env.close()
+    app.close()

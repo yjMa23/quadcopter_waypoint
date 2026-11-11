@@ -1,4 +1,5 @@
 """Composition-based hierarchical landing; ordinary DirectRLEnv owns every physics solve."""
+
 import numpy as np
 import torch
 import yaml
@@ -7,195 +8,378 @@ from isaaclab.assets import Articulation, RigidObject
 from isaaclab.envs import DirectRLEnv
 from isaaclab.sensors import ContactSensor
 from .env_cfg import ShipLandingV2Cfg
-from quadcopter_waypoint.landing_v2.contracts import VehicleModel, SensorPacket, TASK_ID, OBS_SCHEMA
+from quadcopter_waypoint.landing_v2.contracts import (
+    VehicleModel,
+    SensorPacket,
+    TASK_ID,
+    OBS_SCHEMA,
+)
 from quadcopter_waypoint.landing_v2.geometry import contact_state
 from quadcopter_waypoint.landing_v2.motion import DeckTrajectory, CONFIG_ROOT
-from quadcopter_waypoint.landing_v2.observation import ObservationProvider, ObservationEncoder, ControlMemory
+from quadcopter_waypoint.landing_v2.observation import (
+    ObservationProvider,
+    ObservationEncoder,
+    ControlMemory,
+)
 from quadcopter_waypoint.landing_v2.supervisor import Supervisor
 from quadcopter_waypoint.landing_v2.evaluator import LandingEvaluator
 from quadcopter_waypoint.landing_v2.reward import RewardModel
 from quadcopter_waypoint.landing_v2.reference import ReferencePlanner, ControlLimits
-from quadcopter_waypoint.landing_v2.backends.isaac import DeckDriver,VelocitySurrogate,read_body_state,read_truth
+from quadcopter_waypoint.landing_v2.backends.isaac import (
+    DeckDriver,
+    VelocitySurrogate,
+    read_body_state,
+    read_truth,
+)
 from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply
 
 
 class ShipLandingV2(DirectRLEnv):
     """RL commands only foot-relative velocity and stage; control and truth are separate components."""
+
     cfg: ShipLandingV2Cfg
 
-    def __init__(self,cfg,render_mode=None,**kwargs):
+    def __init__(self, cfg, render_mode=None, **kwargs):
         """Construct the scene then bind small state/control/evaluation components, with no legacy Env."""
-        if cfg.state_source not in ('sensor_emulated','ideal_state'):
-            raise ValueError('Unknown state source')
-        if cfg.sim.device!='cpu':
-            raise ValueError('v2 physics is currently CPU-qualified only; learner device is independent')
-        super().__init__(cfg,render_mode,**kwargs)
-        self.trajectory=DeckTrajectory(self.num_envs,self.device,cfg.profile)
-        xy=self.trajectory.cfg.get('target_xy_m',[0.,0.])
-        self.vehicle=VehicleModel(r_dc_m=(*xy,0.))
-        self.driver=DeckDriver(self.deck,self.trajectory)
-        self.provider=ObservationProvider(self.vehicle)
-        self.encoder=ObservationEncoder(self.vehicle)
-        self.memory=ControlMemory.zeros(self.num_envs,self.device)
-        self.eval_cfg=yaml.safe_load((CONFIG_ROOT/'evaluator.yaml').read_text())
-        self.supervisor=Supervisor(self.num_envs,self.device,self.eval_cfg['support_s'],self.eval_cfg['unload_s'])
-        self.evaluator=LandingEvaluator(self.num_envs,self.device,*[self.eval_cfg[x] for x in ('support_s','unload_s','retention_s')])
-        self.limits=ControlLimits()
-        self.planner=ReferencePlanner(self.vehicle,self.limits)
-        self.body_ids=self.robot.find_bodies('body')[0]
-        self.mass=self.robot.root_physx_view.get_masses()[0].sum()
-        inertia=self.robot.root_physx_view.get_inertias()[:,self.body_ids,:].reshape(self.num_envs,len(self.body_ids),3,3)[:,0]
-        self.executor=VelocitySurrogate(self.mass,inertia,self.limits)
-        self.action=torch.zeros(self.num_envs,4,device=self.device)
-        self.force=torch.zeros(self.num_envs,1,3,device=self.device)
-        self.torque=torch.zeros_like(self.force)
-        self.unload_force=torch.zeros_like(self.force)
-        self.unload_torque=torch.zeros_like(self.force)
-        self.applied_terminal=torch.zeros(self.num_envs,device=self.device,dtype=torch.bool)
-        self.applied_scale=torch.ones(self.num_envs,device=self.device)
-        self.previous_velocity=torch.zeros(self.num_envs,3,device=self.device)
-        self.last_consumed=self._sim_step_counter
-        self.scene_seed=torch.zeros(self.num_envs,device=self.device,dtype=torch.long)
-        self.episode_index=torch.zeros_like(self.scene_seed)
-        self.sample_count=torch.zeros_like(self.scene_seed)
-        self.terminal_count=torch.zeros_like(self.scene_seed)
-        self.false_positive=torch.zeros_like(self.scene_seed)
-        self.false_negative=torch.zeros_like(self.scene_seed)
-        self.max_force=torch.zeros(self.num_envs,device=self.device)
-        self.saturation_count=torch.zeros_like(self.scene_seed)
-        self.stage_change=torch.zeros(self.num_envs,device=self.device)
-        self.episode_return=torch.zeros(self.num_envs,device=self.device)
-        self.step_reward=torch.zeros_like(self.episode_return)
-        self.contract=dict(task=TASK_ID,obs_hash=OBS_SCHEMA.hash,action='foot-relative-physical-velocity-stage-v2')
-        self.reference=None
-        self.reward_model=RewardModel()
-        self.previous_error=torch.zeros(self.num_envs,3,device=self.device)
+        if cfg.state_source not in ("sensor_emulated", "ideal_state"):
+            raise ValueError("Unknown state source")
+        if cfg.sim.device != "cpu":
+            raise ValueError(
+                "v2 physics is currently CPU-qualified only; learner device is independent"
+            )
+        super().__init__(cfg, render_mode, **kwargs)
+        self.trajectory = DeckTrajectory(self.num_envs, self.device, cfg.profile)
+        xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
+        self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
+        self.driver = DeckDriver(self.deck, self.trajectory)
+        self.provider = ObservationProvider(self.vehicle)
+        self.encoder = ObservationEncoder(self.vehicle)
+        self.memory = ControlMemory.zeros(self.num_envs, self.device)
+        self.eval_cfg = yaml.safe_load((CONFIG_ROOT / "evaluator.yaml").read_text())
+        self.supervisor = Supervisor(
+            self.num_envs,
+            self.device,
+            self.eval_cfg["support_s"],
+            self.eval_cfg["unload_s"],
+        )
+        self.evaluator = LandingEvaluator(
+            self.num_envs,
+            self.device,
+            *[self.eval_cfg[x] for x in ("support_s", "unload_s", "retention_s")]
+        )
+        self.limits = ControlLimits.from_config()
+        self.planner = ReferencePlanner(self.vehicle, self.limits)
+        self.body_ids = self.robot.find_bodies("body")[0]
+        self.mass = self.robot.root_physx_view.get_masses()[0].sum()
+        inertia = self.robot.root_physx_view.get_inertias()[
+            :, self.body_ids, :
+        ].reshape(self.num_envs, len(self.body_ids), 3, 3)[:, 0]
+        self.executor = VelocitySurrogate(self.mass, inertia, self.limits)
+        self.action = torch.zeros(self.num_envs, 4, device=self.device)
+        self.force = torch.zeros(self.num_envs, 1, 3, device=self.device)
+        self.torque = torch.zeros_like(self.force)
+        self.unload_force = torch.zeros_like(self.force)
+        self.unload_torque = torch.zeros_like(self.force)
+        self.applied_terminal = torch.zeros(
+            self.num_envs, device=self.device, dtype=torch.bool
+        )
+        self.applied_scale = torch.ones(self.num_envs, device=self.device)
+        self.previous_velocity = torch.zeros(self.num_envs, 3, device=self.device)
+        self.last_consumed = self._sim_step_counter
+        self.scene_seed = torch.zeros(
+            self.num_envs, device=self.device, dtype=torch.long
+        )
+        self.episode_index = torch.zeros_like(self.scene_seed)
+        self.sample_count = torch.zeros_like(self.scene_seed)
+        self.terminal_count = torch.zeros_like(self.scene_seed)
+        self.false_positive = torch.zeros_like(self.scene_seed)
+        self.false_negative = torch.zeros_like(self.scene_seed)
+        self.max_force = torch.zeros(self.num_envs, device=self.device)
+        self.saturation_count = torch.zeros_like(self.scene_seed)
+        self.stage_change = torch.zeros(self.num_envs, device=self.device)
+        self.episode_return = torch.zeros(self.num_envs, device=self.device)
+        self.step_reward = torch.zeros_like(self.episode_return)
+        self.contract = dict(
+            task=TASK_ID,
+            obs_hash=OBS_SCHEMA.hash,
+            action="foot-relative-physical-velocity-stage-v2",
+        )
+        self.contact_seen = torch.zeros(
+            self.num_envs, device=self.device, dtype=torch.bool
+        )
+        self.first_contact_error = torch.zeros(self.num_envs, 3, device=self.device)
+        self.first_contact_velocity = torch.zeros_like(self.first_contact_error)
+        self.first_contact_angle = torch.zeros(self.num_envs, device=self.device)
+        self.first_contact_angular = torch.zeros_like(self.first_contact_angle)
+        self.first_contact_time = torch.zeros_like(self.first_contact_angle)
+        self.external_cut = torch.zeros(
+            self.num_envs, device=self.device, dtype=torch.bool
+        )
+        self.reference = None
+        self.reward_model = RewardModel()
+        self.previous_error = torch.zeros(self.num_envs, 3, device=self.device)
 
     def _setup_scene(self):
         """Author baseline-equivalent collisions and filtered sensors, without historical task instances."""
-        self.robot=Articulation(self.cfg.robot)
-        self.deck=RigidObject(self.cfg.deck)
-        self.ground=RigidObject(self.cfg.ground_slab)
-        self.deck_sensor=ContactSensor(self.cfg.deck_contact_sensor)
-        self.ground_sensor=ContactSensor(self.cfg.ground_contact_sensor)
-        self.scene.articulations['robot']=self.robot
-        self.scene.rigid_objects.update(deck=self.deck,ground=self.ground)
-        self.scene.sensors.update(deck=self.deck_sensor,ground=self.ground_sensor)
-        self.cfg.terrain.num_envs=self.num_envs
-        self.cfg.terrain.env_spacing=self.scene.cfg.env_spacing
-        self.terrain=self.cfg.terrain.class_type(self.cfg.terrain)
+        self.robot = Articulation(self.cfg.robot)
+        self.deck = RigidObject(self.cfg.deck)
+        self.ground = RigidObject(self.cfg.ground_slab)
+        self.deck_sensor = ContactSensor(self.cfg.deck_contact_sensor)
+        self.ground_sensor = ContactSensor(self.cfg.ground_contact_sensor)
+        self.scene.articulations["robot"] = self.robot
+        self.scene.rigid_objects.update(deck=self.deck, ground=self.ground)
+        self.scene.sensors.update(deck=self.deck_sensor, ground=self.ground_sensor)
+        self.cfg.terrain.num_envs = self.num_envs
+        self.cfg.terrain.env_spacing = self.scene.cfg.env_spacing
+        self.terrain = self.cfg.terrain.class_type(self.cfg.terrain)
         self.scene.clone_environments(copy_from_source=False)
-        if self.device=='cpu': self.scene.filter_collisions(global_prim_paths=[self.cfg.terrain.prim_path])
-        light=sim_utils.DomeLightCfg(intensity=2000.,color=(.75,.75,.75))
-        light.func('/World/Light',light)
+        if self.device == "cpu":
+            self.scene.filter_collisions(global_prim_paths=[self.cfg.terrain.prim_path])
+        light = sim_utils.DomeLightCfg(intensity=2000.0, color=(0.75, 0.75, 0.75))
+        light.func("/World/Light", light)
 
-    def _sensor_packet(self,now,latency=0.,ids=None):
+    def _sensor_packet(self, now, latency=0.0, ids=None):
         """Emulate only pose/twist/IMU channels; sensor packets contain no force/contact truth."""
-        body=read_body_state(self.robot)
-        imu=(body.v_w-self.previous_velocity)/self.physics_dt
-        thrust_world=quat_apply(body.q_w,self.force[:,0])/self.mass
-        predicted=thrust_world+thrust_world.new_tensor([0.,0.,-9.81])
-        valid=torch.ones(self.num_envs,device=self.device,dtype=torch.bool)
+        body = read_body_state(self.robot)
+        imu = (body.v_w - self.previous_velocity) / self.physics_dt
+        thrust_world = quat_apply(body.q_w, self.force[:, 0]) / self.mass
+        predicted = thrust_world + thrust_world.new_tensor([0.0, 0.0, -9.81])
+        valid = torch.ones(self.num_envs, device=self.device, dtype=torch.bool)
         if ids is not None:
-            valid[:]=False
-            valid[ids]=True
-            imu[ids]=0
-        return SensorPacket(now,now+latency,body,self.driver.read_state(),imu,predicted,valid)
+            valid[:] = False
+            valid[ids] = True
+            imu[ids] = 0
+        return SensorPacket(
+            now, now + latency, body, self.driver.read_state(), imu, predicted, valid
+        )
 
-    def _consume(self,sample_id):
+    def _consume(self, sample_id):
         """Consume solved samples before next actuation, including the policy interval's last sample."""
-        if sample_id<=self.last_consumed: return
-        if sample_id!=self.last_consumed+1: raise RuntimeError('Missing physics sample')
-        truth=read_truth(self.robot,self.driver,self.deck_sensor,self.ground_sensor,self.vehicle,self.terrain.env_origins,self.eval_cfg,self.physics_dt)
-        now=sample_id*self.physics_dt
-        delay=self.cfg.sensor_latency_s if self.cfg.state_source=='sensor_emulated' else 0.
-        packet=self._sensor_packet(now,delay)
-        self.estimate=self.provider.update(packet,now)
+        if sample_id <= self.last_consumed:
+            return
+        if sample_id != self.last_consumed + 1:
+            raise RuntimeError("Missing physics sample")
+        truth = read_truth(
+            self.robot,
+            self.driver,
+            self.deck_sensor,
+            self.ground_sensor,
+            self.vehicle,
+            self.terrain.env_origins,
+            self.eval_cfg,
+            self.physics_dt,
+        )
+        now = sample_id * self.physics_dt
+        delay = (
+            self.cfg.sensor_latency_s
+            if self.cfg.state_source == "sensor_emulated"
+            else 0.0
+        )
+        packet = self._sensor_packet(now, delay)
+        self.estimate = self.provider.update(packet, now)
         self.previous_velocity.copy_(packet.body.v_w)
-        previous_recoveries=self.supervisor.recoveries.clone()
-        entered=self.supervisor.step(self.estimate,self.physics_dt)
-        self.unload_force[entered]=self.force[entered]
-        self.unload_torque[entered]=self.torque[entered]
-        before_success=self.evaluator.success.clone()
-        before_failure=self.evaluator.failure.clone()
-        self.evaluator.consume(sample_id,self.physics_dt,truth,self.applied_terminal,self.applied_scale)
-        saturated=torch.zeros_like(self.applied_terminal) if self.reference is None else self.reference.saturated & ~self.applied_terminal
-        reward,_=self.reward_model.transition(self.previous_error,truth.contact_state.e_d,truth.contact_state.u_d,
-            truth.angle_rad,truth.angular_speed_rps,saturated,self.supervisor.recoveries>previous_recoveries,
-            self.evaluator.success & ~before_success,self.evaluator.failure & ~before_failure,self.physics_dt)
-        self.step_reward+=reward
+        previous_recoveries = self.supervisor.recoveries.clone()
+        entered = self.supervisor.step(self.estimate, self.physics_dt)
+        self.unload_force[entered] = self.force[entered]
+        self.unload_torque[entered] = self.torque[entered]
+        before_success = self.evaluator.success.clone()
+        before_failure = self.evaluator.failure.clone()
+        self.evaluator.consume(
+            sample_id, self.physics_dt, truth, self.applied_terminal, self.applied_scale
+        )
+        saturated = (
+            torch.zeros_like(self.applied_terminal)
+            if self.reference is None
+            else self.reference.saturated & ~self.applied_terminal
+        )
+        reward, _ = self.reward_model.transition(
+            self.previous_error,
+            truth.contact_state.e_d,
+            truth.contact_state.u_d,
+            truth.angle_rad,
+            truth.angular_speed_rps,
+            saturated,
+            self.supervisor.recoveries > previous_recoveries,
+            self.evaluator.success & ~before_success,
+            self.evaluator.failure & ~before_failure,
+            self.physics_dt,
+        )
+        self.step_reward += reward
         self.previous_error.copy_(truth.contact_state.e_d)
-        self.sample_count+=1
-        self.terminal_count+=self.applied_terminal.long()
-        self.false_positive+=(self.estimate.contact_estimate & ~truth.contact).long()
-        self.false_negative+=(~self.estimate.contact_estimate & truth.contact).long()
-        self.max_force=torch.maximum(self.max_force,truth.force_n)
-        self.truth=truth
-        self.last_consumed=sample_id
-        if self.cfg.log_mode!='train':
-            self.extras['physics'].append(dict(sample_id=sample_id,error=truth.contact_state.e_d.tolist(),velocity=truth.contact_state.u_d.tolist(),
-                contact=truth.contact.tolist(),estimated_contact=self.estimate.contact_estimate.tolist(),safe=truth.safe.tolist(),
-                force=truth.force_n.tolist(),angle=truth.angle_rad.tolist(),angular_speed=truth.angular_speed_rps.tolist(),
-                stage=self.memory.stage.tolist(),authority=self.supervisor.authority.tolist(),scale=self.applied_scale.tolist()))
+        self.sample_count += 1
+        self.terminal_count += self.applied_terminal.long()
+        self.false_positive += (self.estimate.contact_estimate & ~truth.contact).long()
+        self.false_negative += (~self.estimate.contact_estimate & truth.contact).long()
+        self.max_force = torch.maximum(self.max_force, truth.force_n)
+        first = truth.contact & ~self.contact_seen
+        self.contact_seen |= truth.contact
+        self.first_contact_error[first] = truth.contact_state.e_d[first]
+        self.first_contact_velocity[first] = truth.contact_state.u_d[first]
+        self.first_contact_angle[first] = truth.angle_rad[first]
+        self.first_contact_angular[first] = truth.angular_speed_rps[first]
+        self.first_contact_time[first] = self.evaluator.elapsed_s[first].float()
+        self.truth = truth
+        self.last_consumed = sample_id
+        if self.cfg.log_mode != "train":
+            self.extras["physics"].append(
+                dict(
+                    sample_id=sample_id,
+                    error=truth.contact_state.e_d.tolist(),
+                    velocity=truth.contact_state.u_d.tolist(),
+                    contact=truth.contact.tolist(),
+                    estimated_contact=self.estimate.contact_estimate.tolist(),
+                    safe=truth.safe.tolist(),
+                    force=truth.force_n.tolist(),
+                    angle=truth.angle_rad.tolist(),
+                    angular_speed=truth.angular_speed_rps.tolist(),
+                    stage=self.memory.stage.tolist(),
+                    authority=self.supervisor.authority.tolist(),
+                    scale=self.applied_scale.tolist(),
+                    reward=reward.tolist(),
+                    applied_terminal=self.applied_terminal.tolist(),
+                    raw_reference=(
+                        None
+                        if self.reference is None
+                        else self.reference.raw_velocity.tolist()
+                    ),
+                    applied_reference=self.memory.velocity.tolist(),
+                    acceleration=(
+                        None
+                        if self.reference is None
+                        else self.reference.final_acceleration.tolist()
+                    ),
+                    attitude_residual=(
+                        None
+                        if self.reference is None
+                        else self.reference.attitude_residual_rad.tolist()
+                    ),
+                )
+            )
 
-    def _pre_physics_step(self,actions):
+    def _pre_physics_step(self, actions):
         """Hold public policy actions for four physics samples; ignored actions are zeroed after authority transfer."""
-        if actions.shape!=(self.num_envs,4) or not torch.isfinite(actions).all(): raise ValueError('Finite N×4 action required')
-        self.action.copy_(actions.clamp(-1,1))
+        if actions.shape != (self.num_envs, 4) or not torch.isfinite(actions).all():
+            raise ValueError("Finite N×4 action required")
+        self.action.copy_(actions.clamp(-1, 1))
         self.step_reward.zero_()
-        self.extras['episodes']=[]
-        self.extras['physics']=[]
-        self.extras.pop('terminal_frame',None)
+        self.extras["episodes"] = []
+        self.extras["physics"] = []
+        self.extras.pop("terminal_frame", None)
+        self.extras.pop("terminal_observation", None)
+        self.extras.pop("external_truncation", None)
 
     def _apply_action(self):
         """Run estimate-only planning/control at 100 Hz, then submit the next kinematic target."""
-        self._consume(self._sim_step_counter-1)
-        authority=self.supervisor.authority
-        prior=self.memory.stage.clone()
-        active_action=torch.where(authority[:,None],self.action,torch.zeros_like(self.action))
+        self._consume(self._sim_step_counter - 1)
+        authority = self.supervisor.authority
+        prior = self.memory.stage.clone()
+        active_action = torch.where(
+            authority[:, None], self.action, torch.zeros_like(self.action)
+        )
         # The planner only sees control estimates; restore histories after takeover so invalid actions
         # cannot affect reward or subsequent reference memory.
-        saved=[x.clone() for x in (self.memory.velocity,self.memory.acceleration,self.memory.stage)]
-        reference=self.planner.step(active_action,self.estimate,self.memory,self.physics_dt,self._sim_step_counter*self.physics_dt)
-        for x,old in zip((self.memory.velocity,self.memory.acceleration,self.memory.stage),saved): x[~authority]=old[~authority]
-        self.stage_change+=(self.memory.stage-prior).abs()
-        self.saturation_count+=(reference.saturated & authority).long()
-        self.memory.supervisor.copy_(torch.nn.functional.one_hot(self.supervisor.state,4).float())
-        force,torque,_=self.executor.compute(reference,self.estimate.body)
-        self.force[:,0]=force
-        self.torque[:,0]=torque
+        saved = [
+            x.clone()
+            for x in (self.memory.velocity, self.memory.acceleration, self.memory.stage)
+        ]
+        reference = self.planner.step(
+            active_action,
+            self.estimate,
+            self.memory,
+            self.physics_dt,
+            self._sim_step_counter * self.physics_dt,
+        )
+        for x, old in zip(
+            (self.memory.velocity, self.memory.acceleration, self.memory.stage), saved
+        ):
+            x[~authority] = old[~authority]
+        self.stage_change += (self.memory.stage - prior).abs()
+        self.saturation_count += (reference.saturated & authority).long()
+        self.memory.supervisor.copy_(
+            torch.nn.functional.one_hot(self.supervisor.state, 4).float()
+        )
+        force, torque, _ = self.executor.compute(reference, self.estimate.body)
+        self.force[:, 0] = force
+        self.torque[:, 0] = torque
         self.applied_terminal.copy_(~authority)
         self.applied_scale.copy_(self.supervisor.scale.float())
-        terminal=~authority
-        self.force[terminal]=(self.unload_force*self.applied_scale[:,None,None])[terminal]
-        self.torque[terminal]=(self.unload_torque*self.applied_scale[:,None,None])[terminal]
-        self.reference=reference
-        self.robot.permanent_wrench_composer.set_forces_and_torques(body_ids=self.body_ids,forces=self.force,torques=self.torque)
+        terminal = ~authority
+        self.force[terminal] = (self.unload_force * self.applied_scale[:, None, None])[
+            terminal
+        ]
+        self.torque[terminal] = (
+            self.unload_torque * self.applied_scale[:, None, None]
+        )[terminal]
+        self.reference = reference
+        self.robot.permanent_wrench_composer.set_forces_and_torques(
+            body_ids=self.body_ids, forces=self.force, torques=self.torque
+        )
         self.driver.advance(self.physics_dt)
 
     def _get_dones(self):
         """Latch reset-before terminal evidence; every task deadline is an intrinsic termination."""
         self._consume(self._sim_step_counter)
-        deadline=self.evaluator.elapsed_s>=self.cfg.episode_length_s-1e-9
-        terminated=self.evaluator.success|self.evaluator.failure|deadline
-        self.episode_return+=self.step_reward
-        ids=terminated.nonzero().flatten()
-        obs=self._get_observations()['policy']
+        deadline = self.evaluator.elapsed_s >= self.cfg.episode_length_s - 1e-9
+        terminated = self.evaluator.success | self.evaluator.failure | deadline
+        self.episode_return += self.step_reward
+        cut = self.external_cut & ~terminated
+        ids = (terminated | cut).nonzero().flatten()
+        obs = self._get_observations()["policy"]
+        if cut.any():
+            self.extras["external_truncation"] = cut.clone()
+            self.extras["terminal_observation"] = obs.clone()
         for i in ids.tolist():
-            e=self.evaluator
-            self.extras['episodes'].append(dict(env_id=i,scenario_seed=int(self.scene_seed[i]),success=bool(e.success[i]),
-                reason=e.REASONS[int(e.failure_code[i])] if e.failure[i] else 'success' if e.success[i] else 'deadline',
-                elapsed_s=float(e.elapsed_s[i]),return_=float(self.episode_return[i]),support_s=float(e.support_s[i]),unload_s=float(e.unload_s[i]),retention_s=float(e.retention_s[i]),
-                error_m=self.truth.contact_state.e_d[i].tolist(),velocity_mps=self.truth.contact_state.u_d[i].tolist(),
-                angle_rad=float(self.truth.angle_rad[i]),angular_speed_rps=float(self.truth.angular_speed_rps[i]),max_force_n=float(self.max_force[i]),
-                false_contact_samples=int(self.false_positive[i]),missed_contact_samples=int(self.false_negative[i]),
-                authority_transferred_fraction=float(self.terminal_count[i]/self.sample_count[i].clamp_min(1)),
-                saturation_fraction=float(self.saturation_count[i]/self.sample_count[i].clamp_min(1)),stage_variation=float(self.stage_change[i]),
-                recoveries=int(self.supervisor.recoveries[i]),terminal_observation=obs[i].tolist(),terminated=True,truncated=False,bootstrap=0.))
-        if ids.numel() and self.render_mode=='rgb_array':
+            e = self.evaluator
+            self.extras["episodes"].append(
+                dict(
+                    env_id=i,
+                    scenario_seed=int(self.scene_seed[i]),
+                    success=bool(e.success[i]),
+                    reason=(
+                        e.REASONS[int(e.failure_code[i])]
+                        if e.failure[i]
+                        else (
+                            "success"
+                            if e.success[i]
+                            else "external_cut" if cut[i] else "deadline"
+                        )
+                    ),
+                    elapsed_s=float(e.elapsed_s[i]),
+                    return_=float(self.episode_return[i]),
+                    support_s=float(e.support_s[i]),
+                    unload_s=float(e.unload_s[i]),
+                    retention_s=float(e.retention_s[i]),
+                    error_m=self.truth.contact_state.e_d[i].tolist(),
+                    velocity_mps=self.truth.contact_state.u_d[i].tolist(),
+                    first_contact_seen=bool(self.contact_seen[i]),
+                    first_contact_s=float(self.first_contact_time[i]),
+                    first_contact_error_m=self.first_contact_error[i].tolist(),
+                    first_contact_velocity_mps=self.first_contact_velocity[i].tolist(),
+                    first_contact_angle_rad=float(self.first_contact_angle[i]),
+                    first_contact_angular_rps=float(self.first_contact_angular[i]),
+                    angle_rad=float(self.truth.angle_rad[i]),
+                    angular_speed_rps=float(self.truth.angular_speed_rps[i]),
+                    max_force_n=float(self.max_force[i]),
+                    false_contact_samples=int(self.false_positive[i]),
+                    missed_contact_samples=int(self.false_negative[i]),
+                    authority_transferred_fraction=float(
+                        self.terminal_count[i] / self.sample_count[i].clamp_min(1)
+                    ),
+                    saturation_fraction=float(
+                        self.saturation_count[i] / self.sample_count[i].clamp_min(1)
+                    ),
+                    stage_variation=float(self.stage_change[i]),
+                    recoveries=int(self.supervisor.recoveries[i]),
+                    terminal_observation=obs[i].tolist(),
+                    terminated=bool(terminated[i]),
+                    truncated=bool(cut[i]),
+                    bootstrap=0.0 if terminated[i] else None,
+                )
+            )
+        if ids.numel() and self.render_mode == "rgb_array":
             self.sim.render()
-            self.extras['terminal_frame']=self.render()
-        return terminated,torch.zeros_like(terminated)
+            self.extras["terminal_frame"] = self.render()
+        return terminated, cut
 
     def _get_rewards(self):
         """Return the independent RewardModel sum over solved physical samples."""
@@ -203,73 +387,139 @@ class ShipLandingV2(DirectRLEnv):
 
     def _get_observations(self):
         """Encode deployment state only, with physical remaining task time."""
-        remaining=(self.cfg.episode_length_s-self.evaluator.elapsed_s).clamp_min(0).float()
-        return {'policy':self.encoder.encode(self.estimate,self.memory,remaining)}
+        remaining = (
+            (self.cfg.episode_length_s - self.evaluator.elapsed_s).clamp_min(0).float()
+        )
+        return {"policy": self.encoder.encode(self.estimate, self.memory, remaining)}
 
-    def _reset_idx(self,env_ids):
+    def _reset_idx(self, env_ids):
         """Reset selected physics, sensor queue and control/evaluation histories with no global step."""
-        ids=self.robot._ALL_INDICES if env_ids is None else env_ids
+        ids = self.robot._ALL_INDICES if env_ids is None else env_ids
         super()._reset_idx(ids)
-        base_seeds=self.cfg.scenario_seeds or [int(self.cfg.seed or 0)+i for i in range(self.num_envs)]
-        seeds=[base_seeds[(int(i)+int(self.episode_index[i])*self.num_envs)%len(base_seeds)] for i in ids.tolist()]
-        self.scene_seed[ids]=torch.tensor(seeds,device=self.device)
-        self.trajectory.reset(ids,seeds,self.terrain.env_origins[ids])
+        base_seeds = self.cfg.scenario_seeds or [
+            int(self.cfg.seed or 0) + i for i in range(self.num_envs)
+        ]
+        seeds = [
+            base_seeds[
+                (int(i) + int(self.episode_index[i]) * self.num_envs) % len(base_seeds)
+            ]
+            for i in ids.tolist()
+        ]
+        self.scene_seed[ids] = torch.tensor(seeds, device=self.device)
+        self.trajectory.reset(ids, seeds, self.terrain.env_origins[ids])
         self.driver.reset(ids)
         self.provider.reset(ids)
         self.memory.reset(ids)
         self.supervisor.reset(ids)
-        self.evaluator.reset(ids,self._sim_step_counter)
-        for x in (self.force,self.torque,self.unload_force,self.unload_torque,self.previous_velocity,self.sample_count,self.terminal_count,
-                  self.false_positive,self.false_negative,self.max_force,self.saturation_count,self.stage_change,self.episode_return): x[ids]=0
-        self.applied_terminal[ids]=False
-        self.applied_scale[ids]=1
-        deck=self.driver.read_state()
-        state=self.robot.data.default_root_state[ids].clone()
-        for k,(i,seed) in enumerate(zip(ids.tolist(),seeds)):
-            rng=np.random.default_rng(seed+901)
-            easy=self.trajectory.cfg['easy']
-            radius=rng.uniform(0,.02 if easy else .30)
-            theta=rng.uniform(-np.pi,np.pi)
-            clearance=.25 if easy else rng.uniform(.4,1.)
-            offset=state.new_tensor([radius*np.cos(theta)+self.vehicle.r_dc_m[0],radius*np.sin(theta)+self.vehicle.r_dc_m[1],clearance+.035])
-            state[k,:3]=deck.p_w[i]+quat_apply(deck.q_w[i:i+1],offset[None])[0]
-            state[k,3:7]=state.new_tensor([1,0,0,0])
-            state[k,7:]=0
-        self.robot.write_root_pose_to_sim(state[:,:7],ids)
-        self.robot.write_root_velocity_to_sim(state[:,7:],ids)
-        self.robot.write_joint_state_to_sim(self.robot.data.default_joint_pos[ids],self.robot.data.default_joint_vel[ids],None,ids)
-        self.estimate=self.provider.update(self._sensor_packet(self._sim_step_counter*self.physics_dt,ids=ids),self._sim_step_counter*self.physics_dt)
-        self.previous_error[ids]=self.estimate.contact.e_d[ids]
-        self.episode_index[ids]+=1
+        self.evaluator.reset(ids, self._sim_step_counter)
+        for x in (
+            self.force,
+            self.torque,
+            self.unload_force,
+            self.unload_torque,
+            self.previous_velocity,
+            self.sample_count,
+            self.terminal_count,
+            self.false_positive,
+            self.false_negative,
+            self.max_force,
+            self.saturation_count,
+            self.stage_change,
+            self.episode_return,
+            self.external_cut,
+            self.contact_seen,
+            self.first_contact_error,
+            self.first_contact_velocity,
+            self.first_contact_angle,
+            self.first_contact_angular,
+            self.first_contact_time,
+        ):
+            x[ids] = 0
+        self.applied_terminal[ids] = False
+        self.applied_scale[ids] = 1
+        deck = self.driver.read_state()
+        state = self.robot.data.default_root_state[ids].clone()
+        for k, (i, seed) in enumerate(zip(ids.tolist(), seeds)):
+            rng = np.random.default_rng(seed + 901)
+            easy = self.trajectory.cfg["easy"]
+            radius = rng.uniform(0, 0.02 if easy else 0.30)
+            theta = rng.uniform(-np.pi, np.pi)
+            clearance = 0.25 if easy else rng.uniform(0.4, 1.0)
+            offset = state.new_tensor(
+                [
+                    radius * np.cos(theta) + self.vehicle.r_dc_m[0],
+                    radius * np.sin(theta) + self.vehicle.r_dc_m[1],
+                    clearance + 0.035,
+                ]
+            )
+            state[k, :3] = (
+                deck.p_w[i] + quat_apply(deck.q_w[i : i + 1], offset[None])[0]
+            )
+            state[k, 3:7] = state.new_tensor([1, 0, 0, 0])
+            state[k, 7:] = 0
+        self.robot.write_root_pose_to_sim(state[:, :7], ids)
+        self.robot.write_root_velocity_to_sim(state[:, 7:], ids)
+        self.robot.write_joint_state_to_sim(
+            self.robot.data.default_joint_pos[ids],
+            self.robot.data.default_joint_vel[ids],
+            None,
+            ids,
+        )
+        self.estimate = self.provider.update(
+            self._sensor_packet(self._sim_step_counter * self.physics_dt, ids=ids),
+            self._sim_step_counter * self.physics_dt,
+        )
+        self.previous_error[ids] = self.estimate.contact.e_d[ids]
+        self.episode_index[ids] += 1
         # DirectRLEnv will consume only samples newer than this cursor after reset.
-        self.last_consumed=self._sim_step_counter
+        self.last_consumed = self._sim_step_counter
 
-    def reset(self,seed=None,options=None):
+    def reset(self, seed=None, options=None):
         """Expose indexed resets through the public API while retaining ordinary SDK full reset."""
-        if seed is not None: self.episode_index.zero_()
-        if options is None or 'env_ids' not in options: return super().reset(seed=seed,options=options)
-        ids=torch.as_tensor(options['env_ids'],device=self.device,dtype=torch.long)
-        if ids.ndim!=1 or ids.unique().numel()!=len(ids) or torch.any((ids<0)|(ids>=self.num_envs)):
-            raise ValueError('Invalid reset indices')
+        if seed is not None:
+            self.episode_index.zero_()
+        if options is None or "env_ids" not in options:
+            return super().reset(seed=seed, options=options)
+        ids = torch.as_tensor(options["env_ids"], device=self.device, dtype=torch.long)
+        if (
+            ids.ndim != 1
+            or ids.unique().numel() != len(ids)
+            or torch.any((ids < 0) | (ids >= self.num_envs))
+        ):
+            raise ValueError("Invalid reset indices")
         self._reset_idx(ids)
         self.scene.write_data_to_sim()
         self.sim.forward()
-        return self._get_observations(),self.extras
+        return self._get_observations(), self.extras
 
-    def set_profile(self,profile,scenario_seeds):
+    def request_external_truncation(self, env_ids):
+        """Request a sampling interruption after the next public step, without declaring task failure."""
+        self.external_cut[env_ids] = True
+
+    def set_profile(self, profile, scenario_seeds):
         """Select a declared episode distribution; caller must next use public reset before stepping."""
-        self.cfg.profile=profile
-        self.cfg.scenario_seeds=list(scenario_seeds)
-        self.trajectory=DeckTrajectory(self.num_envs,self.device,profile)
-        self.driver.trajectory=self.trajectory
-        xy=self.trajectory.cfg.get('target_xy_m',[0.,0.])
-        self.vehicle=VehicleModel(r_dc_m=(*xy,0.))
-        self.provider.model=self.encoder.model=self.planner.model=self.vehicle
+        self.cfg.profile = profile
+        self.cfg.scenario_seeds = list(scenario_seeds)
+        self.trajectory = DeckTrajectory(self.num_envs, self.device, profile)
+        self.driver.trajectory = self.trajectory
+        xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
+        self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
+        self.provider.model = self.encoder.model = self.planner.model = self.vehicle
 
     def get_debug_state(self):
         """Return cloned acceptance-only state; formal actors must use policy observations."""
-        return dict(deck_pose=self.deck.root_physx_view.get_transforms().clone(),deck_twist=self.deck.root_physx_view.get_velocities().clone(),
-            robot_pose=self.robot.root_physx_view.get_root_transforms().clone(),robot_twist=self.robot.root_physx_view.get_root_velocities().clone(),
-            clock=self.driver.clock.clone(),targets=self.driver.targets.clone(),velocity=self.memory.velocity.clone(),stage=self.memory.stage.clone(),
-            sensor_stamp=self.provider.stamp.clone(),support=self.supervisor.support_s.clone(),evaluation=self.evaluator.elapsed_s.clone(),
-            sim_time=torch.full((self.num_envs,),self.sim.current_time),samples=self.sample_count.clone())
+        return dict(
+            deck_pose=self.deck.root_physx_view.get_transforms().clone(),
+            deck_twist=self.deck.root_physx_view.get_velocities().clone(),
+            robot_pose=self.robot.root_physx_view.get_root_transforms().clone(),
+            robot_twist=self.robot.root_physx_view.get_root_velocities().clone(),
+            clock=self.driver.clock.clone(),
+            targets=self.driver.targets.clone(),
+            velocity=self.memory.velocity.clone(),
+            stage=self.memory.stage.clone(),
+            sensor_stamp=self.provider.stamp.clone(),
+            support=self.supervisor.support_s.clone(),
+            evaluation=self.evaluator.elapsed_s.clone(),
+            sim_time=torch.full((self.num_envs,), self.sim.current_time),
+            samples=self.sample_count.clone(),
+        )
