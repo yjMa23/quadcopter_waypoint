@@ -1,7 +1,7 @@
 {
   "branch": "refactor/target-driven-hierarchical-landing-v2",
   "baseline_commit": "ab8505b01fda4ee41bc620fbab2c87c947f2ed95",
-  "source_commit": "82edd72a81e14ad0cab598d90efa5ca6e431d6a6",
+  "source_commit": "a0a37cf5116ed0f6ca1ae1bd2813bb7ec1ef5f90",
   "formal_evaluation_commit": "551e7180be6a0418bccf8de5b8c99f23e5b7518b",
   "point_contract_fix": "Root-link pose and velocity use explicit link aliases; current model COM offsets exactly zero, so formal trajectories unchanged.",
   "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
@@ -235,7 +235,7 @@
   },
   "legacy_asset_inventory": "legacy_assets.json",
   "artifact_inventory": "artifacts.json",
-  "artifact_count": 1231,
+  "artifact_count": 1233,
   "state_boundary_regression": {
     "run_completed": true,
     "actual_sensor_truth_future_boundary": "PASS",
@@ -245,5 +245,7 @@
     "truth_cache_restored": true,
     "policy_evaluation": false
   },
-  "review_deferred_findings": []
+  "review_deferred_findings": [],
+  "execution_scope_closed": true,
+  "overall_method_complete": false
 }

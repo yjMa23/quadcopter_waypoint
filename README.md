@@ -2,7 +2,7 @@
 
 基于 Isaac Lab External Project 的四旋翼运动甲板自主降落项目。当前研究定位以 [最终研究目标](docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md) 为准：RL 学习三维甲板相对接触点速度与连续阶段，解析层协调可执行参考，面向视觉估计与真实 PX4 低层。历史 RL 任务与 benchmark 保留原语义。
 
-当前主线：[Target-driven Hierarchical Landing v2](docs/landing_v2/README.md)。
+当前主线：[Target-driven Hierarchical Landing v2](docs/landing_v2/README.md)。新任务直接继承SDK基类，39D因果估计观测，统一公开step；移动/旋转规则基线实际成功。四个有界PPO结果仍失败，教师预算审计FAIL，PX4 SITL未运行；[分项验收、checkpoint、实际命令和成功/失败视频](docs/landing_v2/acceptance.md)。不宣称最终方法完成。
 
 2026-11-10 历史可回退入口：[CPU Reference Landing Loop v1 验收](docs/cpu_reference_loop_acceptance.md)。新任务 `Isaac-Quadcopter-ShipLanding-Px4ReferenceLoop-Direct-v1` 使用42维公开观测、`env.step(action)` 和物理时间支持→卸载→保持流程。规则基线9个easy用例与三种16-env批量各32回合通过；PPO仅验证5+2次更新/保存/加载/恢复，**不表示策略已学会着陆**。完整命令、逐回合结果和成功/失败视频见验收文档。新版仅验收CPU，旧22维checkpoint/RMS不兼容，新GPU接触路径未资格化。
 
