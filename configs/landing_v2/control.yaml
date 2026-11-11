@@ -1,0 +1,12 @@
+version: route-a-velocity-acceleration-yaw-v2
+max_speed_mps: 0.8
+max_reference_acceleration_mps2: 2.0
+max_reference_jerk_mps3: 8.0
+max_acceleration_mps2: 5.0
+max_tilt_deg: 35.0
+terminal_acceleration_slack_mps2: 0.35
+stage_rate_per_s: 1.5
+velocity_gain: [2.0, 2.0, 2.5]
+sensor_latency_s: 0.02
+sensor_position_noise_std_m: 0.0
+sensor_velocity_noise_std_mps: 0.0

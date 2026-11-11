@@ -45,3 +45,22 @@ class DeckDriver:
         twist = self.view.get_velocities().clone()
         offset = quat_apply(q,raw.new_tensor([0,0,.02]).expand(len(raw),3))
         return KinematicState(raw[:,:3]+offset,q,twist[:,:3]+torch.cross(twist[:,3:],offset,dim=-1),twist[:,3:])
+
+
+class VelocitySurrogate:
+    """100 Hz SIM_MODEL_ONLY Route A executor, reusing the established attitude/rate response."""
+
+    def __init__(self, mass, inertia, limits):
+        """Bind simulator-read mass/inertia and matching velocity/tilt limits."""
+        from quadcopter_waypoint.utils.vectorized_px4_like_controller import VectorizedPx4LikeController, VectorizedPx4LikeControllerConfig
+        self.mass,self.inertia,self.limits=mass,inertia,limits
+        self.controller=VectorizedPx4LikeController(VectorizedPx4LikeControllerConfig(max_acceleration=limits.max_acceleration,max_tilt_rad=limits.max_tilt_rad))
+
+    def compute(self, reference, body):
+        """Produce body-FLU simulation wrench from the final, coherent acceleration/attitude pair."""
+        from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply_inverse
+        # The existing controller has no FF argument. Equivalent velocity error reproduces the
+        # final acceleration exactly, preserving its proven thrust and attitude/rate response.
+        equivalent_v=body.v_w+reference.final_acceleration/body.v_w.new_tensor(self.limits.velocity_gain)
+        return self.controller.compute(equivalent_v,body.v_w,body.q_w,quat_apply_inverse(body.q_w,body.omega_w),
+                                       self.mass,self.inertia,9.81,attitude_reference_wxyz=reference.attitude_wxyz)
