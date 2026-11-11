@@ -1,0 +1,9 @@
+# Envelope limits are engineering pilot ranges, not sea-state certification.
+static_easy: {velocity: 0.0, heave: 0.0, tilt_deg: 0.0, yaw_deg: 0.0, easy: true}
+translation_easy: {velocity: 0.1, heave: 0.0, tilt_deg: 0.0, yaw_deg: 0.0, easy: true}
+heave_easy: {velocity: 0.0, heave: 0.03, tilt_deg: 0.0, yaw_deg: 0.0, easy: true}
+approach_static: {velocity: 0.0, heave: 0.0, tilt_deg: 0.0, yaw_deg: 0.0, easy: false}
+moving_warm: {velocity: 0.15, heave: 0.06, tilt_deg: 0.0, yaw_deg: 0.0, easy: false}
+rotating_warm: {velocity: 0.0, heave: 0.0, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03]}
+combined_warm: {velocity: 0.15, heave: 0.06, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03]}
+legacy_mixed_stress: {velocity: 0.2, heave: 0.12, tilt_deg: 5.0, yaw_deg: 0.0, easy: false}

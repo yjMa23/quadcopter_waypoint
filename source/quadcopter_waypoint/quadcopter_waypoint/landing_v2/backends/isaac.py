@@ -1,0 +1,47 @@
+"""Qualified CPU target/reset and raw-state boundaries; importable without Kit."""
+import torch
+from ..contracts import KinematicState
+from quadcopter_waypoint.utils.deck_kinematic_motion import reset_kinematic_native_state, submit_pose_target
+from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply, world_angular_velocity_from_quat_delta
+
+
+class DeckDriver:
+    """Drive native kinematic targets at physics rate, preserving indexed reset isolation."""
+
+    def __init__(self, asset, trajectory):
+        """Allocate a persistent full-view target buffer on the native body's device."""
+        self.asset, self.trajectory = asset, trajectory
+        self.view = asset.root_physx_view
+        self.targets = self.view.get_transforms().clone()
+        self.clock = torch.zeros(self.view.count,device=self.targets.device,dtype=torch.float64)
+        self.pose = torch.cat((self.targets[:,:3],self.targets[:,6:],self.targets[:,3:6]),-1).clone()
+        self.twist = torch.zeros(self.view.count,6,device=self.targets.device)
+        self.ids = torch.arange(self.view.count,device=self.targets.device)
+
+    def reset(self, ids):
+        """Reset selected native twist/pose/targets without a global solve; retain other rows."""
+        self.clock[ids] = 0
+        pose,_ = self.trajectory.sample(self.clock)
+        reset_kinematic_native_state(self.view,ids)
+        self.asset.write_root_pose_to_sim(pose[ids].float(),ids)
+        submit_pose_target(self.view,self.targets,pose[ids].float(),ids)
+        self.pose[ids] = pose[ids].float()
+        self.twist[ids] = 0
+
+    def advance(self, dt):
+        """Submit the upcoming endpoint, recording interval twist rather than endpoint derivative."""
+        previous = self.pose.clone()
+        self.clock += dt
+        pose,_ = self.trajectory.sample(self.clock)
+        self.pose.copy_(pose.float())
+        submit_pose_target(self.view,self.targets,self.pose,self.ids)
+        self.twist[:,:3] = (self.pose[:,:3]-previous[:,:3])/dt
+        self.twist[:,3:] = world_angular_velocity_from_quat_delta(previous[:,3:],self.pose[:,3:],dt)
+
+    def read_state(self):
+        """Read solved native state and shift COM to the top-centre deck frame (metres)."""
+        raw = self.view.get_transforms().clone()
+        q = torch.cat((raw[:,6:],raw[:,3:6]),-1)
+        twist = self.view.get_velocities().clone()
+        offset = quat_apply(q,raw.new_tensor([0,0,.02]).expand(len(raw),3))
+        return KinematicState(raw[:,:3]+offset,q,twist[:,:3]+torch.cross(twist[:,3:],offset,dim=-1),twist[:,3:])
