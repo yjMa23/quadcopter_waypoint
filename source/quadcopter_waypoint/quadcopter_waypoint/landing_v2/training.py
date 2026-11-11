@@ -1,5 +1,6 @@
 """Stock PPO integration helpers; no PPO algorithm or advantage estimator is reimplemented."""
 
+from contextlib import contextmanager
 import torch
 import yaml
 from .motion import CONFIG_ROOT
@@ -21,6 +22,26 @@ def bootstrap_value(terminated, truncated, next_value, terminal_next_value):
         torch.zeros_like(next_value),
         torch.where(truncated, terminal_next_value, next_value),
     )
+
+
+@contextmanager
+def preserve_training_rng():
+    """Preserve Python/NumPy/Torch CPU/CUDA streams across seeded validation; restore even on failure."""
+    import random
+    import numpy as np
+
+    python_state = random.getstate()
+    numpy_state = np.random.get_state()
+    torch_state = torch.get_rng_state()
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    try:
+        yield
+    finally:
+        random.setstate(python_state)
+        np.random.set_state(numpy_state)
+        torch.set_rng_state(torch_state)
+        if cuda_state is not None:
+            torch.cuda.set_rng_state_all(cuda_state)
 
 
 def register_agent(runner, context):
@@ -166,21 +187,22 @@ def register_agent(runner, context):
                         """Use current frozen means without altering the PPO model's RMS or RNG."""
                         return deterministic_action(model, observation)
 
-                for p in (
-                    "approach_static",
-                    "moving_warm",
-                    "rotating_warm",
-                    "combined_warm",
-                ):
-                    evaluate(
-                        context["env"],
-                        p,
-                        View(),
-                        32,
-                        2000,
-                        context["output"] / f"validation_{self.epoch_num}" / p,
-                        log_mode="train",
-                    )
+                with preserve_training_rng():
+                    for p in (
+                        "approach_static",
+                        "moving_warm",
+                        "rotating_warm",
+                        "combined_warm",
+                    ):
+                        evaluate(
+                            context["env"],
+                            p,
+                            View(),
+                            32,
+                            2000,
+                            context["output"] / f"validation_{self.epoch_num}" / p,
+                            log_mode="train",
+                        )
                 context["env"].unwrapped.set_profile(profile, list(range(1000, 1128)))
                 self.obs = self.env_reset()
                 self.dones.zero_()

@@ -18,8 +18,11 @@ def options(parser):
         default="rules",
     )
     parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--compare-checkpoints", type=Path, nargs="+")
     parser.add_argument("--episodes", type=int, default=32)
     parser.add_argument("--matrix", action="store_true")
+    parser.add_argument("--profiles", nargs="+")
+    parser.add_argument("--stage-mode", choices=("learned", "fixed"), default="learned")
     parser.add_argument("--reward-check", action="store_true")
     parser.add_argument("--dev-easy", action="store_true")
     parser.add_argument(
@@ -41,7 +44,11 @@ try:
         policy = FrozenPolicy(
             args.checkpoint, expected=metadata(env.unwrapped.cfg.to_dict())
         )
-    profiles = (
+    if args.policy == "checkpoint" and args.stage_mode == "fixed":
+        from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy
+
+        policy = FixedStagePolicy(policy)
+    profiles = args.profiles or (
         [
             "static_easy",
             "translation_easy",
@@ -55,19 +62,48 @@ try:
         else [args.profile]
     )
     results = []
-    for profile in profiles:
-        results.append(
-            evaluate(
-                env,
-                profile,
-                policy,
-                args.episodes,
-                args.seed,
-                args.output_dir / profile,
-                args.video,
-                args.log_mode,
+    if args.compare_checkpoints:
+        from quadcopter_waypoint.landing_v2.checkpoint import FrozenPolicy, metadata
+        from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy
+
+        policies = [("rules", "rules"), ("fixed_stage", "fixed_stage")]
+        for path in args.compare_checkpoints:
+            neural = FrozenPolicy(path, expected=metadata(env.unwrapped.cfg.to_dict()))
+            label = path.parent.name
+            policies.extend(
+                [(label, neural), (label + "_fixed", FixedStagePolicy(neural))]
             )
-        )
+        for label, chosen in policies:
+            for profile in profiles:
+                results.append(
+                    dict(
+                        policy=label,
+                        **evaluate(
+                            env,
+                            profile,
+                            chosen,
+                            args.episodes,
+                            args.seed,
+                            args.output_dir / label / profile,
+                            args.video,
+                            args.log_mode,
+                        )
+                    )
+                )
+    else:
+        for profile in profiles:
+            results.append(
+                evaluate(
+                    env,
+                    profile,
+                    policy,
+                    args.episodes,
+                    args.seed,
+                    args.output_dir / profile,
+                    args.video,
+                    args.log_mode,
+                )
+            )
     if args.dev_easy:
         for profile in ("static_easy", "translation_easy", "heave_easy"):
             results.append(

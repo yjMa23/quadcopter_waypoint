@@ -48,10 +48,14 @@ class LandingEvaluator:
         support = active & (previous == 0)
         self.support_s[support & truth.safe] += dt
         self.support_s[support & ~truth.safe] = 0
-        self.support_confirmed |= self.support_s >= self.durations[0] - 1e-9
+        # Confirmation is current while flying: an old supported episode fragment cannot
+        # authorize a later estimated handover after real support has been lost.
+        self.support_confirmed[support] = (
+            self.support_s[support] >= self.durations[0] - 1e-9
+        )
         fatal = active & truth.fatal
         premature = active & applied_terminal & ~self.support_confirmed
-        lost = active & (previous == 1) & ~truth.contact
+        lost = active & ((previous == 1) | applied_terminal) & ~truth.contact
         retain_bad = active & (previous == 2) & (~truth.safe | (applied_scale > 1e-7))
         # Assign priority explicitly: fatal overrides every other candidate event in this interval.
         for flag, code in ((retain_bad, 4), (lost, 3), (premature, 2), (fatal, 1)):

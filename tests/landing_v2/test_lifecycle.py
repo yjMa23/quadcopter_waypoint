@@ -64,3 +64,22 @@ def test_executed_zero_output_hold_is_required_for_success():
         feed(e, i, unload=True, scale=0.0)
     assert e.success.item() and not e.failure.item()
     assert e.elapsed_s.item() == pytest.approx(1.52)
+
+
+def test_historical_support_does_not_authorize_a_later_premature_handover():
+    """A support loss before unload invalidates confirmation and requires a new continuous interval."""
+    e = LandingEvaluator(1, "cpu")
+    for i in range(1, 13):
+        feed(e, i)
+    feed(e, 13, contact=False, safe=False)
+    feed(e, 14, unload=True, scale=0.99)
+    assert e.failure.item() and not e.success.item()
+
+
+def test_contact_loss_on_first_unload_interval_is_failure():
+    """The first actually-unloading interval cannot evade contact-loss checks via the prior phase."""
+    e = LandingEvaluator(1, "cpu")
+    for i in range(1, 13):
+        feed(e, i)
+    feed(e, 13, contact=False, safe=False, unload=True, scale=0.99)
+    assert e.failure.item()

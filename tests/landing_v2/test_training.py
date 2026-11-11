@@ -107,3 +107,39 @@ def test_completed_teacher_rows_cannot_start_more_descent_attempts():
     action = teacher_action_for_active_rows(obs, torch.tensor([False, True]))
     assert action[0, 2] < 0 and action[0, 3] > 0
     assert action[1].tolist() == [0.0, 0.0, 0.0, -1.0]
+
+
+def test_stage_ablation_changes_only_public_stage_action(tmp_path):
+    """Fixed-stage evaluation must preserve all three neural velocity outputs exactly."""
+    from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy
+    from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
+
+    model = build_model()
+    path = tmp_path / "policy.pth"
+    save_policy(path, model)
+    base = FrozenPolicy(path)
+    obs = torch.zeros(2, OBS_SCHEMA.dim)
+    before = base.action(obs)
+    after = FixedStagePolicy(base).action(obs)
+    torch.testing.assert_close(before[:, :3], after[:, :3], atol=0, rtol=0)
+    assert after[:, 3].tolist() == [1.0, 1.0]
+
+
+def test_periodic_validation_cannot_reseed_the_training_random_stream():
+    """Evaluation seed2000 must not overwrite Python/NumPy/Torch exploration RNG states."""
+    import random
+    import numpy as np
+    from quadcopter_waypoint.landing_v2.training import preserve_training_rng
+
+    random.seed(42)
+    np.random.seed(42)
+    torch.manual_seed(42)
+    before = (random.getstate(), np.random.get_state(), torch.get_rng_state().clone())
+    with preserve_training_rng():
+        random.seed(2000)
+        np.random.seed(2000)
+        torch.manual_seed(2000)
+        torch.rand(5)
+    assert random.getstate() == before[0]
+    assert np.array_equal(np.random.get_state()[1], before[1][1])
+    assert torch.equal(torch.get_rng_state(), before[2])

@@ -3,6 +3,7 @@
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,9 +42,19 @@ def main():
     py = Path(
         "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python"
     )
+    environment = os.environ.copy()
+    repository = Path(__file__).resolve().parents[2]
+    environment["PYTHONPATH"] = (
+        str(repository / ".deps/physics-rate/site-packages")
+        + os.pathsep
+        + str(repository / "source/quadcopter_waypoint")
+    )
+    environment["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
+    environment["PYTHONNOUSERSITE"] = "1"
     run = subprocess.run(
         [str(py), "-m", "pytest", "-q", "tests/landing_v2/test_px4_contract.py"],
         cwd=Path(__file__).resolve().parents[2],
+        env=environment,
         capture_output=True,
         text=True,
     )

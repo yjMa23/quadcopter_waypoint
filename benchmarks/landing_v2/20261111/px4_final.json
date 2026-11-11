@@ -1,0 +1,21 @@
+{
+  "mode": "sitl",
+  "deployment_gate": "NOT_RUN",
+  "vehicle": "SIM_MODEL_ONLY",
+  "ros_setup": true,
+  "tools": {
+    "ros2": "/opt/ros/humble/bin/ros2",
+    "gz": null,
+    "MicroXRCEAgent": null,
+    "px4": null,
+    "docker": "/usr/bin/docker"
+  },
+  "modules": {
+    "rclpy": true,
+    "px4_msgs": false
+  },
+  "firmware_version": null,
+  "endpoint": null,
+  "reason": "No identified local PX4 SITL process/firmware/messages/agent; no connection attempted.",
+  "message_contract": "PASS"
+}

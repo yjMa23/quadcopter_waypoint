@@ -3,6 +3,7 @@
 import csv
 import gzip
 import json
+import subprocess
 from pathlib import Path
 
 
@@ -80,6 +81,8 @@ def evaluate(
         writer.writerows(rows)
     result = dict(
         run_completed=True,
+        num_envs=task.num_envs,
+        simulator_transitions=(step + 1) * task.num_envs,
         profile=profile,
         episodes=len(rows),
         agent_success=sum(r["success"] for r in rows),
@@ -95,6 +98,9 @@ def evaluate(
     (output / "manifest.json").write_text(
         json.dumps(
             dict(
+                source_commit=subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], text=True
+                ).strip(),
                 command=__import__("sys").argv,
                 config=task.cfg.to_dict(),
                 contract=task.contract,

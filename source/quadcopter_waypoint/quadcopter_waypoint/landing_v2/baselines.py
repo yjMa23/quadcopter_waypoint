@@ -39,3 +39,17 @@ def teacher_action_for_active_rows(observation, completed):
     action = baseline_action(observation)
     action[completed] = action.new_tensor([0.0, 0.0, 0.0, -1.0])
     return action
+
+
+class FixedStagePolicy:
+    """Action-interface stage ablation around a public-observation neural policy."""
+
+    def __init__(self, policy):
+        """Keep the same policy and velocity outputs; request maximal fixed stage only."""
+        self.policy = policy
+
+    def action(self, observation):
+        """Return unchanged normalized xyz velocity actions with fourth action fixed at +1."""
+        action = self.policy.action(observation).clone()
+        action[:, 3] = 1.0
+        return action
