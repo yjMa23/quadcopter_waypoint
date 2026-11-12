@@ -1,4 +1,4 @@
-"""Recovery-only diagnostics and durable admission; never supplies a PPO loss or return."""
+"""Bounded PPO diagnostics and durable admission; never supplies a PPO loss or return."""
 
 from contextlib import contextmanager
 from copy import deepcopy
@@ -54,7 +54,7 @@ def source_fingerprint():
 
 
 def load_protocol(path):
-    """Load an experiment; recovery must match the frozen canonical YAML, including its root."""
+    """Load pilot settings or require an exact canonical bounded protocol, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
     canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG}
     identifier = protocol.get("protocol_id")
@@ -108,7 +108,7 @@ def validate_recovery_args(args, protocol, role):
 
 
 def resolved_params(protocol, arm, output):
-    """Resolve one arm into stock Runner parameters; only lr_schedule differs between arms."""
+    """Resolve a registered arm into stock Runner parameters without replacing PPO calculations."""
     from .checkpoint import AGENT_CFG
 
     params = yaml.safe_load(AGENT_CFG.read_text())
@@ -156,7 +156,7 @@ def offline_agent(protocol, arm, output, probe):
 
 
 def prepare_recovery(protocol):
-    """Save both resolved arms and real no-step initialization evidence before the BC panel."""
+    """Run protocol-specific offline preflight; legacy recovery retains its two-arm comparison."""
     from .checkpoint import digest
 
     if is_target(protocol):
@@ -596,7 +596,7 @@ def freeze_evaluation_plan(protocol):
 
 
 class BudgetLedger:
-    """Single global recovery ledger, locked and atomically replaced; reservations never refund."""
+    """Single global bounded-protocol ledger, locked and atomic; reservations never refund."""
 
     def __init__(self, protocol, output=None):
         """Bind to the protocol root; reject alternate output roots before creating any ledger."""
@@ -763,7 +763,7 @@ class BudgetLedger:
             row["optimizer_steps"] += 1
 
     def complete_update(self, arm, status):
-        """Record one fully returned stock update; guard stops affect this arm only."""
+        """Record one complete stock update, its guard eligibility, and any declared arm stop."""
         with self.transaction() as state:
             self.require_active(state)
             row = state["arms"][arm]
@@ -835,7 +835,7 @@ class BudgetLedger:
             row.update(status="COMPLETE", success=bool(success))
 
     def finish_panel(self, panel, completed, successes, result=None):
-        """Store panel readiness; incomplete/zero-success BC prevents all training starts."""
+        """Reconcile admitted episodes and target behavioral audit; preserve legacy BC readiness."""
         with self.transaction() as state:
             row = state["evaluation"]["panels"][panel]
             actual = [e for e in row["episodes"].values() if e["status"] == "COMPLETE"]

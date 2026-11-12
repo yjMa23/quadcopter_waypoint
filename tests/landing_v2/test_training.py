@@ -756,3 +756,40 @@ def test_target_candidate_dedup_and_missing_u20_never_get_replacements(tmp_path,
     with ledger.transaction() as state:
         state["arms"]["fixed"].update(status="NO_PROGRESS", completed_updates=1, last_guard_passed_update=1)
     assert [r["update"] for r in freeze_evaluation_plan(protocol)["candidates"]] == [1]
+
+
+def test_evaluation_audit_failure_cannot_report_completed(tmp_path, monkeypatch):
+    """Catch a post-evaluation audit exception retaining a successful worker completion flag."""
+    import json
+    import runpy
+    import sys
+    from types import ModuleType, SimpleNamespace
+    from quadcopter_waypoint.landing_v2 import runner
+    from quadcopter_waypoint.landing_v2.learning_guard import ROOT
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    ledger = start_target_test_ledger(protocol)
+    with ledger.transaction() as state:
+        state["arms"]["fixed"]["status"] = "BUDGET_COMPLETE"
+        state["evaluation"]["panels"]["main_u001"] = dict(status="RUNNING", episodes={})
+    output = tmp_path / "evaluation"
+    output.mkdir()
+    args = SimpleNamespace(panel="main_u001", experiment=tmp_path / "target.yaml",
+                           policy="wait", stage_mode="learned", profiles=protocol["profiles"],
+                           matrix=False, profile="combined_warm", compare_checkpoints=None,
+                           episodes=8, seed=2000, output_dir=output, video=False,
+                           log_mode="eval", dev_easy=False, reward_check=False)
+    runtime = ModuleType("_runtime")
+    runtime.launch_worker = lambda *unused: False
+    runtime.bootstrap = lambda *unused: (args, SimpleNamespace(close=lambda: None),
+                                        SimpleNamespace(close=lambda: None))
+    monkeypatch.setitem(sys.modules, "_runtime", runtime)
+    # Replace only physical collection; real CLI finalization reads absent evidence and must fail.
+    monkeypatch.setattr(runner, "evaluate", lambda *unused, **kwargs: dict(episodes=8, agent_success=0))
+    runpy.run_path(str(ROOT / "scripts/landing/run.py"))
+    saved = json.loads((output / "summary.json").read_text())
+    assert saved["run_completed"] is False
+    assert "episodes.json" in saved["runtime_error"]
+    state = ledger.read()
+    assert state["status"] == "TECHNICAL_STOP"
+    assert state["evaluation"]["panels"]["main_u001"]["status"] == "INCOMPLETE"

@@ -6,7 +6,7 @@ from pathlib import Path
 from _runtime import launch_worker, bootstrap
 
 def options(parser):
-    """Expose public evaluation options and a recovery-only panel selector."""
+    """Expose public evaluation options and registered bounded-protocol panel names."""
     parser.add_argument("--experiment", type=Path)
     parser.add_argument("--panel")
     parser.add_argument(
@@ -153,7 +153,7 @@ try:
         ledger.finish_panel(args.panel, completed=sum(r["episodes"] for r in results),
                             successes=sum(r["agent_success"] for r in results), result=behavioral)
 except Exception as error:
-    result.update(runtime_error=str(error), traceback=traceback.format_exc())
+    result.update(run_completed=False, runtime_error=str(error), traceback=traceback.format_exc())
     traceback.print_exc()
     if ledger:
         ledger.technical_stop(error)

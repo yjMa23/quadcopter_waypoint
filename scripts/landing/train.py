@@ -6,7 +6,7 @@ from pathlib import Path
 from _runtime import launch_worker, bootstrap
 
 def options(parser):
-    """Expose historical pilot options and a recovery-only arm selector."""
+    """Expose historical pilot options and registered bounded-protocol training arms."""
     parser.add_argument("--sim-device", default="cpu")
     parser.add_argument("--learner-device", default="cpu")
     parser.add_argument(

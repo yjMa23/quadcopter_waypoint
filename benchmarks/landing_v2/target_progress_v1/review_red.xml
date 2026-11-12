@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.564" timestamp="2026-11-12T17:41:47.187302+08:00" hostname="wlsea"><testcase classname="tests.landing_v2.test_training" name="test_evaluation_audit_failure_cannot_report_completed" time="0.038"><failure message="assert True is False">tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-64/test_evaluation_audit_failure_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x780068585790&gt;
+
+    def test_evaluation_audit_failure_cannot_report_completed(tmp_path, monkeypatch):
+        """Catch a post-evaluation audit exception retaining a successful worker completion flag."""
+        import json
+        import runpy
+        import sys
+        from types import ModuleType, SimpleNamespace
+        from quadcopter_waypoint.landing_v2 import runner
+        from quadcopter_waypoint.landing_v2.learning_guard import ROOT
+    
+        protocol = target_protocol(tmp_path, monkeypatch)
+        ledger = start_target_test_ledger(protocol)
+        with ledger.transaction() as state:
+            state["arms"]["fixed"]["status"] = "BUDGET_COMPLETE"
+            state["evaluation"]["panels"]["main_u001"] = dict(status="RUNNING", episodes={})
+        output = tmp_path / "evaluation"
+        output.mkdir()
+        args = SimpleNamespace(panel="main_u001", experiment=tmp_path / "target.yaml",
+                               policy="wait", stage_mode="learned", profiles=protocol["profiles"],
+                               matrix=False, profile="combined_warm", compare_checkpoints=None,
+                               episodes=8, seed=2000, output_dir=output, video=False,
+                               log_mode="eval", dev_easy=False, reward_check=False)
+        runtime = ModuleType("_runtime")
+        runtime.launch_worker = lambda *unused: False
+        runtime.bootstrap = lambda *unused: (args, SimpleNamespace(close=lambda: None),
+                                            SimpleNamespace(close=lambda: None))
+        monkeypatch.setitem(sys.modules, "_runtime", runtime)
+        # Replace only physical collection; real CLI finalization reads absent evidence and must fail.
+        monkeypatch.setattr(runner, "evaluate", lambda *unused, **kwargs: dict(episodes=8, agent_success=0))
+        runpy.run_path(str(ROOT / "scripts/landing/run.py"))
+        saved = json.loads((output / "summary.json").read_text())
+&gt;       assert saved["run_completed"] is False
+E       assert True is False
+
+tests/landing_v2/test_training.py:791: AssertionError</failure></testcase></testsuite></testsuites>
