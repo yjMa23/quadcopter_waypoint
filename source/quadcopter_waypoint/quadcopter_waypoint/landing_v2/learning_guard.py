@@ -18,6 +18,18 @@ from .motion import CONFIG_ROOT
 ROOT = CONFIG_ROOT.parents[1]
 PROTOCOL_ID = "landing-v2-recovery-20261111-01"
 RECOVERY_CONFIG = CONFIG_ROOT / "experiment_recovery_v1.yaml"
+TARGET_ID = "landing-v2-target-progress-20261111-01"
+TARGET_CONFIG = CONFIG_ROOT / "experiment_target_progress_v1.yaml"
+
+
+def is_target(protocol):
+    """Identify the bounded target protocol; never infer it from an arm or output path."""
+    return protocol.get("protocol_id") == TARGET_ID
+
+
+def is_bounded(protocol):
+    """Return whether an experiment requires persistent admission before Kit starts."""
+    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID)
 
 
 def file_hash(path):
@@ -44,16 +56,20 @@ def source_fingerprint():
 def load_protocol(path):
     """Load an experiment; recovery must match the frozen canonical YAML, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
-    if protocol.get("protocol_id") == PROTOCOL_ID:
-        if protocol != yaml.safe_load(RECOVERY_CONFIG.read_text()):
-            raise ValueError("Recovery protocol differs from frozen canonical configuration")
-    elif Path(path).resolve() == RECOVERY_CONFIG.resolve():
-        raise ValueError("Recovery protocol ID mismatch")
+    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG}
+    identifier = protocol.get("protocol_id")
+    if identifier in canonical:
+        if protocol != yaml.safe_load(canonical[identifier].read_text()):
+            raise ValueError("Protocol differs from frozen canonical configuration")
+    elif identifier is not None or Path(path).resolve() in {p.resolve() for p in canonical.values()}:
+        raise ValueError("Unknown or mismatched protocol ID")
     return protocol
 
 
 def validate_recovery_args(args, protocol, role):
     """Reject CLI expansion before Kit starts; require the exact arm or evaluation panel path."""
+    if is_target(protocol):
+        return validate_target_args(args, protocol, role)
     root = (ROOT / protocol["output_root"]).resolve()
     if args.device != "cpu" or args.state_source != "sensor_emulated" or args.video:
         raise ValueError("Recovery requires CPU sensor_emulated without video")
@@ -131,7 +147,7 @@ def offline_agent(protocol, arm, output, probe):
     output.mkdir(parents=True, exist_ok=True)
     context = dict(env=SimpleNamespace(unwrapped=SimpleNamespace(cfg=ConfigView())),
                    output=output, bc_init=ROOT / protocol["bc_checkpoint"], params_before=params_before,
-                   recovery=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
+                   recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
     runner = Runner()
     register_agent(runner, context)
     runner.load(params)
@@ -143,6 +159,8 @@ def prepare_recovery(protocol):
     """Save both resolved arms and real no-step initialization evidence before the BC panel."""
     from .checkpoint import digest
 
+    if is_target(protocol):
+        return prepare_target(protocol)
     root = ROOT / protocol["output_root"]
     root.mkdir(parents=True, exist_ok=True)
     source = source_fingerprint()
@@ -318,11 +336,263 @@ class BCProbe:
 def guard_status(mse, baseline, kl, limits):
     """Apply frozen per-update engineering thresholds; N/A flight KL has no numerical threshold."""
     flight = kl["flight_mean"] if kl["flight_samples"] else None
-    if mse > limits["stop_mse_multiple"] * baseline or (flight is not None and flight > limits["stop_flight_kl"]):
+    if ((not limits.get("mse_is_diagnostic") and mse > limits["stop_mse_multiple"] * baseline)
+            or (flight is not None and flight > limits["stop_flight_kl"])):
         return "LEARNING_GUARD_STOP"
     if mse > limits["warning_mse_multiple"] * baseline or (flight is not None and flight > limits["warning_flight_kl"]):
         return "WARNING"
     return "OK"
+
+
+
+
+
+
+def prepare_target(protocol):
+    """Verify original assets and baseline contracts offline; reuse no additional physical episodes."""
+    import csv
+    from .checkpoint import digest, metadata, validate_checkpoint
+
+    root = ROOT / protocol["output_root"]
+    root.mkdir(parents=True, exist_ok=True)
+    source = source_fingerprint()
+    path = root / "preflight.json"
+    if path.exists():
+        saved = json.loads(path.read_text())
+        if saved["source"] != source or saved["protocol_sha256"] != digest(protocol):
+            raise ValueError("Target preflight source/protocol changed")
+        return saved
+    torch.set_num_threads(1)
+    probe = BCProbe(protocol)
+    baseline_path = ROOT / protocol["baseline"]["episodes"]
+    rows = [r for r in csv.DictReader(baseline_path.open()) if r["panel"] == "bc"]
+    keys = [(r["profile"], int(r["seed"])) for r in rows]
+    expected = {(p, s) for p in protocol["profiles"] for s in range(2000, 2008)}
+    success_keys = sorted(key for key, row in zip(keys, rows) if row["success"] == "True")
+    if len(keys) != 32 or set(keys) != expected or len(success_keys) != 6:
+        raise ValueError("Original 32-episode BC baseline missing or incompatible")
+    contracts = {}
+    for profile in protocol["profiles"]:
+        directory = ROOT / protocol["baseline"]["root"] / profile
+        manifest = json.loads((directory / "manifest.json").read_text())
+        summary = json.loads((directory / "summary.json").read_text())
+        actual_rows = json.loads((directory / "episodes.json").read_text())
+        validate_checkpoint(probe.policy_payload, metadata(manifest["config"]))
+        if (manifest["physics"] != "cpu" or manifest["config"]["state_source"] != "sensor_emulated"
+                or summary["episodes"] != 8 or summary["scenario_seeds"] != list(range(2000, 2008))
+                or {(profile, int(r["scenario_seed"])) for r in actual_rows if r["success"]}
+                != {key for key in success_keys if key[0] == profile}):
+            raise ValueError("Original BC baseline execution contract mismatch")
+        # Training/ledger code may change, but the physical task and success implementation may not.
+        unchanged = ["source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py",
+                     "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env_cfg.py"]
+        unchanged += [f"source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/{name}.py"
+                      for name in ("contracts", "evaluator", "observation", "geometry", "motion", "reference", "supervisor", "reward", "runner", "backends/isaac")]
+        unchanged.append("source/quadcopter_waypoint/quadcopter_waypoint/utils/physical_deck_attitude_math.py")
+        for name in unchanged:
+            current = ROOT / name
+            original = subprocess.check_output(["git", "show", f'{manifest["source_commit"]}:{name}'], cwd=ROOT)
+            if hashlib.sha256(original).hexdigest() != file_hash(current):
+                raise ValueError("BC baseline task/control/evaluator source changed: " + name)
+        contracts[profile] = dict(manifest_sha256=file_hash(directory / "manifest.json"),
+                                  config_sha256=digest(manifest["config"]), contract=manifest["contract"])
+    params = resolved_params(protocol, "fixed", root / "fixed")
+    (root / "resolved_fixed.yaml").write_text(yaml.safe_dump(params, sort_keys=False))
+    agent, context = offline_agent(protocol, "fixed", root / "preflight" / "fixed", probe)
+    rollout_path = ROOT / protocol["baseline"]["rollout"]
+    raw = torch.load(rollout_path, map_location="cpu", weights_only=False)["stock_rollout"]
+    with diagnostic_scope(agent.model):
+        output = agent.model(dict(obs=raw["obses"], prev_actions=raw["actions"], is_train=True))
+        rollout_check = first_minibatch_evidence(dict(mu=raw["mus"], sigma=raw["sigmas"],
+                                                     old_logp_actions=raw["neglogpacs"]), output)
+    agent.assert_input_rms()
+    agent.writer.close()
+    baseline = dict(status="PASS", episodes_sha256=file_hash(baseline_path), success_keys=success_keys,
+                    original_checkpoint_sha256=protocol["bc_sha256"], contracts=contracts)
+    saved = dict(source=source, protocol_sha256=digest(protocol), bc_sha256=protocol["bc_sha256"],
+                 teacher_sha256=file_hash(ROOT / protocol["teacher_dataset"]),
+                 baseline_mse_mu=probe.baseline, probe_sha256=probe.fingerprint, samples=len(probe.observation),
+                 initialization=context["initialization"], input_rms_sha256=agent.input_rms_fingerprint,
+                 original_rollout_sha256=file_hash(rollout_path), original_rollout_forward=rollout_check,
+                 baseline=baseline, physical_steps=0, optimizer_steps=0,
+                 runtime_contract=dict(episode_length_s=10., policy_dt=.04, max_episode_steps=250))
+    with BudgetLedger(protocol).transaction() as state:
+        state["baseline"] = baseline
+    path.write_text(json.dumps(saved, indent=2))
+    return saved
+
+
+def first_minibatch_evidence(batch, output):
+    """Check actual first-loss outputs against rollout tensors before backward; touch no state."""
+    with torch.no_grad():
+        errors = {name: float((batch[old].detach() - output[new].detach()).abs().max())
+                  for name, old, new in (("mu_max_error", "mu", "mus"),
+                                         ("sigma_max_error", "sigma", "sigmas"),
+                                         ("neglogp_max_error", "old_logp_actions", "prev_neglogp"))}
+        ratio = torch.exp(batch["old_logp_actions"].detach() - output["prev_neglogp"].detach())
+        errors["ratio_max_deviation"] = float((ratio - 1).abs().max())
+        limits = dict(mu_max_error=1e-6, sigma_max_error=1e-6,
+                      neglogp_max_error=1e-5, ratio_max_deviation=1e-5)
+        if any(not __import__("math").isfinite(v) or v > limits[k] for k, v in errors.items()):
+            raise ValueError("First real minibatch distribution mismatch: " + str(errors))
+        return errors
+
+
+class EpisodeProgress:
+    """Keep copied pre-reset terminal rows and the last 64 naturally completed episodes."""
+
+    def __init__(self, num_envs):
+        """Assign local monotonic episode identities; active episodes remain explicitly unfinished."""
+        from collections import deque
+
+        self.active = {i: dict(episode_id=i + 1, env_id=i, status="UNFINISHED")
+                       for i in range(num_envs)}
+        self.next_id = num_envs + 1
+        self.window = deque(maxlen=64)
+        self.natural_completed = 0
+        self.last_step = -1
+
+    def consume(self, episodes, update, profile, step):
+        """Copy and sort one returned step's evidence; repeated calls never count terminals twice."""
+        if step == self.last_step:
+            return []
+        if step < self.last_step:
+            raise ValueError("Non-monotonic training evidence step")
+        self.last_step = step
+        rows = sorted(deepcopy(episodes), key=lambda row: row["env_id"])
+        if len({r["env_id"] for r in rows}) != len(rows):
+            raise ValueError("Duplicate env_id in terminal evidence")
+        for row in rows:
+            i = row["env_id"]
+            row.update(update=update, profile=profile, policy_step=step,
+                       episode_id=self.active[i]["episode_id"])
+            natural = row["terminated"] and not row["truncated"] and row["reason"] != "external_cut"
+            row["completion"] = "NATURAL" if natural else "EXTERNAL_CUT"
+            if natural:
+                self.natural_completed += 1
+                self.window.append(deepcopy(row))
+            self.active[i] = dict(episode_id=self.next_id, env_id=i, status="UNFINISHED",
+                                  initialized_after_step=step)
+            self.next_id += 1
+        return rows
+
+    def no_progress(self):
+        """Return true only after 64 natural terminals without true first contact or success."""
+        return len(self.window) == 64 and not any(r["first_contact_seen"] or r["success"] for r in self.window)
+
+    def snapshot(self):
+        """Return detached progress and unfinished identities, without inventing failed episodes."""
+        return deepcopy(dict(natural_completed=self.natural_completed, window=list(self.window),
+                             unfinished=list(self.active.values()), last_policy_step=self.last_step))
+
+
+def validate_target_args(args, protocol, role):
+    """Reject any target CLI expansion before Kit; evaluation must match the frozen candidate plan."""
+    root = (ROOT / protocol["output_root"]).resolve()
+    if args.device != "cpu" or args.state_source != "sensor_emulated" or args.video:
+        raise ValueError("Target protocol requires CPU sensor_emulated without video")
+    if role == "ppo":
+        if (args.arm != "fixed" or args.variant != "bc_init" or args.training_seeds != [42]
+                or args.updates != 100 or args.resume or args.restore_only or args.num_envs != 16
+                or args.sim_device != "cpu" or args.learner_device != "cpu"
+                or args.profile != "combined_warm" or args.seed != 42):
+            raise ValueError("Target requires one fixed BC-init seed42 N16 combined_warm 100-update run")
+        expected = root / "fixed"
+        if args.bc_init and args.bc_init.resolve() != (ROOT / protocol["bc_checkpoint"]).resolve():
+            raise ValueError("Target must use original BC checkpoint")
+    else:
+        ledger = BudgetLedger(protocol)
+        state = ledger.read()
+        registered = ledger.target_panel(state, args.panel)
+        first_seed = 2008 if args.panel.startswith("extended_") else 2000
+        if (not registered or args.num_envs != 1 or args.episodes != 8 or args.seed != first_seed
+                or args.policy != "checkpoint" or args.stage_mode != "learned"
+                or args.profiles != protocol["profiles"] or args.compare_checkpoints
+                or args.matrix or args.dev_easy or args.reward_check or args.log_mode != "eval"):
+            raise ValueError("Target evaluation requires one registered deterministic N1 four-profile panel")
+        plan = json.loads((root / "evaluation_plan.json").read_text())
+        update = int(args.panel.rsplit("u", 1)[1])
+        candidate = next(c for c in plan["candidates"] if c["update"] == update)
+        checkpoint = root / "fixed" / candidate["checkpoint"]
+        if (args.checkpoint is None or args.checkpoint.resolve() != checkpoint.resolve()
+                or file_hash(checkpoint) != candidate["sha256"]):
+            raise ValueError("Target checkpoint path/hash differs from evaluation plan")
+        expected = root / "evaluation" / args.panel
+    if args.output_dir.resolve() != expected:
+        raise ValueError("Target output path cannot split the global ledger")
+
+
+def panel_result(rows, protocol, bc_keys=(), extended=False):
+    """Audit a complete 4x8 panel with predeclared gates and paired BC success changes."""
+    seed_start = 2008 if extended else 2000
+    expected = {(p, s) for p in protocol["profiles"] for s in range(seed_start, seed_start + 8)}
+    keys = [(r["profile"], int(r["scenario_seed"])) for r in rows]
+    complete = len(keys) == 32 and set(keys) == expected
+    successes = {key for key, row in zip(keys, rows) if row["success"]}
+    counts = {p: sum(key[0] == p for key in successes) for p in protocol["profiles"]}
+    bc = {tuple(k) for k in bc_keys}
+    premature = sum(r["reason"] == "premature_estimated_handover" for r in rows)
+    fatal = sum(r["reason"] == "fatal" for r in rows)
+    qualified = (complete and min(counts.values()) >= 4 and premature <= 8 and fatal == 0
+                 and (extended or len(successes & bc) >= 4))
+    return dict(status="COMPLETE" if complete else "INCOMPLETE", episodes=len(rows),
+                qualified=qualified, success_by_profile=counts, total_success=len(successes),
+                minimum_dynamic_success=min(counts[p] for p in protocol["profiles"][1:]),
+                premature=premature, fatal=fatal, retained=len(successes & bc),
+                retained_keys=sorted(successes & bc), lost_keys=sorted(bc - successes),
+                new_keys=sorted(successes - bc))
+
+
+def select_candidate(results):
+    """Select the unique qualified main candidate using the frozen lexicographic ordering."""
+    eligible = [r for r in results if r["qualified"] and r["status"] == "COMPLETE"]
+    return min(eligible, key=lambda r: (-r["minimum_dynamic_success"], -r["total_success"],
+                                       -r["retained"], r["premature"], r["update"])) if eligible else None
+
+
+def freeze_evaluation_plan(protocol):
+    """Write immutable existing nonzero technical/KL-passing candidates before any evaluation."""
+    from .checkpoint import digest
+
+    ledger = BudgetLedger(protocol)
+    state = ledger.read()
+    ledger.require_active(state)
+    arm = state["arms"]["fixed"]
+    if arm["status"] not in ("BUDGET_COMPLETE", "NO_PROGRESS", "LEARNING_GUARD_STOP"):
+        raise ValueError("Training must finish before freezing evaluation candidates")
+    path = ledger.root / "evaluation_plan.json"
+    if path.exists():
+        plan = json.loads(path.read_text())
+        if digest(plan) != state["evaluation"].get("plan_sha256"):
+            raise ValueError("Evaluation plan changed")
+        return plan
+    index = ledger.root / "fixed" / "checkpoints.jsonl"
+    records = [json.loads(line) for line in index.read_text().splitlines()] if index.exists() else []
+    requested = {1, 20, arm.get("last_guard_passed_update", 0)} - {0}
+    candidates = []
+    for update in sorted(requested):
+        match = [r for r in records if r["update"] == update]
+        if len(match) != 1 or update > arm["completed_updates"]:
+            continue
+        row = match[0]
+        checkpoint = ledger.root / "fixed" / row["checkpoint"]
+        if (row.get("technical_pass") and row.get("kl_pass") and checkpoint.is_file()
+                and file_hash(checkpoint) == row["sha256"]):
+            candidates.append(dict(update=update, checkpoint=checkpoint.name, sha256=row["sha256"],
+                                   panel=f"main_u{update:03d}"))
+    plan = dict(protocol_id=TARGET_ID, protocol_sha256=digest(protocol), source=state["source"],
+                candidates=candidates, bc_success_keys=state["baseline"]["success_keys"],
+                selection_order=protocol["evaluation"]["selection_order"],
+                main_seeds=[2000, 2007], extended_seeds=[2008, 2015],
+                status="READY" if candidates else "NOT_RUN")
+    # Exclusive creation prevents later model results from replacing the candidate set.
+    with path.open("x") as stream:
+        json.dump(plan, stream, indent=2)
+        stream.flush()
+        os.fsync(stream.fileno())
+    with ledger.transaction() as saved:
+        saved["evaluation"]["plan_sha256"] = digest(plan)
+    return plan
 
 
 class BudgetLedger:
@@ -331,6 +601,8 @@ class BudgetLedger:
     def __init__(self, protocol, output=None):
         """Bind to the protocol root; reject alternate output roots before creating any ledger."""
         self.protocol = protocol
+        if is_target(protocol) and protocol != yaml.safe_load(TARGET_CONFIG.read_text()):
+            raise ValueError("Target budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
         if output is not None and Path(output).resolve() != self.root:
             raise ValueError("Alternate recovery budget root forbidden")
@@ -347,7 +619,7 @@ class BudgetLedger:
             if self.path.exists():
                 state = json.loads(self.path.read_text())
             else:
-                state = dict(protocol_id=PROTOCOL_ID, protocol_sha256=digest(self.protocol), status="ACTIVE",
+                state = dict(protocol_id=self.protocol["protocol_id"], protocol_sha256=digest(self.protocol), status="ACTIVE",
                              teacher_attempts=0, bc_epochs=0, source=None,
                              arms={a: dict(training_starts=0, update_attempts=0, reserved_transitions=0,
                                            step_calls=0, actual_transitions=0, completed_updates=0,
@@ -355,7 +627,7 @@ class BudgetLedger:
                                    for a in self.protocol["arms"]},
                              evaluation=dict(episode_attempts=0, reserved_transitions=0, step_calls=0,
                                              actual_transitions=0, panels={}))
-            if state["protocol_id"] != PROTOCOL_ID or state["protocol_sha256"] != digest(self.protocol):
+            if state["protocol_id"] != self.protocol["protocol_id"] or state["protocol_sha256"] != digest(self.protocol):
                 raise ValueError("Global budget protocol mismatch")
             yield state
             fd, name = tempfile.mkstemp(dir=self.root, prefix=".budget-")
@@ -392,15 +664,19 @@ class BudgetLedger:
         """Consume one start before spawning Kit; failures cannot reuse an arm or bypass baseline."""
         with self.transaction() as state:
             self.require_active(state, source)
-            baseline = state["evaluation"]["panels"].get("bc", {})
-            if baseline.get("status") != "COMPLETE" or baseline.get("successes", 0) == 0:
+            baseline = state.get("baseline", {}) if is_target(self.protocol) else state["evaluation"]["panels"].get("bc", {})
+            ready = baseline.get("status") == "PASS" if is_target(self.protocol) else (
+                baseline.get("status") == "COMPLETE" and baseline.get("successes", 0) > 0)
+            if not ready:
                 raise ValueError("BASELINE_NOT_READY")
             row = state["arms"][arm]
-            if row["training_starts"] >= self.protocol["budget"]["starts_per_arm"]:
+            if (row["training_starts"] >= self.protocol["budget"]["starts_per_arm"]
+                    or sum(x["training_starts"] for x in state["arms"].values()) >= self.protocol["budget"]["training_starts"]):
                 raise ValueError("Arm training start exhausted")
-            if arm == "fixed" and state["arms"]["adaptive"]["status"] not in ("COMPLETE", "LEARNING_GUARD_STOP"):
+            if not is_target(self.protocol) and arm == "fixed" and state["arms"]["adaptive"]["status"] not in ("COMPLETE", "LEARNING_GUARD_STOP"):
                 raise ValueError("Adaptive arm must finish first")
-            row.update(training_starts=row["training_starts"] + 1, status="RUNNING")
+            row.update(training_starts=row["training_starts"] + 1, status="RUNNING",
+                       command=__import__("sys").argv)
 
     def reserve_update(self, arm):
         """Charge an entire 384-transition rollout and update attempt before its first step."""
@@ -431,11 +707,60 @@ class BudgetLedger:
                     raise ValueError("Training step return without invocation")
                 row["actual_transitions"] += 16
 
+    def admit_optimizer_step(self, arm):
+        """Reserve an actual Adam invocation before it runs; unknown failed invocations never refund."""
+        with self.transaction() as state:
+            self.require_active(state)
+            row = state["arms"][arm]
+            attempts = row.get("optimizer_step_attempts", 0)
+            if (row["status"] != "RUNNING" or attempts >= self.protocol["budget"]["optimizer_steps"]
+                    or attempts >= row["update_attempts"] * self.protocol["mini_epochs"]):
+                raise ValueError("Optimizer step admission exhausted")
+            row["optimizer_step_attempts"] = attempts + 1
+
+    def target_panel(self, state, panel):
+        """Validate the immutable plan and permit only a planned main or the selected extension."""
+        from .checkpoint import digest
+
+        self.require_active(state)
+        path = self.root / "evaluation_plan.json"
+        if not path.exists():
+            raise ValueError("Evaluation plan is required")
+        plan = json.loads(path.read_text())
+        if digest(plan) != state["evaluation"].get("plan_sha256"):
+            raise ValueError("Evaluation plan fingerprint changed")
+        if panel in {c["panel"] for c in plan["candidates"]}:
+            return True
+        selected = state["evaluation"].get("selection")
+        if selected and panel == f'extended_u{selected["update"]:03d}':
+            return True
+        raise ValueError("Unknown or unselected target panel")
+
+    def select_extension(self):
+        """Persist one selection after every immutable main candidate finishes; never choose a fallback."""
+        with self.transaction() as state:
+            self.require_active(state)
+            evaluation = state["evaluation"]
+            if "selection" in evaluation:
+                return deepcopy(evaluation["selection"])
+            plan = json.loads((self.root / "evaluation_plan.json").read_text())
+            results = []
+            for candidate in plan["candidates"]:
+                panel = evaluation["panels"].get(candidate["panel"], {})
+                if panel.get("status") != "COMPLETE":
+                    raise ValueError("Incomplete main panels cannot select an extension")
+                results.append(dict(panel["result"], update=candidate["update"]))
+            evaluation["selection"] = select_candidate(results)
+            return deepcopy(evaluation["selection"])
+
     def optimizer_step(self, arm):
         """Count only optimizer post-hook completions, distinct from rollout reservations."""
         with self.transaction() as state:
             self.require_active(state)
-            state["arms"][arm]["optimizer_steps"] += 1
+            row = state["arms"][arm]
+            if is_target(self.protocol) and row["optimizer_steps"] >= row.get("optimizer_step_attempts", 0):
+                raise ValueError("Optimizer return without admission")
+            row["optimizer_steps"] += 1
 
     def complete_update(self, arm, status):
         """Record one fully returned stock update; guard stops affect this arm only."""
@@ -444,22 +769,25 @@ class BudgetLedger:
             row = state["arms"][arm]
             row["completed_updates"] += 1
             row["optimized_transitions"] += 384
-            if status == "LEARNING_GUARD_STOP":
+            if is_target(self.protocol) and status != "LEARNING_GUARD_STOP":
+                row["last_guard_passed_update"] = row["completed_updates"]
+            if status in ("LEARNING_GUARD_STOP", "NO_PROGRESS"):
                 row["status"] = status
             elif row["completed_updates"] == self.protocol["max_updates_per_run"]:
-                row["status"] = "COMPLETE"
+                row["status"] = "BUDGET_COMPLETE" if is_target(self.protocol) else "COMPLETE"
 
     def begin_panel(self, panel, source):
         """Register a single non-retryable evaluation panel before its worker starts."""
         with self.transaction() as state:
             self.require_active(state, source)
             panels = state["evaluation"]["panels"]
-            if panel in panels or panel not in self.protocol["evaluation"]["panels"]:
+            registered = self.target_panel(state, panel) if is_target(self.protocol) else panel in self.protocol["evaluation"]["panels"]
+            if panel in panels or not registered:
                 raise ValueError("Evaluation panel already attempted or unknown")
             if (any(a["status"] == "RUNNING" for a in state["arms"].values())
                     or any(p["status"] == "RUNNING" for p in panels.values())):
                 raise ValueError("A recovery worker is already running")
-            panels[panel] = dict(status="RUNNING", episodes={})
+            panels[panel] = dict(status="RUNNING", episodes={}, command=__import__("sys").argv)
 
     def admit_episode(self, panel, profile, seed):
         """Reserve an episode and all 250 possible transitions before its first policy step."""
@@ -470,7 +798,8 @@ class BudgetLedger:
             key = f"{profile}:{seed}"
             budget = self.protocol["budget"]
             if (row["status"] != "RUNNING" or key in row["episodes"]
-                    or profile not in self.protocol["profiles"] or not 2000 <= seed <= 2007
+                    or profile not in self.protocol["profiles"]
+                    or not (2008 <= seed <= 2015 if is_target(self.protocol) and panel.startswith("extended_") else 2000 <= seed <= 2007)
                     or evaluation["episode_attempts"] >= budget["evaluation_episodes"]
                     or evaluation["reserved_transitions"] + 250 > budget["evaluation_transitions"]):
                 raise ValueError("Evaluation episode admission exhausted or duplicate")
@@ -505,7 +834,7 @@ class BudgetLedger:
                 raise ValueError("Evaluation episode has no returned step or is already closed")
             row.update(status="COMPLETE", success=bool(success))
 
-    def finish_panel(self, panel, completed, successes):
+    def finish_panel(self, panel, completed, successes, result=None):
         """Store panel readiness; incomplete/zero-success BC prevents all training starts."""
         with self.transaction() as state:
             row = state["evaluation"]["panels"][panel]
@@ -513,6 +842,10 @@ class BudgetLedger:
             if completed != len(actual) or successes != sum(e["success"] for e in actual):
                 raise ValueError("Panel summary differs from admitted completed episodes")
             row.update(status="COMPLETE" if completed == 32 else "INCOMPLETE", completed=completed, successes=successes)
+            if is_target(self.protocol):
+                if result is None or result["episodes"] != completed or result["total_success"] != successes:
+                    raise ValueError("Target panel requires audited behavioral results")
+                row["result"] = deepcopy(result)
             if panel == "bc" and (completed != 32 or successes == 0):
                 state["status"] = "BASELINE_NOT_READY"
 
@@ -520,6 +853,10 @@ class BudgetLedger:
         """Latch a technical stop and label interrupted evaluations incomplete, without any refund."""
         with self.transaction() as state:
             state.update(status="TECHNICAL_STOP", reason=str(reason))
+            if is_target(self.protocol):
+                for arm in state["arms"].values():
+                    if arm["status"] == "RUNNING":
+                        arm["status"] = "TECHNICAL_STOP"
             for panel in state["evaluation"]["panels"].values():
                 if panel["status"] == "RUNNING":
                     panel["status"] = "INCOMPLETE"

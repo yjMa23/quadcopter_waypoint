@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="6" skipped="0" tests="6" time="1.685" timestamp="2026-11-12T17:16:31.982658+08:00" hostname="wlsea"><testcase classname="tests.landing_v2.test_training" name="test_target_cli_routes_canonical_protocol_and_rejects_expansion" time="0.006"><failure message="ValueError: Recovery requires one BC-init seed42 arm, 20 updates, N16 and static CPU">tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-58/test_target_cli_routes_canonic0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71c57dd19750&gt;
+
+    def test_target_cli_routes_canonical_protocol_and_rejects_expansion(tmp_path, monkeypatch):
+        """Catch target runs silently using the pilot route or accepting conflicting overrides."""
+        from pathlib import Path
+        from types import SimpleNamespace
+        from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, validate_recovery_args, resolved_params
+    
+        protocol = target_protocol(tmp_path, monkeypatch)
+        path = tmp_path / "target.yaml"
+        assert load_protocol(path)["protocol_id"] == "landing-v2-target-progress-20261111-01"
+        args = SimpleNamespace(arm="fixed", variant="bc_init", training_seeds=[42], updates=100,
+                               resume=None, restore_only=False, num_envs=16, sim_device="cpu",
+                               learner_device="cpu", device="cpu", profile="combined_warm",
+                               state_source="sensor_emulated", output_dir=Path(protocol["output_root"]) / "fixed",
+                               bc_init=None, seed=42, video=False)
+&gt;       validate_recovery_args(args, protocol, "ppo")
+
+tests/landing_v2/test_training.py:497: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+args = namespace(arm='fixed', variant='bc_init', training_seeds=[42], updates=100, resume=None, restore_only=False, num_envs=...th('/tmp/pytest-of-wlsea1/pytest-58/test_target_cli_routes_canonic0/target/fixed'), bc_init=None, seed=42, video=False)
+protocol = {'version': 'landing-v2-target-progress-v1', 'protocol_id': 'landing-v2-target-progress-20261111-01', 'qualification': 'exploratory', 'output_root': '/tmp/pytest-of-wlsea1/pytest-58/test_target_cli_routes_canonic0/target', ...}
+role = 'ppo'
+
+    def validate_recovery_args(args, protocol, role):
+        """Reject CLI expansion before Kit starts; require the exact arm or evaluation panel path."""
+        root = (ROOT / protocol["output_root"]).resolve()
+        if args.device != "cpu" or args.state_source != "sensor_emulated" or args.video:
+            raise ValueError("Recovery requires CPU sensor_emulated without video")
+        if role == "ppo":
+            if (args.arm not in protocol["arms"] or args.variant != "bc_init"
+                    or args.training_seeds != [42] or args.updates != 20 or args.resume
+                    or args.restore_only or args.num_envs != 16 or args.sim_device != "cpu"
+                    or args.learner_device != "cpu" or args.profile != "approach_static"
+                    or args.seed != 42):
+&gt;               raise ValueError("Recovery requires one BC-init seed42 arm, 20 updates, N16 and static CPU")
+E               ValueError: Recovery requires one BC-init seed42 arm, 20 updates, N16 and static CPU
+
+source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py:66: ValueError</failure></testcase><testcase classname="tests.landing_v2.test_training" name="test_target_first_forward_checks_actual_detached_outputs_without_side_effects" time="0.000"><failure message="ImportError: cannot import name 'first_minibatch_evidence' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)">def test_target_first_forward_checks_actual_detached_outputs_without_side_effects():
+        """Catch normalization drift before backward without consuming RNG or touching gradients."""
+&gt;       from quadcopter_waypoint.landing_v2.learning_guard import first_minibatch_evidence
+E       ImportError: cannot import name 'first_minibatch_evidence' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)
+
+tests/landing_v2/test_training.py:518: ImportError</failure></testcase><testcase classname="tests.landing_v2.test_training" name="test_target_stock_forward_freezes_only_input_rms_and_checks_each_update" time="1.076"><failure message="ValueError: BASELINE_NOT_READY">tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-58/test_target_stock_forward_free0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71c4c8559810&gt;
+
+    def test_target_stock_forward_freezes_only_input_rms_and_checks_each_update(tmp_path, monkeypatch):
+        """Catch stock set_train unfreezing inputs, or collateral freezing of value RMS and sigma."""
+        import json
+        from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, offline_agent
+        from quadcopter_waypoint.landing_v2.checkpoint import digest
+        from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
+    
+        protocol = target_protocol(tmp_path, monkeypatch)
+        torch.set_num_threads(1)
+        agent, context = offline_agent(protocol, "fixed", tmp_path / "agent", BCProbe(protocol))
+&gt;       agent.ledger = start_target_test_ledger(protocol)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/landing_v2/test_training.py:555: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/landing_v2/test_training.py:479: in start_target_test_ledger
+    ledger.start_training("fixed", "source")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;quadcopter_waypoint.landing_v2.learning_guard.BudgetLedger object at 0x71c2a4636cd0&gt;
+arm = 'fixed', source = 'source'
+
+    def start_training(self, arm, source):
+        """Consume one start before spawning Kit; failures cannot reuse an arm or bypass baseline."""
+        with self.transaction() as state:
+            self.require_active(state, source)
+            baseline = state["evaluation"]["panels"].get("bc", {})
+            if baseline.get("status") != "COMPLETE" or baseline.get("successes", 0) == 0:
+&gt;               raise ValueError("BASELINE_NOT_READY")
+E               ValueError: BASELINE_NOT_READY
+
+source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py:397: ValueError</failure></testcase><testcase classname="tests.landing_v2.test_training" name="test_target_episode_evidence_sorts_deduplicates_and_excludes_external_cuts" time="0.000"><failure message="ImportError: cannot import name 'EpisodeProgress' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)">def test_target_episode_evidence_sorts_deduplicates_and_excludes_external_cuts():
+        """Catch reset-state reconstruction, duplicate terminals, or cuts entering the 64-episode window."""
+&gt;       from quadcopter_waypoint.landing_v2.learning_guard import EpisodeProgress
+E       ImportError: cannot import name 'EpisodeProgress' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)
+
+tests/landing_v2/test_training.py:609: ImportError</failure></testcase><testcase classname="tests.landing_v2.test_training" name="test_target_ledger_persists_single_start_and_all_reservation_limits" time="0.008"><failure message="ValueError: BASELINE_NOT_READY">tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-58/test_target_ledger_persists_si0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71c2a3b3de10&gt;
+
+    def test_target_ledger_persists_single_start_and_all_reservation_limits(tmp_path, monkeypatch):
+        """Catch restart, alternate-root, optimizer, or rollout budget replenishment after reload."""
+        from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+    
+        protocol = target_protocol(tmp_path, monkeypatch)
+&gt;       ledger = start_target_test_ledger(protocol)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/landing_v2/test_training.py:640: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/landing_v2/test_training.py:479: in start_target_test_ledger
+    ledger.start_training("fixed", "source")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;quadcopter_waypoint.landing_v2.learning_guard.BudgetLedger object at 0x71c2a536add0&gt;
+arm = 'fixed', source = 'source'
+
+    def start_training(self, arm, source):
+        """Consume one start before spawning Kit; failures cannot reuse an arm or bypass baseline."""
+        with self.transaction() as state:
+            self.require_active(state, source)
+            baseline = state["evaluation"]["panels"].get("bc", {})
+            if baseline.get("status") != "COMPLETE" or baseline.get("successes", 0) == 0:
+&gt;               raise ValueError("BASELINE_NOT_READY")
+E               ValueError: BASELINE_NOT_READY
+
+source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py:397: ValueError</failure></testcase><testcase classname="tests.landing_v2.test_training" name="test_target_candidates_gates_ranking_unique_extension_and_evaluation_budget" time="0.001"><failure message="ImportError: cannot import name 'freeze_evaluation_plan' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)">tmp_path = PosixPath('/tmp/pytest-of-wlsea1/pytest-58/test_target_candidates_gates_r0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x71c2a380c910&gt;
+
+    def test_target_candidates_gates_ranking_unique_extension_and_evaluation_budget(tmp_path, monkeypatch):
+        """Catch invented/repeated candidates, result-based selection changes, and extra extension panels."""
+        import json
+        from pathlib import Path
+&gt;       from quadcopter_waypoint.landing_v2.learning_guard import (
+            freeze_evaluation_plan, select_candidate, panel_result, BudgetLedger, file_hash,
+        )
+E       ImportError: cannot import name 'freeze_evaluation_plan' from 'quadcopter_waypoint.landing_v2.learning_guard' (/home/wlsea1/quadcopter_waypoint/source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py)
+
+tests/landing_v2/test_training.py:672: ImportError</failure></testcase></testsuite></testsuites>

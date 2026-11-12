@@ -8,7 +8,7 @@ from _runtime import launch_worker, bootstrap
 def options(parser):
     """Expose public evaluation options and a recovery-only panel selector."""
     parser.add_argument("--experiment", type=Path)
-    parser.add_argument("--panel", choices=("bc", "adaptive", "fixed"))
+    parser.add_argument("--panel")
     parser.add_argument(
         "--policy",
         choices=("rules", "fixed_stage", "wait", "failure", "checkpoint"),
@@ -139,8 +139,19 @@ try:
             )
     result = dict(run_completed=True, results=results)
     if ledger:
+        from quadcopter_waypoint.landing_v2.learning_guard import is_target, panel_result
+        behavioral = None
+        if is_target(ledger.protocol):
+            rows = []
+            for profile in profiles:
+                rows.extend(dict(row, profile=profile) for row in json.loads(
+                    (args.output_dir / profile / "episodes.json").read_text()))
+            plan = json.loads((ledger.root / "evaluation_plan.json").read_text())
+            behavioral = panel_result(rows, ledger.protocol, plan["bc_success_keys"],
+                                      extended=args.panel.startswith("extended_"))
+            result["behavioral"] = behavioral
         ledger.finish_panel(args.panel, completed=sum(r["episodes"] for r in results),
-                            successes=sum(r["agent_success"] for r in results))
+                            successes=sum(r["agent_success"] for r in results), result=behavioral)
 except Exception as error:
     result.update(runtime_error=str(error), traceback=traceback.format_exc())
     traceback.print_exc()

@@ -26,12 +26,12 @@ def launch_worker(role, extra=None):
         parser.add_argument("--device", default="cpu")
         checked, _ = parser.parse_known_args()
         from quadcopter_waypoint.landing_v2.learning_guard import (
-            load_protocol, PROTOCOL_ID, validate_recovery_args, BudgetLedger,
+            load_protocol, is_bounded, validate_recovery_args, BudgetLedger,
             prepare_recovery, source_fingerprint,
         )
 
         protocol = load_protocol(checked.experiment) if checked.experiment else {}
-        if protocol.get("protocol_id") == PROTOCOL_ID:
+        if is_bounded(protocol):
             validate_recovery_args(checked, protocol, role)
             ledger = BudgetLedger(protocol)
             if (checked.output_dir / "summary.json").exists():
@@ -131,10 +131,10 @@ def bootstrap(extra=None):
     cfg.viewer.lookat = (0.0, 0.0, 0.4)
     protocol = None
     if getattr(args, "experiment", None):
-        from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, PROTOCOL_ID
+        from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, is_bounded
 
         candidate = load_protocol(args.experiment)
-        if candidate.get("protocol_id") == PROTOCOL_ID:
+        if is_bounded(candidate):
             protocol = candidate
             if cfg.episode_length_s != 10.0 or cfg.sim.dt * cfg.decimation != .04:
                 raise ValueError("Recovery task deadline/policy_dt mismatch")

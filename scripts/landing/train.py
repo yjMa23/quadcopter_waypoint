@@ -44,7 +44,7 @@ def main():
     )
     from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
     from quadcopter_waypoint.landing_v2.learning_guard import (
-        load_protocol, PROTOCOL_ID, BudgetLedger, resolved_params, source_fingerprint,
+        load_protocol, is_bounded, BudgetLedger, resolved_params, source_fingerprint,
     )
 
     torch.set_num_threads(1)
@@ -55,7 +55,7 @@ def main():
     )
     assert all(s in (42, 43) for s in args.training_seeds)
     experiment = load_protocol(args.experiment)
-    recovery = experiment.get("protocol_id") == PROTOCOL_ID
+    recovery = is_bounded(experiment)
     ledger = BudgetLedger(experiment) if recovery else None
     if args.bc_init is None and experiment.get("bc_checkpoint"):
         args.bc_init = Path(experiment["bc_checkpoint"])
@@ -124,14 +124,19 @@ def main():
                     restore=context["restore_evidence"],
                     new_transitions=0,
                 )
-            runner.run(
-                dict(
-                    train=True,
-                    play=False,
-                    sigma=None,
-                    **({"checkpoint": str(args.resume)} if args.resume else {}),
+            try:
+                runner.run(
+                    dict(
+                        train=True,
+                        play=False,
+                        sigma=None,
+                        **({"checkpoint": str(args.resume)} if args.resume else {}),
+                    )
                 )
-            )
+            finally:
+                if recovery and "agent" in context:
+                    status = ledger.read()["arms"][args.arm]["status"]
+                    context["agent"].save_progress("INTERRUPTED" if status == "RUNNING" else status)
             agent = context["agent"]
             agent.save(str(output / "final"))
             policy = FrozenPolicy(output / "final.pth")

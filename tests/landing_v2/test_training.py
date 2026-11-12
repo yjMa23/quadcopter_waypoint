@@ -454,3 +454,305 @@ def test_technical_stop_marks_interrupted_evaluation_incomplete_without_refund(t
             state["evaluation"]["step_calls"], state["evaluation"]["actual_transitions"]) == (1, 250, 1, 0)
     with pytest.raises(ValueError):
         BudgetLedger(ledger.protocol).admit_episode("bc", "approach_static", 2001)
+
+
+def target_protocol(tmp_path, monkeypatch):
+    """Bind the real target protocol to an isolated canonical root for nonphysical tests."""
+    import yaml
+    from quadcopter_waypoint.landing_v2 import learning_guard as guard
+
+    protocol = yaml.safe_load((guard.CONFIG_ROOT / "experiment_target_progress_v1.yaml").read_text())
+    protocol["output_root"] = str(tmp_path / "target")
+    canonical = tmp_path / "target.yaml"
+    canonical.write_text(yaml.safe_dump(protocol))
+    monkeypatch.setattr(guard, "TARGET_CONFIG", canonical, raising=False)
+    return protocol
+
+
+def start_target_test_ledger(protocol):
+    """Admit one synthetic baseline contract and consume the sole target training start."""
+    from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+
+    ledger = BudgetLedger(protocol)
+    with ledger.transaction() as state:
+        state["baseline"] = {"status": "PASS", "success_keys": []}
+    ledger.start_training("fixed", "source")
+    return ledger
+
+
+def test_target_cli_routes_canonical_protocol_and_rejects_expansion(tmp_path, monkeypatch):
+    """Catch target runs silently using the pilot route or accepting conflicting overrides."""
+    from pathlib import Path
+    from types import SimpleNamespace
+    from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, validate_recovery_args, resolved_params
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    path = tmp_path / "target.yaml"
+    assert load_protocol(path)["protocol_id"] == "landing-v2-target-progress-20261111-01"
+    args = SimpleNamespace(arm="fixed", variant="bc_init", training_seeds=[42], updates=100,
+                           resume=None, restore_only=False, num_envs=16, sim_device="cpu",
+                           learner_device="cpu", device="cpu", profile="combined_warm",
+                           state_source="sensor_emulated", output_dir=Path(protocol["output_root"]) / "fixed",
+                           bc_init=None, seed=42, video=False)
+    validate_recovery_args(args, protocol, "ppo")
+    cfg = resolved_params(protocol, "fixed", args.output_dir)["params"]["config"]
+    assert (cfg["max_epochs"], cfg["lr_schedule"], cfg["normalize_input"]) == (100, None, True)
+    assert profile_at_update(1, protocol) == profile_at_update(100, protocol) == "combined_warm"
+    for key, value in (("arm", "adaptive"), ("variant", "all"), ("updates", 20),
+                       ("training_seeds", [43]), ("seed", 43), ("resume", "old.pth"),
+                       ("learner_device", "cuda:0"), ("sim_device", "cuda:0"),
+                       ("profile", "approach_static"), ("output_dir", tmp_path / "alternate")):
+        bad = deepcopy(args)
+        setattr(bad, key, value)
+        with pytest.raises(ValueError):
+            validate_recovery_args(bad, protocol, "ppo")
+    import yaml
+    protocol["protocol_id"] = "unknown"
+    path.write_text(yaml.safe_dump(protocol))
+    with pytest.raises(ValueError):
+        load_protocol(path)
+
+
+def test_target_first_forward_checks_actual_detached_outputs_without_side_effects():
+    """Catch normalization drift before backward without consuming RNG or touching gradients."""
+    from quadcopter_waypoint.landing_v2.learning_guard import first_minibatch_evidence
+    from quadcopter_waypoint.landing_v2.checkpoint import digest
+
+    model = build_model()
+    model.train()
+    model.running_mean_std.eval()
+    obs = torch.zeros(6, 39)
+    actions = torch.ones(6, 4) * .1
+    output = model(dict(obs=obs, prev_actions=actions, is_train=True))
+    batch = dict(mu=output["mus"].detach().clone(), sigma=output["sigmas"].detach().clone(),
+                 old_logp_actions=output["prev_neglogp"].detach().clone())
+    state = digest(model.state_dict())
+    flags = [m.training for m in model.modules()]
+    rng = torch.get_rng_state().clone()
+    evidence = first_minibatch_evidence(batch, output)
+    assert evidence["ratio_max_deviation"] <= 1e-5
+    assert digest(model.state_dict()) == state
+    assert [m.training for m in model.modules()] == flags
+    assert torch.equal(torch.get_rng_state(), rng)
+    assert all(p.grad is None for p in model.parameters())
+    for field in ("mus", "sigmas", "prev_neglogp"):
+        bad = dict(output)
+        bad[field] = output[field] + .001
+        with pytest.raises(ValueError, match="minibatch"):
+            first_minibatch_evidence(batch, bad)
+
+
+def test_target_stock_forward_freezes_only_input_rms_and_checks_each_update(tmp_path, monkeypatch):
+    """Catch stock set_train unfreezing inputs, or collateral freezing of value RMS and sigma."""
+    import json
+    from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, offline_agent
+    from quadcopter_waypoint.landing_v2.checkpoint import digest
+    from quadcopter_waypoint.landing_v2.contracts import OBS_SCHEMA
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    torch.set_num_threads(1)
+    agent, context = offline_agent(protocol, "fixed", tmp_path / "agent", BCProbe(protocol))
+    agent.ledger = start_target_test_ledger(protocol)
+    agent.init_tensors()
+    obs = torch.zeros(16, 39)
+    obs[:, OBS_SCHEMA.slices["supervisor"].start] = 1
+
+    class SyntheticVecEnv:
+        """Exercise real stock PPO with artificial inputs and no physics."""
+        steps = 0
+        def set_train_info(self, frame, agent):
+            """Accept stock progress notification without side effects."""
+        def get_env_state(self):
+            """Expose no resumable physical state."""
+            return None
+        def reset(self):
+            """Return synthetic raw observations without an environment step."""
+            return obs.clone()
+        def step(self, actions):
+            """Return artificial transitions; teacher probes never enter this loss."""
+            self.steps += 1
+            terminal = 25 <= self.steps <= 28
+            rows = [dict(env_id=i, scenario_seed=1000 + i, success=False, reason="deadline",
+                         terminated=True, truncated=False, first_contact_seen=False)
+                    for i in range(16)] if terminal else []
+            return obs.clone(), torch.ones(16) * .1, torch.full((16,), terminal), {"episodes": rows}
+
+    agent.vec_env = SyntheticVecEnv()
+    agent.is_tensor_obses = True
+    agent.obs = {"obs": obs.clone()}
+    agent.current_profile = "combined_warm"
+    agent.last_mean_rewards = -100500
+    initial = deepcopy(agent.model.state_dict())
+    fingerprint = digest(agent.model.running_mean_std.state_dict())
+    for update in (1, 2):
+        agent.epoch_num = update
+        agent.set_eval()
+        agent.set_train()
+        assert agent.model.training and agent.model.a2c_network.training
+        assert not agent.model.running_mean_std.training
+        agent.train_epoch()
+        assert digest(agent.model.running_mean_std.state_dict()) == fingerprint
+    records = [json.loads(x) for x in (context["output"] / "updates.jsonl").read_text().splitlines()]
+    assert all(r["first_minibatch"]["ratio_max_deviation"] <= 1e-5 for r in records)
+    assert all(r["lr"]["steps"] == [[.0001]] * 5 for r in records)
+    assert agent.max_epochs == 2
+    assert records[-1]["budget"]["status"] == "NO_PROGRESS"
+    assert records[-1]["budget"]["last_guard_passed_update"] == 2
+    assert (context["output"] / "u002.pth").is_file()
+    assert agent.value_mean_std.count > initial["value_mean_std.count"]
+    assert agent.optimizer.state_dict()["state"]
+    assert agent.model.a2c_network.sigma.requires_grad
+    assert not torch.equal(agent.model.a2c_network.sigma, initial["a2c_network.sigma"])
+    assert (context["initialization"]["model_exact"], context["initialization"]["optimizer_empty"]) == (True, True)
+    before = digest(agent.model.running_mean_std.state_dict())
+    agent.probe.measure(agent.model)
+    agent.save(str(context["output"] / "probe_checkpoint"))
+    assert digest(agent.model.running_mean_std.state_dict()) == before
+    agent.model.running_mean_std.count.add_(1)
+    with pytest.raises(ValueError, match="RMS"):
+        agent.save(str(context["output"] / "invalid"))
+    agent.writer.close()
+
+
+def test_target_episode_evidence_sorts_deduplicates_and_excludes_external_cuts():
+    """Catch reset-state reconstruction, duplicate terminals, or cuts entering the 64-episode window."""
+    from quadcopter_waypoint.landing_v2.learning_guard import EpisodeProgress
+
+    progress = EpisodeProgress(16)
+    row = dict(env_id=1, scenario_seed=1001, success=False, reason="deadline",
+               first_contact_seen=False, terminated=True, truncated=False, return_=1.,
+               authority_transferred_fraction=0., support_s=0., unload_s=0., retention_s=0.,
+               error_m=[0., 0., 1.], velocity_mps=[0., 0., 0.], angle_rad=0.,
+               stage_variation=.1)
+    other = dict(row, env_id=0, reason="external_cut", terminated=False, truncated=True)
+    result = progress.consume([row, other], 1, "combined_warm", 1)
+    assert [r["env_id"] for r in result] == [0, 1]
+    row["error_m"][2] = 99
+    assert result[1]["error_m"][2] == 1
+    assert progress.snapshot()["natural_completed"] == 1
+    assert progress.consume([row, other], 1, "combined_warm", 1) == []
+    for step in range(2, 64):
+        progress.consume([dict(row, error_m=[0., 0., 1.])], 2, "combined_warm", step)
+    assert not progress.no_progress()
+    progress.consume([row], 2, "combined_warm", 64)
+    assert progress.no_progress()
+    progress.consume([dict(row, first_contact_seen=True)], 3, "combined_warm", 65)
+    assert not progress.no_progress()
+    assert len({r["episode_id"] for r in result}) == 2
+    assert len(progress.snapshot()["unfinished"]) == 16
+
+
+def test_target_ledger_persists_single_start_and_all_reservation_limits(tmp_path, monkeypatch):
+    """Catch restart, alternate-root, optimizer, or rollout budget replenishment after reload."""
+    from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    ledger = start_target_test_ledger(protocol)
+    for _ in range(100):
+        ledger.reserve_update("fixed")
+    for _ in range(500):
+        ledger.admit_optimizer_step("fixed")
+        ledger.optimizer_step("fixed")
+    ledger.training_step("fixed", returned=False)
+    ledger = BudgetLedger(protocol)
+    with pytest.raises(ValueError):
+        ledger.start_training("fixed", "source")
+    with pytest.raises(ValueError):
+        ledger.reserve_update("fixed")
+    with pytest.raises(ValueError):
+        ledger.admit_optimizer_step("fixed")
+    with pytest.raises(ValueError):
+        BudgetLedger(protocol, output=tmp_path / "different")
+    changed = deepcopy(protocol)
+    changed["output_root"] = str(tmp_path / "different")
+    with pytest.raises(ValueError):
+        BudgetLedger(changed)
+    row = ledger.read()["arms"]["fixed"]
+    assert (row["update_attempts"], row["reserved_transitions"], row["optimizer_steps"]) == (100, 38400, 500)
+    assert (row["step_calls"], row["actual_transitions"]) == (1, 0)
+    ledger.technical_stop("crash")
+    with pytest.raises(ValueError):
+        BudgetLedger(protocol).begin_panel("main_u001", "source")
+
+
+def test_target_candidates_gates_ranking_unique_extension_and_evaluation_budget(tmp_path, monkeypatch):
+    """Catch invented/repeated candidates, result-based selection changes, and extra extension panels."""
+    import json
+    from pathlib import Path
+    from quadcopter_waypoint.landing_v2.learning_guard import (
+        freeze_evaluation_plan, select_candidate, panel_result, BudgetLedger, file_hash,
+    )
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    ledger = start_target_test_ledger(protocol)
+    root = Path(protocol["output_root"])
+    (root / "fixed").mkdir()
+    indices = []
+    for update in (1, 20, 30):
+        path = root / "fixed" / f"u{update:03d}.pth"
+        path.write_bytes(b"synthetic checkpoint")
+        indices.append(dict(update=update, checkpoint=path.name, technical_pass=True, kl_pass=True,
+                            sha256=file_hash(path)))
+    (root / "fixed" / "checkpoints.jsonl").write_text("\n".join(json.dumps(x) for x in indices))
+    with ledger.transaction() as state:
+        state["arms"]["fixed"].update(status="NO_PROGRESS", completed_updates=30, last_guard_passed_update=30)
+        state["baseline"]["success_keys"] = [[p, s] for p, s in (
+            ("approach_static", 2000), ("moving_warm", 2000), ("moving_warm", 2001),
+            ("rotating_warm", 2000), ("rotating_warm", 2001), ("combined_warm", 2000))]
+    plan = freeze_evaluation_plan(protocol)
+    assert [c["update"] for c in plan["candidates"]] == [1, 20, 30]
+    assert freeze_evaluation_plan(protocol) == plan
+    successes = {(p, s) for p in protocol["profiles"] for s in range(2000, 2004)}
+    rows = [dict(profile=p, scenario_seed=s, success=(p, s) in successes, reason="success" if (p, s) in successes else "deadline")
+            for p in protocol["profiles"] for s in range(2000, 2008)]
+    result = panel_result(rows, protocol, plan["bc_success_keys"])
+    assert result["qualified"] and result["retained"] == 6
+    assert select_candidate([dict(result, update=20), dict(result, update=1)])["update"] == 1
+    bad = deepcopy(rows)
+    bad[0]["reason"] = "fatal"
+    assert not panel_result(bad, protocol, plan["bc_success_keys"])["qualified"]
+    # Complete both registered main panels, then the sole selected extension; reserve all 128 attempts.
+    for panel in ("main_u001", "main_u020", "main_u030"):
+        ledger.begin_panel(panel, "source")
+        for row in rows:
+            ledger.admit_episode(panel, row["profile"], row["scenario_seed"])
+            ledger.evaluation_step(panel, row["profile"], row["scenario_seed"], returned=False)
+            ledger.evaluation_step(panel, row["profile"], row["scenario_seed"], returned=True)
+            ledger.finish_episode(panel, row["profile"], row["scenario_seed"], row["success"])
+        ledger.finish_panel(panel, 32, 16, result=result)
+    selection = ledger.select_extension()
+    assert selection["update"] == 1
+    with pytest.raises(ValueError):
+        ledger.begin_panel("extended_u020", "source")
+    ledger.begin_panel("extended_u001", "source")
+    for p in protocol["profiles"]:
+        for s in range(2008, 2016):
+            ledger.admit_episode("extended_u001", p, s)
+            ledger.evaluation_step("extended_u001", p, s, returned=False)
+            ledger.evaluation_step("extended_u001", p, s, returned=True)
+            ledger.finish_episode("extended_u001", p, s, False)
+    with pytest.raises(ValueError):
+        ledger.admit_episode("extended_u001", "approach_static", 2015)
+    assert ledger.read()["evaluation"]["reserved_transitions"] == 32000
+    assert ledger.read()["evaluation"]["episode_attempts"] == 128
+    with pytest.raises(ValueError):
+        ledger.begin_panel("main_u002", "source")
+
+
+def test_target_candidate_dedup_and_missing_u20_never_get_replacements(tmp_path, monkeypatch):
+    """Catch duplicate last/u1 candidates and arbitrary substitutions for a missing u20."""
+    import json
+    from pathlib import Path
+    from quadcopter_waypoint.landing_v2.learning_guard import freeze_evaluation_plan, file_hash
+
+    protocol = target_protocol(tmp_path, monkeypatch)
+    ledger = start_target_test_ledger(protocol)
+    directory = Path(protocol["output_root"]) / "fixed"
+    directory.mkdir()
+    path = directory / "u001.pth"
+    path.write_bytes(b"synthetic")
+    (directory / "checkpoints.jsonl").write_text(json.dumps(dict(
+        update=1, checkpoint=path.name, technical_pass=True, kl_pass=True, sha256=file_hash(path))))
+    with ledger.transaction() as state:
+        state["arms"]["fixed"].update(status="NO_PROGRESS", completed_updates=1, last_guard_passed_update=1)
+    assert [r["update"] for r in freeze_evaluation_plan(protocol)["candidates"]] == [1]
