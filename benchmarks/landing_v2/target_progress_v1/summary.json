@@ -1,0 +1,821 @@
+{
+  "protocol_id": "landing-v2-target-progress-20261111-01",
+  "qualification": "exploratory",
+  "date": "2026-11-12",
+  "statuses": {
+    "NORMALIZATION_CONTRACT": "PASS",
+    "LEARNING_RUN": "PASS_BUDGET_COMPLETE",
+    "CANDIDATE": "FAIL",
+    "FINAL_METHOD": "NOT_COMPLETE",
+    "EXTENDED_PANEL": "NOT_RUN_NO_QUALIFIED_MAIN",
+    "SEED43": "NOT_RUN"
+  },
+  "run_source": {
+    "commit": "f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8",
+    "source_sha256": "f7fd9cd0dc9a200c80dfa5c7d88d0f4770bdc9db46cfd753c9fc13aee97a6d35"
+  },
+  "protocol_sha256": "fb7d2dda97457a2efd7d986133befb2dddcc140c1ea03a77ebdfd4ef0113ce4b",
+  "budget": {
+    "training": {
+      "training_starts": 1,
+      "update_attempts": 100,
+      "reserved_transitions": 38400,
+      "step_calls": 2400,
+      "actual_transitions": 38400,
+      "completed_updates": 100,
+      "optimized_transitions": 38400,
+      "optimizer_steps": 500,
+      "status": "BUDGET_COMPLETE",
+      "command": [
+        "scripts/landing/train.py",
+        "--headless",
+        "--device",
+        "cpu",
+        "--sim-device",
+        "cpu",
+        "--learner-device",
+        "cpu",
+        "--num-envs",
+        "16",
+        "--profile",
+        "combined_warm",
+        "--seed",
+        "42",
+        "--state-source",
+        "sensor_emulated",
+        "--experiment",
+        "configs/landing_v2/experiment_target_progress_v1.yaml",
+        "--arm",
+        "fixed",
+        "--variant",
+        "bc_init",
+        "--training-seeds",
+        "42",
+        "--updates",
+        "100",
+        "--output-dir",
+        "outputs/landing_v2/target_progress_v1/fixed"
+      ],
+      "optimizer_step_attempts": 500,
+      "last_guard_passed_update": 100
+    },
+    "evaluation": {
+      "episode_attempts": 96,
+      "reserved_transitions": 24000,
+      "step_calls": 16589,
+      "actual_transitions": 16589,
+      "plan_sha256": "a87e266c6f52b572ec782892e9de12919f3edf2ea0417bb3cc7235efcbed403a",
+      "selection": null,
+      "extended_status": "NOT_RUN_NO_QUALIFIED_MAIN"
+    },
+    "status": "COMPLETE",
+    "teacher_attempts": 0,
+    "bc_epochs": 0
+  },
+  "normalization": {
+    "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+    "first_minibatch_checks": 100,
+    "max_first_forward_errors": {
+      "mu_max_error": 0,
+      "sigma_max_error": 0,
+      "neglogp_max_error": 0,
+      "ratio_max_deviation": 0
+    },
+    "input_rms_count_initial": 15764,
+    "input_rms_count_final": 15764,
+    "value_rms_count_initial": 1,
+    "value_rms_count_final": 76801,
+    "actual_lrs": [
+      0.0001
+    ]
+  },
+  "learning": {
+    "continuous_completed_updates": 100,
+    "stop": "BUDGET_COMPLETE",
+    "last_guard_passed_update": 100,
+    "max_flight_KL": 0.012660827487707138,
+    "probe_baseline": 0.01749604381620884,
+    "probe_final_MSE": 0.06859920918941498,
+    "probe_warning_updates": [
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100
+    ],
+    "probe_high_drift_updates": [],
+    "training_episodes": {
+      "episodes": 210,
+      "success": 16,
+      "first_contact": 177,
+      "authority": 173,
+      "deadline": 35,
+      "fatal": 2,
+      "premature": 157,
+      "return_mean": -21.686843298730395,
+      "terminal_support_ge_012": 16,
+      "executed_unload_ge_040": 16,
+      "safe_retention_ge_100": 16,
+      "stage_variation_mean": 8.802681788944064,
+      "stage_decreases": 12462,
+      "stage_increases": 12682,
+      "premature_recovery_abort": 50,
+      "premature_estimated_dwell": 107
+    },
+    "natural_completed": 210,
+    "external_cuts": 0,
+    "unfinished": 16
+  },
+  "baseline": {
+    "reused": true,
+    "new_baseline_episodes": 0,
+    "source_csv_sha256": "6065a0650b057620030eddcf867b48245ecec045a3bf49246b1388f76d284b16",
+    "success_keys": [
+      [
+        "approach_static",
+        2005
+      ],
+      [
+        "combined_warm",
+        2003
+      ],
+      [
+        "moving_warm",
+        2005
+      ],
+      [
+        "moving_warm",
+        2006
+      ],
+      [
+        "rotating_warm",
+        2005
+      ],
+      [
+        "rotating_warm",
+        2006
+      ]
+    ],
+    "per_profile": {
+      "approach_static": {
+        "episodes": 8,
+        "success": 1,
+        "first_contact": 4,
+        "authority": 4,
+        "deadline": 5,
+        "fatal": 0,
+        "premature": 2,
+        "return_mean": 0.9388695433735847,
+        "terminal_support_ge_012": 2,
+        "executed_unload_ge_040": 1,
+        "safe_retention_ge_100": 1,
+        "stage_variation_mean": 8.304303467273712,
+        "stage_decreases": 287,
+        "stage_increases": 158,
+        "premature_recovery_abort": 1,
+        "premature_estimated_dwell": 1
+      },
+      "moving_warm": {
+        "episodes": 8,
+        "success": 2,
+        "first_contact": 4,
+        "authority": 4,
+        "deadline": 4,
+        "fatal": 0,
+        "premature": 2,
+        "return_mean": 10.422374254092574,
+        "terminal_support_ge_012": 2,
+        "executed_unload_ge_040": 2,
+        "safe_retention_ge_100": 2,
+        "stage_variation_mean": 8.658404052257538,
+        "stage_decreases": 269,
+        "stage_increases": 149,
+        "premature_recovery_abort": 2,
+        "premature_estimated_dwell": 0
+      },
+      "rotating_warm": {
+        "episodes": 8,
+        "success": 2,
+        "first_contact": 4,
+        "authority": 4,
+        "deadline": 4,
+        "fatal": 0,
+        "premature": 2,
+        "return_mean": 9.616189617663622,
+        "terminal_support_ge_012": 2,
+        "executed_unload_ge_040": 2,
+        "safe_retention_ge_100": 2,
+        "stage_variation_mean": 8.862531423568726,
+        "stage_decreases": 298,
+        "stage_increases": 161,
+        "premature_recovery_abort": 0,
+        "premature_estimated_dwell": 2
+      },
+      "combined_warm": {
+        "episodes": 8,
+        "success": 1,
+        "first_contact": 5,
+        "authority": 5,
+        "deadline": 4,
+        "fatal": 0,
+        "premature": 3,
+        "return_mean": -4.227930597960949,
+        "terminal_support_ge_012": 2,
+        "executed_unload_ge_040": 1,
+        "safe_retention_ge_100": 1,
+        "stage_variation_mean": 8.50232744216919,
+        "stage_decreases": 265,
+        "stage_increases": 147,
+        "premature_recovery_abort": 1,
+        "premature_estimated_dwell": 2
+      }
+    }
+  },
+  "candidates": [
+    {
+      "update": 1,
+      "checkpoint": "u001.pth",
+      "sha256": "ad145dd790160e54db1a1627cf3e4363921c19513c125aa6b8532b3ace37fc95",
+      "panel": "main_u001"
+    },
+    {
+      "update": 20,
+      "checkpoint": "u020.pth",
+      "sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+      "panel": "main_u020"
+    },
+    {
+      "update": 100,
+      "checkpoint": "u100.pth",
+      "sha256": "70b49575a114f195c39a48a167403da919c7e3cd3e9477be406c4c2d6dc7e56c",
+      "panel": "main_u100"
+    }
+  ],
+  "panels": {
+    "main_u001": {
+      "candidate": {
+        "update": 1,
+        "checkpoint": "u001.pth",
+        "sha256": "ad145dd790160e54db1a1627cf3e4363921c19513c125aa6b8532b3ace37fc95",
+        "panel": "main_u001"
+      },
+      "behavioral": {
+        "status": "COMPLETE",
+        "episodes": 32,
+        "qualified": false,
+        "success_by_profile": {
+          "approach_static": 0,
+          "moving_warm": 2,
+          "rotating_warm": 1,
+          "combined_warm": 2
+        },
+        "total_success": 5,
+        "minimum_dynamic_success": 1,
+        "premature": 5,
+        "fatal": 0,
+        "retained": 3,
+        "retained_keys": [
+          [
+            "combined_warm",
+            2003
+          ],
+          [
+            "moving_warm",
+            2006
+          ],
+          [
+            "rotating_warm",
+            2006
+          ]
+        ],
+        "lost_keys": [
+          [
+            "approach_static",
+            2005
+          ],
+          [
+            "moving_warm",
+            2005
+          ],
+          [
+            "rotating_warm",
+            2005
+          ]
+        ],
+        "new_keys": [
+          [
+            "combined_warm",
+            2006
+          ],
+          [
+            "moving_warm",
+            2003
+          ]
+        ]
+      },
+      "per_profile": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 0,
+          "first_contact": 3,
+          "authority": 3,
+          "deadline": 6,
+          "fatal": 0,
+          "premature": 2,
+          "return_mean": -9.508798062801361,
+          "terminal_support_ge_012": 1,
+          "executed_unload_ge_040": 0,
+          "safe_retention_ge_100": 0,
+          "stage_variation_mean": 9.248895972967148,
+          "stage_decreases": 318,
+          "stage_increases": 149,
+          "premature_recovery_abort": 0,
+          "premature_estimated_dwell": 2
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 3,
+          "authority": 3,
+          "deadline": 5,
+          "fatal": 0,
+          "premature": 1,
+          "return_mean": 14.407442254945636,
+          "terminal_support_ge_012": 2,
+          "executed_unload_ge_040": 2,
+          "safe_retention_ge_100": 2,
+          "stage_variation_mean": 8.938068628311157,
+          "stage_decreases": 303,
+          "stage_increases": 157,
+          "premature_recovery_abort": 1,
+          "premature_estimated_dwell": 0
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 1,
+          "first_contact": 4,
+          "authority": 3,
+          "deadline": 6,
+          "fatal": 0,
+          "premature": 1,
+          "return_mean": 2.972988113760948,
+          "terminal_support_ge_012": 2,
+          "executed_unload_ge_040": 1,
+          "safe_retention_ge_100": 1,
+          "stage_variation_mean": 9.301440358161926,
+          "stage_decreases": 320,
+          "stage_increases": 161,
+          "premature_recovery_abort": 1,
+          "premature_estimated_dwell": 0
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 2,
+          "first_contact": 4,
+          "authority": 3,
+          "deadline": 5,
+          "fatal": 0,
+          "premature": 1,
+          "return_mean": 13.26446332409978,
+          "terminal_support_ge_012": 2,
+          "executed_unload_ge_040": 2,
+          "safe_retention_ge_100": 2,
+          "stage_variation_mean": 9.04890263080597,
+          "stage_decreases": 306,
+          "stage_increases": 160,
+          "premature_recovery_abort": 0,
+          "premature_estimated_dwell": 1
+        }
+      },
+      "aggregate": {
+        "episodes": 32,
+        "success": 5,
+        "first_contact": 14,
+        "authority": 12,
+        "deadline": 22,
+        "fatal": 0,
+        "premature": 5,
+        "return_mean": 5.2840239075012505,
+        "terminal_support_ge_012": 7,
+        "executed_unload_ge_040": 5,
+        "safe_retention_ge_100": 5,
+        "stage_variation_mean": 9.13432689756155,
+        "stage_decreases": 1247,
+        "stage_increases": 627,
+        "premature_recovery_abort": 2,
+        "premature_estimated_dwell": 3
+      },
+      "runtime_completed": true,
+      "actual_transitions": 7180
+    },
+    "main_u020": {
+      "candidate": {
+        "update": 20,
+        "checkpoint": "u020.pth",
+        "sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+        "panel": "main_u020"
+      },
+      "behavioral": {
+        "status": "COMPLETE",
+        "episodes": 32,
+        "qualified": false,
+        "success_by_profile": {
+          "approach_static": 6,
+          "moving_warm": 4,
+          "rotating_warm": 1,
+          "combined_warm": 3
+        },
+        "total_success": 14,
+        "minimum_dynamic_success": 1,
+        "premature": 16,
+        "fatal": 0,
+        "retained": 4,
+        "retained_keys": [
+          [
+            "approach_static",
+            2005
+          ],
+          [
+            "combined_warm",
+            2003
+          ],
+          [
+            "moving_warm",
+            2005
+          ],
+          [
+            "moving_warm",
+            2006
+          ]
+        ],
+        "lost_keys": [
+          [
+            "rotating_warm",
+            2005
+          ],
+          [
+            "rotating_warm",
+            2006
+          ]
+        ],
+        "new_keys": [
+          [
+            "approach_static",
+            2001
+          ],
+          [
+            "approach_static",
+            2002
+          ],
+          [
+            "approach_static",
+            2003
+          ],
+          [
+            "approach_static",
+            2004
+          ],
+          [
+            "approach_static",
+            2006
+          ],
+          [
+            "combined_warm",
+            2001
+          ],
+          [
+            "combined_warm",
+            2006
+          ],
+          [
+            "moving_warm",
+            2000
+          ],
+          [
+            "moving_warm",
+            2007
+          ],
+          [
+            "rotating_warm",
+            2007
+          ]
+        ]
+      },
+      "per_profile": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 6,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 2,
+          "return_mean": 50.98250365257263,
+          "terminal_support_ge_012": 6,
+          "executed_unload_ge_040": 6,
+          "safe_retention_ge_100": 6,
+          "stage_variation_mean": 5.279690086841583,
+          "stage_decreases": 145,
+          "stage_increases": 170,
+          "premature_recovery_abort": 0,
+          "premature_estimated_dwell": 2
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 4,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 1,
+          "fatal": 0,
+          "premature": 3,
+          "return_mean": 27.726697400212288,
+          "terminal_support_ge_012": 5,
+          "executed_unload_ge_040": 4,
+          "safe_retention_ge_100": 4,
+          "stage_variation_mean": 5.826724886894226,
+          "stage_decreases": 177,
+          "stage_increases": 212,
+          "premature_recovery_abort": 0,
+          "premature_estimated_dwell": 3
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 1,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 7,
+          "return_mean": -18.18976354598999,
+          "terminal_support_ge_012": 1,
+          "executed_unload_ge_040": 1,
+          "safe_retention_ge_100": 1,
+          "stage_variation_mean": 6.901195913553238,
+          "stage_decreases": 216,
+          "stage_increases": 233,
+          "premature_recovery_abort": 1,
+          "premature_estimated_dwell": 6
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 3,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 1,
+          "fatal": 0,
+          "premature": 4,
+          "return_mean": 11.75237587094307,
+          "terminal_support_ge_012": 4,
+          "executed_unload_ge_040": 3,
+          "safe_retention_ge_100": 3,
+          "stage_variation_mean": 6.666477233171463,
+          "stage_decreases": 220,
+          "stage_increases": 252,
+          "premature_recovery_abort": 2,
+          "premature_estimated_dwell": 2
+        }
+      },
+      "aggregate": {
+        "episodes": 32,
+        "success": 14,
+        "first_contact": 32,
+        "authority": 32,
+        "deadline": 2,
+        "fatal": 0,
+        "premature": 16,
+        "return_mean": 18.0679533444345,
+        "terminal_support_ge_012": 16,
+        "executed_unload_ge_040": 14,
+        "safe_retention_ge_100": 14,
+        "stage_variation_mean": 6.168522030115128,
+        "stage_decreases": 758,
+        "stage_increases": 867,
+        "premature_recovery_abort": 3,
+        "premature_estimated_dwell": 13
+      },
+      "runtime_completed": true,
+      "actual_transitions": 5840
+    },
+    "main_u100": {
+      "candidate": {
+        "update": 100,
+        "checkpoint": "u100.pth",
+        "sha256": "70b49575a114f195c39a48a167403da919c7e3cd3e9477be406c4c2d6dc7e56c",
+        "panel": "main_u100"
+      },
+      "behavioral": {
+        "status": "COMPLETE",
+        "episodes": 32,
+        "qualified": false,
+        "success_by_profile": {
+          "approach_static": 0,
+          "moving_warm": 0,
+          "rotating_warm": 0,
+          "combined_warm": 0
+        },
+        "total_success": 0,
+        "minimum_dynamic_success": 0,
+        "premature": 32,
+        "fatal": 0,
+        "retained": 0,
+        "retained_keys": [],
+        "lost_keys": [
+          [
+            "approach_static",
+            2005
+          ],
+          [
+            "combined_warm",
+            2003
+          ],
+          [
+            "moving_warm",
+            2005
+          ],
+          [
+            "moving_warm",
+            2006
+          ],
+          [
+            "rotating_warm",
+            2005
+          ],
+          [
+            "rotating_warm",
+            2006
+          ]
+        ],
+        "new_keys": []
+      },
+      "per_profile": {
+        "approach_static": {
+          "episodes": 8,
+          "success": 0,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 8,
+          "return_mean": -30.011759757995605,
+          "terminal_support_ge_012": 0,
+          "executed_unload_ge_040": 0,
+          "safe_retention_ge_100": 0,
+          "stage_variation_mean": 1.632627621293068,
+          "stage_decreases": 40,
+          "stage_increases": 52,
+          "premature_recovery_abort": 8,
+          "premature_estimated_dwell": 0
+        },
+        "moving_warm": {
+          "episodes": 8,
+          "success": 0,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 8,
+          "return_mean": -30.50801920890808,
+          "terminal_support_ge_012": 0,
+          "executed_unload_ge_040": 0,
+          "safe_retention_ge_100": 0,
+          "stage_variation_mean": 3.07884418964386,
+          "stage_decreases": 141,
+          "stage_increases": 163,
+          "premature_recovery_abort": 6,
+          "premature_estimated_dwell": 2
+        },
+        "rotating_warm": {
+          "episodes": 8,
+          "success": 0,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 8,
+          "return_mean": -30.959606885910034,
+          "terminal_support_ge_012": 0,
+          "executed_unload_ge_040": 0,
+          "safe_retention_ge_100": 0,
+          "stage_variation_mean": 2.029471069574356,
+          "stage_decreases": 63,
+          "stage_increases": 101,
+          "premature_recovery_abort": 5,
+          "premature_estimated_dwell": 3
+        },
+        "combined_warm": {
+          "episodes": 8,
+          "success": 0,
+          "first_contact": 8,
+          "authority": 8,
+          "deadline": 0,
+          "fatal": 0,
+          "premature": 8,
+          "return_mean": -32.01142239570618,
+          "terminal_support_ge_012": 0,
+          "executed_unload_ge_040": 0,
+          "safe_retention_ge_100": 0,
+          "stage_variation_mean": 3.2978840321302414,
+          "stage_decreases": 145,
+          "stage_increases": 168,
+          "premature_recovery_abort": 7,
+          "premature_estimated_dwell": 1
+        }
+      },
+      "aggregate": {
+        "episodes": 32,
+        "success": 0,
+        "first_contact": 32,
+        "authority": 32,
+        "deadline": 0,
+        "fatal": 0,
+        "premature": 32,
+        "return_mean": -30.872702062129974,
+        "terminal_support_ge_012": 0,
+        "executed_unload_ge_040": 0,
+        "safe_retention_ge_100": 0,
+        "stage_variation_mean": 2.5097067281603813,
+        "stage_decreases": 389,
+        "stage_increases": 484,
+        "premature_recovery_abort": 26,
+        "premature_estimated_dwell": 6
+      },
+      "runtime_completed": true,
+      "actual_transitions": 3569
+    }
+  },
+  "selection": null,
+  "extended_panel": {
+    "status": "NOT_RUN",
+    "episodes": 0,
+    "reason": "NO_QUALIFIED_MAIN"
+  },
+  "reserved_test_seeds": {
+    "range": [
+      3000,
+      3063
+    ],
+    "used": false
+  },
+  "next_hypothesis": "Estimated-contact intermittency accumulates recoveries and withdraws authority before stable true support: u100 has 26/32 recovery-limit disposal failures and 6/32 estimated-dwell handovers, all with <0.12 s terminal true support. Prioritize this learned velocity/stage-to-estimated-support coordination in a separate authorized method experiment; this is an evidence-supported hypothesis, not a causal result or a reason to extend training.",
+  "version_boundary": {
+    "run_commit": "f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8",
+    "post_run_fix_commit": "2d53b4c",
+    "post_run_fix": "Evaluation audit exceptions now explicitly set run_completed=False; updated bounded-protocol docstrings. All completed physical panels had successful audits under the frozen run source. No training/evaluation rerun.",
+    "verification": {
+      "frozen_regression": "65 passed; 18 upstream warnings; one tests/landing_v2 run",
+      "post_run_fix": "test_evaluation_audit_failure_cannot_report_completed: RED then GREEN (1 passed; 27 deselected); no Kit"
+    }
+  }
+}

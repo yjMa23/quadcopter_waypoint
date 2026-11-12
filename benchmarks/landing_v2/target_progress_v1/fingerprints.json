@@ -1,0 +1,214 @@
+{
+  "run_commit": "f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8",
+  "run_source_sha256": "f7fd9cd0dc9a200c80dfa5c7d88d0f4770bdc9db46cfd753c9fc13aee97a6d35",
+  "files": {
+    "configs/landing_v2/experiment_target_progress_v1.yaml": {
+      "sha256": "84c17e46efdadc904ef58afedde46d8f03002da1ad08bff7e41ac88a46c2f49c",
+      "bytes": 2011
+    },
+    "outputs/landing_v2/bc/best_bc.pth": {
+      "sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+      "bytes": 110842
+    },
+    "outputs/landing_v2/teacher/teacher.pt": {
+      "sha256": "4ae175def7b189bc9545b7958d6d5809c0ff989161b8ba17a142db19f232c943",
+      "bytes": 6745663
+    },
+    "benchmarks/landing_v2/recovery_v1/episodes.csv": {
+      "sha256": "6065a0650b057620030eddcf867b48245ecec045a3bf49246b1388f76d284b16",
+      "bytes": 14229
+    },
+    "outputs/landing_v2/target_progress_v1/budget.json": {
+      "sha256": "2898b56f41c16bd1ac7ea57a24a8fab90b546aa0449035080b3edf454b768831",
+      "bytes": 28920
+    },
+    "outputs/landing_v2/target_progress_v1/preflight.json": {
+      "sha256": "9b4b2d850bfa2a37b159faef4599693d67762e1a0c133d3c4990b2b3cab19c71",
+      "bytes": 3906
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation_plan.json": {
+      "sha256": "0e16e80e95b51edea3210c5f6e4e888338fce4179deb77b2d11eb918cb1b7449",
+      "bytes": 1433
+    },
+    "outputs/landing_v2/target_progress_v1/resolved_fixed.yaml": {
+      "sha256": "c07982581649d4e90955855af72933edfa2e67e366fe2f92c0dc5306ae4f5dbd",
+      "bytes": 1542
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/initialization.json": {
+      "sha256": "a2d7f9665f23610329237b778d1854336063c6eb99ff2bbe73ea182b3f24cbc2",
+      "bytes": 262
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/runtime_contract.json": {
+      "sha256": "4aa0d379de8111a9d49141af104b2a135442215efdd4d96e1918d32b6b4d868d",
+      "bytes": 79
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/checkpoints.jsonl": {
+      "sha256": "8cd26ead616ab980558c7e16de295d9c37dc04bd46c624733eb34c4ade32861f",
+      "bytes": 23809
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/updates.jsonl": {
+      "sha256": "c4de8e6a8df3f93642b414fc3aa15347c3f3e4101ceb8946ff08652a2f97fffe",
+      "bytes": 11417316
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/training_episodes.jsonl": {
+      "sha256": "cf0259e091d967e6ab610759a0984d66bea1d892595ba78bf15e9d6113088629",
+      "bytes": 471843
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/training_progress.json": {
+      "sha256": "7f37d98b55def905b40ff3e777a4254f8f6fdb0397fdd9a5ef334fcb3bc4ac33",
+      "bytes": 195214
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/rollout_u001.pth": {
+      "sha256": "425f16919d44a113290bf5493229ab0f3e3cdc9012b5f5cfe7bd504b7b516988",
+      "bytes": 260341
+    },
+    "outputs/landing_v2/target_progress_v1/fixed/rollout_u100.pth": {
+      "sha256": "8d04653d8da2403b10afb4411862700ada3bb0a8fee888d8ab177379f09666a7",
+      "bytes": 260341
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/approach_static/manifest.json": {
+      "sha256": "ce22518ffd06e4d17c7b320e751f8e94674889cbb509c41150269b2ecd351f52",
+      "bytes": 20005
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/approach_static/episodes.json": {
+      "sha256": "3c83a1a2f1b99e63383770b21726a89d908377f413cd526b31d90ec16b26da5c",
+      "bytes": 19794
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/approach_static/trace.jsonl.gz": {
+      "sha256": "9f7e65e2cff95faeeaf430ce40b40cb788a14b3754516f84c093d11c5e988556",
+      "bytes": 1860092
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/combined_warm/manifest.json": {
+      "sha256": "5b0f50720d18dbcb9c4e2b81ed7e0d3d48fbeb85973b88b2c69cae1eeb92a111",
+      "bytes": 20058
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/combined_warm/episodes.json": {
+      "sha256": "e964582e65050e0b1b9da1a21383555a3bdffe87bb5507c779cb73a55f019db5",
+      "bytes": 20363
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/combined_warm/trace.jsonl.gz": {
+      "sha256": "9d73c9a3576dbf5679ec983e9e1e8c779afe4ea8875340e0b6ae3a3593a93a12",
+      "bytes": 2001857
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/moving_warm/manifest.json": {
+      "sha256": "a378d62d984db61922463b6c20a604dd88ea738615dbd119e9ae318edb8acd09",
+      "bytes": 20003
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/moving_warm/episodes.json": {
+      "sha256": "7a9072ce344319d4ebb92d0f8963d158760c4c1bf83a4fd5e0b3d2ab3c41a6b4",
+      "bytes": 19869
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/moving_warm/trace.jsonl.gz": {
+      "sha256": "2a725feb401896f38feeb4a374945d840702bf3b8a6be94cc723f396acda21f4",
+      "bytes": 1896621
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/rotating_warm/manifest.json": {
+      "sha256": "ce68dcbb267909cb12529440d651cc26b8270510c47c407f685bc2e249d53d84",
+      "bytes": 20056
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/rotating_warm/episodes.json": {
+      "sha256": "0744ac242cd5464666e2b5842833c6df95f5fd19818d434df4c4335c13d090db",
+      "bytes": 20385
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u001/rotating_warm/trace.jsonl.gz": {
+      "sha256": "84baf7027104ec077650dddd878f8f7c7b51c73fe13e0df100caba674f576d92",
+      "bytes": 2017395
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/approach_static/manifest.json": {
+      "sha256": "f75ea5844601631b294e00ed83b17c9be2f9ec8c781b0392bdceb7c1cdf5c7bd",
+      "bytes": 20005
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/approach_static/episodes.json": {
+      "sha256": "9d57504e66d3a2c779e86a1e840c95f746ef41723058b3c5b96ac028d2a68b79",
+      "bytes": 21150
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/approach_static/trace.jsonl.gz": {
+      "sha256": "fedfff51abb0a5317cf899272179c303bdd487f1ae03f549b5123ce4f28c66f8",
+      "bytes": 1451191
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/combined_warm/manifest.json": {
+      "sha256": "afc72851dcfc9e5a0936a425da374327ec436472b2e50548f7059572d18a02d2",
+      "bytes": 20058
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/combined_warm/episodes.json": {
+      "sha256": "9325380e17fcd19d80b384135d486d46cd13d3ebecbab901ff083956f8520efc",
+      "bytes": 21456
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/combined_warm/trace.jsonl.gz": {
+      "sha256": "b2002ea2528b49a30175e849dd1da776ab52fce6fd09e603307a2d189c860adb",
+      "bytes": 1635131
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/moving_warm/manifest.json": {
+      "sha256": "aa7a99d23f29ae95edebabbd353225ae865f4f7002b4218e6be0e410668bfb57",
+      "bytes": 20003
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/moving_warm/episodes.json": {
+      "sha256": "001d7d12e0feca4af57448940b8a02026fb761c17c9a632dd8c130e082083941",
+      "bytes": 21035
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/moving_warm/trace.jsonl.gz": {
+      "sha256": "7cecf1c31ef75fd14adc1cbc54f266aed128a14c2a5db8ad1621a504d39754ff",
+      "bytes": 1485464
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/rotating_warm/manifest.json": {
+      "sha256": "bd8ef053b1aa0dbf14f6b5a7fd27d531fadb6595aab4b33451e64e3da5b1fd78",
+      "bytes": 20056
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/rotating_warm/episodes.json": {
+      "sha256": "1ce16220390877fc59f009f7d1b5ffd0336231b3d875c1f5add9db32da304909",
+      "bytes": 21464
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u020/rotating_warm/trace.jsonl.gz": {
+      "sha256": "d10bba8f05cad6744269ca458eabd4d346bb11f446c372ca14d34c311eb24b47",
+      "bytes": 1555897
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/approach_static/manifest.json": {
+      "sha256": "31c8764325ca03243701a07d72c49337b7d03db9e0807d52df765a67f860646c",
+      "bytes": 20005
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/approach_static/episodes.json": {
+      "sha256": "ef79cdb4781da4e5d638dac8567f20481a853c89a34bb5c1befa8d0258810d89",
+      "bytes": 21189
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/approach_static/trace.jsonl.gz": {
+      "sha256": "d9cfad51692dbb7a8352272da3c48e0ed05c88c76486d8990a90ff7b85931c21",
+      "bytes": 808012
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/combined_warm/manifest.json": {
+      "sha256": "19850c703ec45b5cd5294e85814b8dac56315e24705e119aae41fa84bce063cf",
+      "bytes": 20058
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/combined_warm/episodes.json": {
+      "sha256": "ede499f1e5c185de7e8934071d5d03e9c319c3229b8651d3b3a60585bff1a679",
+      "bytes": 21483
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/combined_warm/trace.jsonl.gz": {
+      "sha256": "8e0c603dbce01fdeee9774a29b865b2612dfc4ee184e2149192b95a46e2c4c10",
+      "bytes": 1076337
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/moving_warm/manifest.json": {
+      "sha256": "f7cfec4ca36d331dff175a20f3f9776c511da1e0e3e8c27176cffc3b0f8acec6",
+      "bytes": 20003
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/moving_warm/episodes.json": {
+      "sha256": "20e5d86c4525a439b252cc9d1a94a9dd2d43fa33201145c79b319c6456496755",
+      "bytes": 21135
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/moving_warm/trace.jsonl.gz": {
+      "sha256": "3fc7a08945523a300c2f0e22bb2b1913db8c7661da705b161db7fab7139c638d",
+      "bytes": 952319
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/rotating_warm/manifest.json": {
+      "sha256": "a02607dfc6c0a1d941a46b51d73544b6f56e2bea4144f82e4c03a5feddad3a2c",
+      "bytes": 20056
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/rotating_warm/episodes.json": {
+      "sha256": "38690b62971278a6e8f588e709821bb5093f48c0c68dd7280516e57262d9ec4c",
+      "bytes": 21480
+    },
+    "outputs/landing_v2/target_progress_v1/evaluation/main_u100/rotating_warm/trace.jsonl.gz": {
+      "sha256": "9ef428a55a6760e148de329cfc2248cc3bae165c84471bce19872754523c5b3b",
+      "bytes": 929179
+    }
+  }
+}

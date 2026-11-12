@@ -1,0 +1,15 @@
+{
+  "artifact_mirrors_exact": 6,
+  "episode_rows": 96,
+  "update_rows": 100,
+  "profile_rows": 12,
+  "fingerprint_files_verified": 52,
+  "trace_cases_verified": 4,
+  "doc_links": "PASS",
+  "ledger_closed": true,
+  "mse_ratios": [
+    1.001886487733518,
+    1.2804289566498532,
+    3.920841186157907
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "source": {
+    "commit": "f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8",
+    "source_sha256": "f7fd9cd0dc9a200c80dfa5c7d88d0f4770bdc9db46cfd753c9fc13aee97a6d35"
+  },
+  "protocol_sha256": "fb7d2dda97457a2efd7d986133befb2dddcc140c1ea03a77ebdfd4ef0113ce4b",
+  "bc_sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+  "teacher_sha256": "4ae175def7b189bc9545b7958d6d5809c0ff989161b8ba17a142db19f232c943",
+  "baseline_mse_mu": 0.01749604381620884,
+  "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+  "samples": 4930,
+  "initialization": {
+    "model_exact": true,
+    "optimizer_empty": true,
+    "raw_mu_max_error": 0.0,
+    "baseline_mse_mu": 0.01749604381620884,
+    "samples": 4930,
+    "probe_sha256": "39bed4c7cd28fde159fec645eabc49dfe1ea2c65cb49fead3532a716da13d538",
+    "scheduler": "IdentityScheduler"
+  },
+  "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+  "original_rollout_sha256": "7a21efe34be1949d33669b5783f8307f05f605c94fe1c0d593f06f1bc8feb116",
+  "original_rollout_forward": {
+    "mu_max_error": 0.0,
+    "sigma_max_error": 0.0,
+    "neglogp_max_error": 0.0,
+    "ratio_max_deviation": 0.0
+  },
+  "baseline": {
+    "status": "PASS",
+    "episodes_sha256": "6065a0650b057620030eddcf867b48245ecec045a3bf49246b1388f76d284b16",
+    "success_keys": [
+      [
+        "approach_static",
+        2005
+      ],
+      [
+        "combined_warm",
+        2003
+      ],
+      [
+        "moving_warm",
+        2005
+      ],
+      [
+        "moving_warm",
+        2006
+      ],
+      [
+        "rotating_warm",
+        2005
+      ],
+      [
+        "rotating_warm",
+        2006
+      ]
+    ],
+    "original_checkpoint_sha256": "4b5772f9fcb21a0b975927dab53bf4d3c4533119103096ded42cb13931cf22f7",
+    "contracts": {
+      "approach_static": {
+        "manifest_sha256": "913fe9b808ecfb3d74b79d4e9452e2a9606e0e017fb0ada4f09a28b9c8c9aa7c",
+        "config_sha256": "ea3c28c71c6e05e26c8e50b09265c3c894745ed3570312870ad3cd2f4ceacaa2",
+        "contract": {
+          "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+          "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+          "action": "foot-relative-physical-velocity-stage-v2"
+        }
+      },
+      "moving_warm": {
+        "manifest_sha256": "4d211c9251b075b1b425430d5657ae7f304d4b706d7bb1080afb93b4a2df98a2",
+        "config_sha256": "afdd399fb17b4bf11e1436b0b86a0d3d9425f1bbbb47c5870fef51ad2cdc2658",
+        "contract": {
+          "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+          "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+          "action": "foot-relative-physical-velocity-stage-v2"
+        }
+      },
+      "rotating_warm": {
+        "manifest_sha256": "bee127605480a5a4020ec2ad21ce427dd5469a33a34c89164ecf6323e6611bb0",
+        "config_sha256": "a6a8a65ebbd2fd1af0045154ac620ba02f52989403bc4ecdb651115b89380c5c",
+        "contract": {
+          "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+          "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+          "action": "foot-relative-physical-velocity-stage-v2"
+        }
+      },
+      "combined_warm": {
+        "manifest_sha256": "96888f180858b2bcf794099dcf9839bcb75c2d6f808140d82306abfdabeaf86e",
+        "config_sha256": "ed36eb52c05a6a876c5012e701df65b30a05d8fd86787dff6227c7877aca68dd",
+        "contract": {
+          "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+          "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+          "action": "foot-relative-physical-velocity-stage-v2"
+        }
+      }
+    }
+  },
+  "physical_steps": 0,
+  "optimizer_steps": 0,
+  "runtime_contract": {
+    "episode_length_s": 10.0,
+    "policy_dt": 0.04,
+    "max_episode_steps": 250
+  }
+}

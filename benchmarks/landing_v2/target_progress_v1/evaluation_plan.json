@@ -1,0 +1,70 @@
+{
+  "protocol_id": "landing-v2-target-progress-20261111-01",
+  "protocol_sha256": "fb7d2dda97457a2efd7d986133befb2dddcc140c1ea03a77ebdfd4ef0113ce4b",
+  "source": {
+    "commit": "f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8",
+    "source_sha256": "f7fd9cd0dc9a200c80dfa5c7d88d0f4770bdc9db46cfd753c9fc13aee97a6d35"
+  },
+  "candidates": [
+    {
+      "update": 1,
+      "checkpoint": "u001.pth",
+      "sha256": "ad145dd790160e54db1a1627cf3e4363921c19513c125aa6b8532b3ace37fc95",
+      "panel": "main_u001"
+    },
+    {
+      "update": 20,
+      "checkpoint": "u020.pth",
+      "sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+      "panel": "main_u020"
+    },
+    {
+      "update": 100,
+      "checkpoint": "u100.pth",
+      "sha256": "70b49575a114f195c39a48a167403da919c7e3cd3e9477be406c4c2d6dc7e56c",
+      "panel": "main_u100"
+    }
+  ],
+  "bc_success_keys": [
+    [
+      "approach_static",
+      2005
+    ],
+    [
+      "combined_warm",
+      2003
+    ],
+    [
+      "moving_warm",
+      2005
+    ],
+    [
+      "moving_warm",
+      2006
+    ],
+    [
+      "rotating_warm",
+      2005
+    ],
+    [
+      "rotating_warm",
+      2006
+    ]
+  ],
+  "selection_order": [
+    "minimum_dynamic_success_desc",
+    "total_success_desc",
+    "bc_retained_desc",
+    "premature_asc",
+    "update_asc"
+  ],
+  "main_seeds": [
+    2000,
+    2007
+  ],
+  "extended_seeds": [
+    2008,
+    2015
+  ],
+  "status": "READY"
+}

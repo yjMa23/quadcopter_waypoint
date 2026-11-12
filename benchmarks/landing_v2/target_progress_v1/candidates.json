@@ -1,0 +1,60 @@
+{
+  "protocol_id": "landing-v2-target-progress-20261111-01",
+  "immutable_plan": "evaluation_plan.json",
+  "selected": null,
+  "accepted_candidate": null,
+  "candidates": [
+    {
+      "update": 1,
+      "checkpoint": "u001.pth",
+      "sha256": "ad145dd790160e54db1a1627cf3e4363921c19513c125aa6b8532b3ace37fc95",
+      "panel": "main_u001",
+      "technical_pass": true,
+      "kl_pass": true,
+      "main_qualified": false,
+      "failed_gates": [
+        "approach_static: 0/8 < 4/8",
+        "moving_warm: 2/8 < 4/8",
+        "rotating_warm: 1/8 < 4/8",
+        "combined_warm: 2/8 < 4/8",
+        "BC retained: 3/6 < 4/6"
+      ]
+    },
+    {
+      "update": 20,
+      "checkpoint": "u020.pth",
+      "sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+      "panel": "main_u020",
+      "technical_pass": true,
+      "kl_pass": true,
+      "main_qualified": false,
+      "failed_gates": [
+        "rotating_warm: 1/8 < 4/8",
+        "combined_warm: 3/8 < 4/8",
+        "premature: 16/32 > 8/32"
+      ]
+    },
+    {
+      "update": 100,
+      "checkpoint": "u100.pth",
+      "sha256": "70b49575a114f195c39a48a167403da919c7e3cd3e9477be406c4c2d6dc7e56c",
+      "panel": "main_u100",
+      "technical_pass": true,
+      "kl_pass": true,
+      "main_qualified": false,
+      "failed_gates": [
+        "approach_static: 0/8 < 4/8",
+        "moving_warm: 0/8 < 4/8",
+        "rotating_warm: 0/8 < 4/8",
+        "combined_warm: 0/8 < 4/8",
+        "premature: 32/32 > 8/32",
+        "BC retained: 0/6 < 4/6"
+      ]
+    }
+  ],
+  "extended_panel": {
+    "status": "NOT_RUN",
+    "episodes": 0,
+    "reason": "NO_QUALIFIED_MAIN"
+  }
+}
