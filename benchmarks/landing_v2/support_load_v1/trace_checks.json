@@ -1,0 +1,21 @@
+{
+  "physics_samples": 25248,
+  "qualified_samples": 4675,
+  "current_truth_unsafe_qualified_samples": 52,
+  "max_flying_acceleration_mps2": 2.12920134862782,
+  "max_flying_final_jerk_mps3": 8.000053966061895,
+  "max_attitude_specific_force_unit_error": 1.914387255830801e-08,
+  "max_actuator_thrust_n": 0.3015042841434479,
+  "stage_min": 0.0,
+  "stage_max": 1.0,
+  "physical_stage_decreases": 5862,
+  "qualified_aligned_proxy_error_min_n": -0.00035661831498146057,
+  "qualified_aligned_proxy_error_max_n": 0.000498354434967041,
+  "qualified_aligned_force_min_n": 0.026180468499660492,
+  "qualified_aligned_force_median_n": 0.2758268117904663,
+  "note": "Aligned errors compare delayed proxy to truth at its recorded sample time; diagnostic only, no controller input. Fixed 6mN allowance is not a real-world error certificate.",
+  "aligned_truth_unsafe_qualified_samples": 0,
+  "unsafe_qualified_flying": 52,
+  "unsafe_qualified_terminal": 0,
+  "max_current_unsafe_qualified_run_s": 0.02
+}

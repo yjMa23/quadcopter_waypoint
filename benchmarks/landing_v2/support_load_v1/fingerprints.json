@@ -1,0 +1,61 @@
+{
+  "outputs/landing_v2/target_progress_v1/evaluation/main_u020/approach_static": {
+    "manifest.json": "f75ea5844601631b294e00ed83b17c9be2f9ec8c781b0392bdceb7c1cdf5c7bd",
+    "summary.json": "74673082ceee23cdf1eb0c16889cf57f462ebf9189d678608dd15e4b5fd67969",
+    "episodes.json": "9d57504e66d3a2c779e86a1e840c95f746ef41723058b3c5b96ac028d2a68b79",
+    "trace.jsonl.gz": "fedfff51abb0a5317cf899272179c303bdd487f1ae03f549b5123ce4f28c66f8"
+  },
+  "outputs/landing_v2/support_load_v1/evaluation/candidate/approach_static": {
+    "manifest.json": "4138843f9810b77c28dbab0c881930986a963ee535b0df47631ab4e5053a0b11",
+    "summary.json": "981ada4901f4793168b760b603612a1fb5769144b160f011c5823f719b1a68c1",
+    "episodes.json": "5518f952f71eeb92110bb6850de734ce1431453efb597b21ff3f9aec206bc4a9",
+    "trace.jsonl.gz": "55a808c158531fae33ed654e143e8343088fd5d41528d3a52dbe28a6a09c269b"
+  },
+  "outputs/landing_v2/target_progress_v1/evaluation/main_u020/moving_warm": {
+    "manifest.json": "aa7a99d23f29ae95edebabbd353225ae865f4f7002b4218e6be0e410668bfb57",
+    "summary.json": "6a5328d4f8bb6a955e02df02059454412eb63c96cebcc8755ee094201494b453",
+    "episodes.json": "001d7d12e0feca4af57448940b8a02026fb761c17c9a632dd8c130e082083941",
+    "trace.jsonl.gz": "7cecf1c31ef75fd14adc1cbc54f266aed128a14c2a5db8ad1621a504d39754ff"
+  },
+  "outputs/landing_v2/support_load_v1/evaluation/candidate/moving_warm": {
+    "manifest.json": "f5dfeea27a737e5443498f6ccd10f88952514f93323ac4d083604920d61e164f",
+    "summary.json": "39bc0bd9a127a9a82f457a46564b23ef5c045e7483bf113df0a2c79d87831adb",
+    "episodes.json": "68a9c1dfe2385564e7a87bdfb6e8e8a152c4d3d00e9a3745f4b7473288fbf21f",
+    "trace.jsonl.gz": "d04f3f9eb25cf7f96ac8bb8247ebfc86ed002700762eddb69829837c7d278567"
+  },
+  "outputs/landing_v2/target_progress_v1/evaluation/main_u020/rotating_warm": {
+    "manifest.json": "bd8ef053b1aa0dbf14f6b5a7fd27d531fadb6595aab4b33451e64e3da5b1fd78",
+    "summary.json": "c0d3abbe8ed06cd6fd6cfded8bfcb7f0725ab412e8780dad7fe2b154a7430124",
+    "episodes.json": "1ce16220390877fc59f009f7d1b5ffd0336231b3d875c1f5add9db32da304909",
+    "trace.jsonl.gz": "d10bba8f05cad6744269ca458eabd4d346bb11f446c372ca14d34c311eb24b47"
+  },
+  "outputs/landing_v2/support_load_v1/evaluation/candidate/rotating_warm": {
+    "manifest.json": "318b672d17d9235bab6b8e900f28fb8b5a6e48b003b7dc569f3fda2d5a68f58e",
+    "summary.json": "3f98d074640c6c27f4d405aa98d72999e4bea2fadcd7f32d19fb412614f386e7",
+    "episodes.json": "3afbf63e2f8e84d0b0a2f2cb6a8a11772e8208fb59af100f107d904cb523b65b",
+    "trace.jsonl.gz": "282ce9041e297f660f8309dab4aebfcfa89ceaf7dc297450232bc2fd30597d51"
+  },
+  "outputs/landing_v2/target_progress_v1/evaluation/main_u020/combined_warm": {
+    "manifest.json": "afc72851dcfc9e5a0936a425da374327ec436472b2e50548f7059572d18a02d2",
+    "summary.json": "6fc49a15dc7b9ce43d557eabf9eaaded455ef6dc8706c0d58e424a8f00e13190",
+    "episodes.json": "9325380e17fcd19d80b384135d486d46cd13d3ebecbab901ff083956f8520efc",
+    "trace.jsonl.gz": "b2002ea2528b49a30175e849dd1da776ab52fce6fd09e603307a2d189c860adb"
+  },
+  "outputs/landing_v2/support_load_v1/evaluation/candidate/combined_warm": {
+    "manifest.json": "d07be5c084081068a5233b7f2288158cf2dec523255e87dc43d91b95d44d7fbd",
+    "summary.json": "f6662e87e5ed5b2fe4d188dc395cccce1c0219727dfa32450c4c1f6e88954d38",
+    "episodes.json": "5625143dc62c65b37b2217789fa18d886c23f7834369c4fed2db502b00929356",
+    "trace.jsonl.gz": "360ef70e1e7e408116e7c53c4d7c2af2a26d327ff2740fe9b8e22575ab1754c2"
+  },
+  "configs/landing_v2/control.yaml": "376d0497a11ad26a15bef408e0ab365068bedf49d93b1aa03b63b3e728f64aef",
+  "configs/landing_v2/experiment_support_load_v1.yaml": "9fb325034530ee2ed8f225be557cf093f434ba5ea1e4df351c572d40e72b32b8",
+  "configs/landing_v2/evaluator.yaml": "2d13af5f8f7045de1a6b2b0a6f0252aeadc7e1f79eba1acf8421c33848a0df55",
+  "configs/landing_v2/reward.yaml": "0a767627881bc44721cd80e2862fd055615aa8ac0cfbe256b57d8fbc8a2b5a9b",
+  "post_run_checkpoint_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+  "post_run_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+  "closed_recovery_v1_budget_sha256": "910bebe3f1afe060cfedfdd3111b81cbb5c9add65b0be39fa317ac412911bcbf",
+  "closed_recovery_v1_budget_mtime_ns": 1794383016907040114,
+  "closed_target_progress_v1_budget_sha256": "2898b56f41c16bd1ac7ea57a24a8fab90b546aa0449035080b3edf454b768831",
+  "closed_target_progress_v1_budget_mtime_ns": 1794476260833453442,
+  "legacy_budget_note": "Both COMPLETE and JSON-identical to archived copies; recovery_v1 archive has one extra trailing newline. Original mtimes predate this run."
+}

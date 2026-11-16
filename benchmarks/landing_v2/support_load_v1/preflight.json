@@ -1,0 +1,57 @@
+{
+  "source": {
+    "commit": "e1c5f8b7a0b66c6e676920290acd986d33fe77c8",
+    "source_sha256": "8fe7a9a02d8cdde3adcd76b820f58f68ef7af6001b24a64fe1aa61c7b4c96b14"
+  },
+  "protocol_sha256": "3a76acdf5d15f985b2fd3d80460c50d7e0622d7e2bd772fceb852db11534ce18",
+  "checkpoint_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+  "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+  "validation": {
+    "distribution_changed": true,
+    "device_migration": false,
+    "fixed_action_max_error": 0.0,
+    "device": "cpu",
+    "tolerance": 0,
+    "control_evaluation": {
+      "evaluation_only": true,
+      "checkpoint_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+      "parent_version": "route-a-velocity-acceleration-yaw-v2",
+      "parent_hash": "1764976bfba4f1e84b01c7541e3382f1f07f9190ce609252f8dcb713ff83719f",
+      "candidate_version": "route-a-support-load-v3",
+      "candidate_hash": "792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827"
+    }
+  },
+  "baseline_reused": true,
+  "baseline_sha256": "2e9c0b5a0d59b4485d6f91e306cda5168bac3590fea564f6a2c80533363853d5",
+  "baseline_artifacts": {
+    "approach_static": {
+      "manifest.json": "f75ea5844601631b294e00ed83b17c9be2f9ec8c781b0392bdceb7c1cdf5c7bd",
+      "summary.json": "74673082ceee23cdf1eb0c16889cf57f462ebf9189d678608dd15e4b5fd67969",
+      "episodes.json": "9d57504e66d3a2c779e86a1e840c95f746ef41723058b3c5b96ac028d2a68b79",
+      "trace.jsonl.gz": "fedfff51abb0a5317cf899272179c303bdd487f1ae03f549b5123ce4f28c66f8"
+    },
+    "moving_warm": {
+      "manifest.json": "aa7a99d23f29ae95edebabbd353225ae865f4f7002b4218e6be0e410668bfb57",
+      "summary.json": "6a5328d4f8bb6a955e02df02059454412eb63c96cebcc8755ee094201494b453",
+      "episodes.json": "001d7d12e0feca4af57448940b8a02026fb761c17c9a632dd8c130e082083941",
+      "trace.jsonl.gz": "7cecf1c31ef75fd14adc1cbc54f266aed128a14c2a5db8ad1621a504d39754ff"
+    },
+    "rotating_warm": {
+      "manifest.json": "bd8ef053b1aa0dbf14f6b5a7fd27d531fadb6595aab4b33451e64e3da5b1fd78",
+      "summary.json": "c0d3abbe8ed06cd6fd6cfded8bfcb7f0725ab412e8780dad7fe2b154a7430124",
+      "episodes.json": "1ce16220390877fc59f009f7d1b5ffd0336231b3d875c1f5add9db32da304909",
+      "trace.jsonl.gz": "d10bba8f05cad6744269ca458eabd4d346bb11f446c372ca14d34c311eb24b47"
+    },
+    "combined_warm": {
+      "manifest.json": "afc72851dcfc9e5a0936a425da374327ec436472b2e50548f7059572d18a02d2",
+      "summary.json": "6fc49a15dc7b9ce43d557eabf9eaaded455ef6dc8706c0d58e424a8f00e13190",
+      "episodes.json": "9325380e17fcd19d80b384135d486d46cd13d3ebecbab901ff083956f8520efc",
+      "trace.jsonl.gz": "b2002ea2528b49a30175e849dd1da776ab52fce6fd09e603307a2d189c860adb"
+    }
+  },
+  "historical_changed_files": [
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py"
+  ],
+  "physical_steps": 0,
+  "optimizer_steps": 0
+}

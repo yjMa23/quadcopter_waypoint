@@ -1,0 +1,254 @@
+{
+  "protocol_id": "landing-v2-support-load-20261116-01",
+  "protocol_sha256": "3a76acdf5d15f985b2fd3d80460c50d7e0622d7e2bd772fceb852db11534ce18",
+  "status": "COMPLETE",
+  "teacher_attempts": 0,
+  "bc_epochs": 0,
+  "source": {
+    "commit": "e1c5f8b7a0b66c6e676920290acd986d33fe77c8",
+    "source_sha256": "8fe7a9a02d8cdde3adcd76b820f58f68ef7af6001b24a64fe1aa61c7b4c96b14"
+  },
+  "arms": {},
+  "evaluation": {
+    "episode_attempts": 32,
+    "reserved_transitions": 8000,
+    "step_calls": 6312,
+    "actual_transitions": 6312,
+    "panels": {
+      "candidate": {
+        "status": "COMPLETE",
+        "episodes": {
+          "approach_static:2000": {
+            "status": "COMPLETE",
+            "step_calls": 235,
+            "actual_transitions": 235,
+            "success": true
+          },
+          "approach_static:2001": {
+            "status": "COMPLETE",
+            "step_calls": 173,
+            "actual_transitions": 173,
+            "success": true
+          },
+          "approach_static:2002": {
+            "status": "COMPLETE",
+            "step_calls": 226,
+            "actual_transitions": 226,
+            "success": true
+          },
+          "approach_static:2003": {
+            "status": "COMPLETE",
+            "step_calls": 141,
+            "actual_transitions": 141,
+            "success": true
+          },
+          "approach_static:2004": {
+            "status": "COMPLETE",
+            "step_calls": 248,
+            "actual_transitions": 248,
+            "success": true
+          },
+          "approach_static:2005": {
+            "status": "COMPLETE",
+            "step_calls": 145,
+            "actual_transitions": 145,
+            "success": true
+          },
+          "approach_static:2006": {
+            "status": "COMPLETE",
+            "step_calls": 156,
+            "actual_transitions": 156,
+            "success": true
+          },
+          "approach_static:2007": {
+            "status": "COMPLETE",
+            "step_calls": 187,
+            "actual_transitions": 187,
+            "success": true
+          },
+          "moving_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 238,
+            "actual_transitions": 238,
+            "success": true
+          },
+          "moving_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 178,
+            "actual_transitions": 178,
+            "success": true
+          },
+          "moving_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "moving_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 168,
+            "actual_transitions": 168,
+            "success": true
+          },
+          "moving_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 238,
+            "actual_transitions": 238,
+            "success": true
+          },
+          "moving_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 129,
+            "actual_transitions": 129,
+            "success": true
+          },
+          "moving_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 187,
+            "actual_transitions": 187,
+            "success": true
+          },
+          "moving_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 193,
+            "actual_transitions": 193,
+            "success": true
+          },
+          "rotating_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 228,
+            "actual_transitions": 228,
+            "success": true
+          },
+          "rotating_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 238,
+            "actual_transitions": 238,
+            "success": true
+          },
+          "rotating_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 164,
+            "actual_transitions": 164,
+            "success": true
+          },
+          "rotating_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "rotating_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 165,
+            "actual_transitions": 165,
+            "success": true
+          },
+          "rotating_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 130,
+            "actual_transitions": 130,
+            "success": true
+          },
+          "rotating_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 182,
+            "actual_transitions": 182,
+            "success": true
+          },
+          "combined_warm:2000": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2001": {
+            "status": "COMPLETE",
+            "step_calls": 173,
+            "actual_transitions": 173,
+            "success": true
+          },
+          "combined_warm:2002": {
+            "status": "COMPLETE",
+            "step_calls": 250,
+            "actual_transitions": 250,
+            "success": false
+          },
+          "combined_warm:2003": {
+            "status": "COMPLETE",
+            "step_calls": 186,
+            "actual_transitions": 186,
+            "success": true
+          },
+          "combined_warm:2004": {
+            "status": "COMPLETE",
+            "step_calls": 240,
+            "actual_transitions": 240,
+            "success": true
+          },
+          "combined_warm:2005": {
+            "status": "COMPLETE",
+            "step_calls": 150,
+            "actual_transitions": 150,
+            "success": true
+          },
+          "combined_warm:2006": {
+            "status": "COMPLETE",
+            "step_calls": 168,
+            "actual_transitions": 168,
+            "success": true
+          },
+          "combined_warm:2007": {
+            "status": "COMPLETE",
+            "step_calls": 196,
+            "actual_transitions": 196,
+            "success": true
+          }
+        },
+        "command": [
+          "scripts/landing/run.py",
+          "--headless",
+          "--device",
+          "cpu",
+          "--num-envs",
+          "1",
+          "--policy",
+          "checkpoint",
+          "--checkpoint",
+          "outputs/landing_v2/target_progress_v1/fixed/u020.pth",
+          "--episodes",
+          "8",
+          "--seed",
+          "2000",
+          "--profiles",
+          "approach_static",
+          "moving_warm",
+          "rotating_warm",
+          "combined_warm",
+          "--stage-mode",
+          "learned",
+          "--state-source",
+          "sensor_emulated",
+          "--log-mode",
+          "eval",
+          "--experiment",
+          "configs/landing_v2/experiment_support_load_v1.yaml",
+          "--panel",
+          "candidate",
+          "--output-dir",
+          "outputs/landing_v2/support_load_v1/evaluation/candidate"
+        ],
+        "completed": 32,
+        "successes": 27
+      }
+    }
+  },
+  "result": "GO_DEVELOPMENT_PANEL_ONLY",
+  "ppo_training_starts": 0
+}
