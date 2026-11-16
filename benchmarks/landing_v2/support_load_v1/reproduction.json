@@ -1,0 +1,322 @@
+{
+  "source": "outputs/landing_v2/target_progress_v1/evaluation/main_u100/moving_warm/trace.jsonl.gz",
+  "samples": [
+    {
+      "sample_id": 5456,
+      "force": [
+        0.013024098239839077
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.45980462431907654
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5457,
+      "force": [
+        0.013755114749073982
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.4748046100139618
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5458,
+      "force": [
+        0.014369029551744461
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.48980459570884705
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5459,
+      "force": [
+        0.014676854014396667
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5048046112060547
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5460,
+      "force": [
+        0.015185333788394928
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5198045969009399
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5461,
+      "force": [
+        0.015237645246088505
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5348045825958252
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5462,
+      "force": [
+        0.015816407278180122
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5498045682907104
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5463,
+      "force": [
+        0.01607349142432213
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5648045539855957
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5464,
+      "force": [
+        0.016446668654680252
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.579804539680481
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5465,
+      "force": [
+        0.016833871603012085
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.5948045253753662
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5466,
+      "force": [
+        0.017151324078440666
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.6098045110702515
+      ],
+      "authority": [
+        true
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5467,
+      "force": [
+        0.01745189167559147
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.6248044967651367
+      ],
+      "authority": [
+        false
+      ],
+      "applied_terminal": [
+        false
+      ],
+      "scale": [
+        1.0
+      ]
+    },
+    {
+      "sample_id": 5468,
+      "force": [
+        0.017459848895668983
+      ],
+      "estimated_contact": [
+        true
+      ],
+      "safe": [
+        false
+      ],
+      "stage": [
+        0.6248044967651367
+      ],
+      "authority": [
+        false
+      ],
+      "applied_terminal": [
+        true
+      ],
+      "scale": [
+        1.0
+      ]
+    }
+  ],
+  "meanings": {
+    "authority": "historical NEXT authority; interval authority = not applied_terminal",
+    "low_load": "estimated touch true while actual force is below 0.02 N before handover",
+    "minimal_regression": "test_support_load.py low_load/raw_dropouts/four_confirmed_losses"
+  }
+}

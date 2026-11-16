@@ -348,7 +348,24 @@ def test_real_evaluator_never_steps_unadmitted_autoreset_episode(tmp_path):
     assert ledger.read()["evaluation"]["actual_transitions"] == 2
 
 
-def test_real_stock_runner_fixed_steps_and_raw_rollout_reference(tmp_path):
+@pytest.fixture
+def legacy_control_contract(monkeypatch):
+    """Use the archived contract for stock-only synthetic tests that never instantiate control."""
+    from quadcopter_waypoint.landing_v2 import checkpoint
+
+    original = checkpoint.metadata
+
+    def historical_metadata(*args, **kwargs):
+        """Preserve every strict semantic check while declaring this synthetic legacy fixture."""
+        meta = original(*args, **kwargs)
+        meta.update(control_version="route-a-velocity-acceleration-yaw-v2",
+                    control_hash="1764976bfba4f1e84b01c7541e3382f1f07f9190ce609252f8dcb713ff83719f")
+        return meta
+
+    monkeypatch.setattr(checkpoint, "metadata", historical_metadata)
+
+
+def test_real_stock_runner_fixed_steps_and_raw_rollout_reference(tmp_path, legacy_control_contract):
     """Exercise installed stock PPO on synthetic observations, without Isaac or physical interaction."""
     from pathlib import Path
     from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, BudgetLedger, offline_agent
@@ -423,7 +440,7 @@ def test_incomplete_ledger_cannot_claim_a_complete_baseline(tmp_path):
         ledger.finish_panel("bc", completed=32, successes=1)
 
 
-def test_constructing_bc_diagnostic_preserves_rng(tmp_path):
+def test_constructing_bc_diagnostic_preserves_rng(tmp_path, legacy_control_contract):
     """Caching the BC reference model must not consume the training initialization stream."""
     from pathlib import Path
     from quadcopter_waypoint.landing_v2.learning_guard import BCProbe
@@ -542,7 +559,7 @@ def test_target_first_forward_checks_actual_detached_outputs_without_side_effect
             first_minibatch_evidence(batch, bad)
 
 
-def test_target_stock_forward_freezes_only_input_rms_and_checks_each_update(tmp_path, monkeypatch):
+def test_target_stock_forward_freezes_only_input_rms_and_checks_each_update(tmp_path, monkeypatch, legacy_control_contract):
     """Catch stock set_train unfreezing inputs, or collateral freezing of value RMS and sigma."""
     import json
     from quadcopter_waypoint.landing_v2.learning_guard import BCProbe, offline_agent

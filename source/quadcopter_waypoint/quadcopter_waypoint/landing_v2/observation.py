@@ -22,6 +22,7 @@ class ControlMemory:
     acceleration: torch.Tensor
     stage: torch.Tensor
     supervisor: torch.Tensor
+    final_acceleration: torch.Tensor
 
     @classmethod
     def zeros(cls, n, device, dtype=torch.float32):
@@ -29,12 +30,14 @@ class ControlMemory:
         z = torch.zeros(n, device=device, dtype=dtype)
         onehot = torch.zeros(n, 4, device=device, dtype=dtype)
         onehot[:, 0] = 1
-        return cls(z[:, None].repeat(1, 3), z[:, None].repeat(1, 3), z, onehot)
+        return cls(z[:, None].repeat(1, 3), z[:, None].repeat(1, 3), z, onehot,
+                   z[:, None].repeat(1, 3))
 
     def reset(self, ids):
         """Clear selected histories without modifying other environment rows."""
         self.velocity[ids] = 0
         self.acceleration[ids] = 0
+        self.final_acceleration[ids] = 0
         self.stage[ids] = 0
         self.supervisor[ids] = 0
         self.supervisor[ids, 0] = 1
@@ -59,9 +62,10 @@ class ContactEstimator:
 class ObservationProvider:
     """Consume only arrived SensorPackets and expose owned copies to control components."""
 
-    def __init__(self, model, max_age_s=0.12):
-        """Configure fixed geometry and maximum measurement age; no truth source is accepted."""
+    def __init__(self, model, max_age_s=0.12, mass_kg=0.0282000024):
+        """Bind geometry, known mass (kg) and pose age limit; no truth source is accepted."""
         self.model, self.max_age_s = model, max_age_s
+        self.mass_kg = mass_kg
         self.pending = deque()
         self.body = self.deck = None
         self.contact_estimator = ContactEstimator()
@@ -70,9 +74,14 @@ class ObservationProvider:
         """Flush selected queued rows and invalidate their cached state before reset initialization."""
         for packet in self.pending:
             packet.valid[ids] = False
+            # A reset initialization can share the old interval's timestamp; row fencing,
+            # not timestamp ordering alone, prevents that delayed packet from vetoing it.
+            packet.sampled[ids] = False
         if self.body is not None:
             self.stamp[ids] = -1e9
             self.contact_flag[ids] = False
+            self.load_reliable[ids] = False
+            self.residual[ids] = 0
 
     def update(self, packet, now):
         """Queue a sampled packet and return finite latest arrived estimates at monotonic now."""
@@ -92,6 +101,7 @@ class ObservationProvider:
                 valid=packet.valid.clone(),
                 imu_acc_w=packet.imu_acc_w.clone(),
                 predicted_acc_w=packet.predicted_acc_w.clone(),
+                sampled=torch.ones_like(packet.valid) if packet.sampled is None else packet.sampled.clone(),
             )
             self.pending.append(packet)
         waiting = deque()
@@ -119,7 +129,11 @@ class ObservationProvider:
                     (len(finite),), -1e9, device=p.body.p_w.device, dtype=torch.float64
                 )
                 self.contact_flag = torch.zeros_like(finite)
-            fresh = finite & (p.sample_time_s >= self.stamp)
+                self.load_reliable = torch.zeros_like(finite)
+                self.residual = torch.zeros_like(p.body.p_w[:, 0])
+            sampled = torch.ones_like(finite) if p.sampled is None else p.sampled
+            current = sampled & (p.sample_time_s >= self.stamp)
+            fresh = finite & current
             for target, source in ((self.body, p.body), (self.deck, p.deck)):
                 for name, value in vars(target).items():
                     value[fresh] = getattr(source, name)[fresh]
@@ -129,6 +143,11 @@ class ObservationProvider:
                 c, self.deck, p.imu_acc_w, p.predicted_acc_w, finite
             )
             self.contact_flag[fresh] = flag[fresh]
+            # These are aligned IMU/applied-command residuals at the sampled time in deck axes.
+            # Attitude discretization, mass error and unmodelled dynamics remain in this proxy.
+            residual = quat_apply_inverse(p.deck.q_w, p.imu_acc_w - p.predicted_acc_w)[:, 2]
+            self.residual[fresh] = residual[fresh]
+            self.load_reliable[current] = finite[current]
         self.pending = waiting
         if self.body is None:
             raise ValueError("No initial arrived measurement")
@@ -137,13 +156,34 @@ class ObservationProvider:
         # Copy owned cache into a value snapshot so historical estimates remain immutable in use.
         body = KinematicState(*(x.clone() for x in vars(self.body).values()))
         deck = KinematicState(*(x.clone() for x in vars(self.deck).values()))
+        c = contact_state(body, deck, self.model)
+        load_valid = valid & self.load_reliable & (age <= 0.03 + 1e-9)
+        proxy = self.mass_kg * self.residual
+        # Fixed 6 mN model-error allowance is a simulation assumption, not a calibrated CI.
+        lower = (proxy - 0.006).clamp_min(0)
+        up = quat_apply(body.q_w, body.p_w.new_tensor([0., 0., 1.]).expand_as(body.p_w))
+        normal = quat_apply(deck.q_w, body.p_w.new_tensor([0., 0., 1.]).expand_as(body.p_w))
+        footprint = quat_apply_inverse(deck.q_w, c.p_f_w - deck.p_w)
+        qualified = (
+            load_valid & (lower > 0.02)
+            & (c.e_d[:, 2].abs() < 0.025)
+            & (footprint[:, :2].abs() < 0.225).all(-1)
+            & (c.e_d[:, :2].norm(dim=-1) < 0.12)
+            & (c.u_d[:, 2].abs() < 0.25)
+            & (c.u_d[:, :2].norm(dim=-1) < 0.25)
+            & (body.omega_w.norm(dim=-1) < 1.5)
+            & ((up * normal).sum(-1) > torch.cos(up.new_tensor(torch.pi / 15)))
+            & (up[:, 2] > 0.90)
+        )
         return StateEstimate(
             body,
             deck,
-            contact_state(body, deck, self.model),
+            c,
             self.contact_flag.clone() & valid,
             age,
             valid,
+            self.residual.clone(), proxy.clone(), lower, load_valid,
+            self.stamp.clone(), qualified,
         )
 
 

@@ -1,0 +1,45 @@
+version: landing-v2-support-load-v1
+protocol_id: landing-v2-support-load-20261116-01
+qualification: exploratory_SIM_MODEL_ONLY
+output_root: outputs/landing_v2/support_load_v1
+checkpoint: outputs/landing_v2/target_progress_v1/fixed/u020.pth
+checkpoint_sha256: 206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6
+input_rms_sha256: 70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7
+control_parent:
+  checkpoint_sha256: 206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6
+  parent_version: route-a-velocity-acceleration-yaw-v2
+  parent_hash: 1764976bfba4f1e84b01c7541e3382f1f07f9190ce609252f8dcb713ff83719f
+  candidate_version: route-a-support-load-v3
+  candidate_hash: 792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827
+profiles: [approach_static, moving_warm, rotating_warm, combined_warm]
+scenario_validation: [2000, 2007]
+state_source: sensor_emulated
+torch_threads: 1
+arms: {}
+budget:
+  teacher_attempts: 0
+  bc_epochs: 0
+  training_starts: 0
+  evaluation_episodes: 64
+  evaluation_transitions: 16000
+baseline:
+  root: outputs/landing_v2/target_progress_v1/evaluation/main_u020
+  run_commit: f3012ba6c1a265ba69a3a34bb0edf4fd41b42db8
+  starting_commit: 84b0a3a090b6868ad0a7b94507c302cb6a2107cf
+  episodes: benchmarks/landing_v2/target_progress_v1/episodes.csv
+  panel: main_u020
+  reuse: true
+evaluation:
+  panels: [candidate]
+  episodes_per_profile: 8
+  num_envs: 1
+  stage_mode: learned
+  deterministic: true
+  episode_length_s: 10.0
+  policy_dt: 0.04
+  max_episode_steps: 250
+  minimum_success_per_profile: 4
+  maximum_premature_or_abort: 8
+  maximum_fatal: 0
+  minimum_bc_retained: 4
+  minimum_total_success_exclusive: 14

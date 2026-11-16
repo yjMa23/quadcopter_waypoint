@@ -27,6 +27,8 @@ class ControlLimits:
     stage_rate: float = 1.5
     response_time_s: float = 0.25
     velocity_gain: tuple = (2.0, 2.0, 2.5)
+    load_target_n: float = 0.060
+    max_loading_mps2: float = 2.0
 
     @classmethod
     def from_config(cls):
@@ -45,6 +47,8 @@ class ControlLimits:
             stage_rate=c["stage_rate_per_s"],
             response_time_s=c["reference_response_time_s"],
             velocity_gain=tuple(c["velocity_gain"]),
+            load_target_n=c["load_target_n"],
+            max_loading_mps2=c["max_loading_mps2"],
         )
 
 
@@ -58,6 +62,7 @@ class AppliedReference:
     attitude_wxyz: torch.Tensor
     saturated: torch.Tensor
     attitude_residual_rad: torch.Tensor
+    loading_mps2: torch.Tensor
 
 
 def limit_norm(vector, maximum):
@@ -83,8 +88,9 @@ class TerminalCoordinator:
         """Bind deterministic acceleration/tilt constraints; no independent attitude input is sent."""
         self.limits = limits
 
-    def coordinate(self, base_acceleration, deck_normal, weight, velocity_error):
-        """Return final acceleration, matching wxyz attitude and residual; inputs are ENU SI."""
+    def coordinate(self, base_acceleration, deck_normal, weight, velocity_error,
+                   previous_acceleration=None, dt=0.01):
+        """Project ENU acceleration/normal using stage weight; optional prior/dt bound final jerk."""
         limits = self.limits
         base = limit_norm(base_acceleration, limits.max_acceleration)
         gravity = base.new_tensor([0.0, 0.0, 9.81])
@@ -101,6 +107,14 @@ class TerminalCoordinator:
         )
         # Acceleration and attitude are derived from the SAME projected specific force.
         acceleration = force - gravity
+        if previous_acceleration is not None:
+            # A segment between feasible forces stays inside the acceleration ball/tilt cone.
+            # Apply the final jerk bound to loading and velocity feedback together, including exit.
+            acceleration = previous_acceleration + limit_norm(
+                acceleration - previous_acceleration, limits.max_reference_jerk * dt)
+            rotation, force, tilt_sat = _desired_rotation_from_thrust_and_heading(
+                acceleration + gravity, heading, limits.max_tilt_rad)
+            acceleration = force - gravity
         residual = torch.acos((rotation[:, :, 2] * deck_normal).sum(-1).clamp(-1, 1))
         return (
             acceleration,
@@ -112,9 +126,10 @@ class TerminalCoordinator:
 class ReferencePlanner:
     """Decode normalized relative velocity/stage and constrain the complete world reference."""
 
-    def __init__(self, model, limits=ControlLimits()):
-        """Share fixed geometry and constraints with the estimator and surrogate boundary."""
+    def __init__(self, model, limits=ControlLimits(), mass_kg=0.0282000024):
+        """Share geometry, known SI mass and constraints with the estimate-only Route A boundary."""
         self.model, self.limits = model, limits
+        self.mass_kg = mass_kg
         self.coordinator = TerminalCoordinator(limits)
 
     def step(self, action, estimate, memory, dt, now_s):
@@ -158,8 +173,28 @@ class ReferencePlanner:
             estimate.deck.q_w, raw.new_tensor([0.0, 0.0, 1.0]).expand_as(raw)
         )
         near = (1 - estimate.contact.e_d[:, 2].clamp_min(0) / 0.25).clamp(0, 1)
+        from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply_inverse
+
+        footprint = quat_apply_inverse(estimate.deck.q_w, estimate.contact.p_f_w - estimate.deck.p_w)
+        # Load only slow, in-footprint, near-contact descent. This is not an alternate actor:
+        # its velocity intent and continuous stage set both permission and the force target.
+        eligible = (estimate.valid & (estimate.load_valid if estimate.load_valid is not None else False)
+                    & (estimate.age_s <= 0.03 + 1e-9)
+                    & (estimate.contact.e_d[:, 2].abs() < 0.025)
+                    & (estimate.contact.e_d[:, :2].norm(dim=-1) < 0.12)
+                    & (footprint[:, :2].abs() < 0.225).all(-1)
+                    & (estimate.contact.u_d[:, 2].abs() < 0.25)
+                    & (estimate.contact.u_d[:, :2].norm(dim=-1) < 0.25)
+                    & (estimate.body.omega_w.norm(dim=-1) < 1.5)
+                    & (a[:, 2] < 0))
+        target_normal_a = -self.limits.load_target_n / self.mass_kg * memory.stage
+        loading = ((base * normal).sum(-1) - target_normal_a).clamp_min(0)
+        loading = torch.minimum(loading, self.limits.max_loading_mps2 * memory.stage)
+        loading = torch.where(eligible, loading, torch.zeros_like(loading))
+        loaded_base = base - normal * loading[:, None]
         acceleration, q, diag = self.coordinator.coordinate(
-            base, normal, memory.stage * near, error.norm(dim=-1)
+            loaded_base, normal, memory.stage * near, error.norm(dim=-1),
+            memory.final_acceleration, dt,
         )
         # Encode only the extra acceleration required beyond the same velocity feedback term.
         executable_ff = acceleration - error * error.new_tensor(
@@ -176,9 +211,10 @@ class ReferencePlanner:
         )
         memory.velocity.copy_(applied_v)
         memory.acceleration.copy_(reference_a)
+        memory.final_acceleration.copy_(acceleration)
         saturated = ((raw - applied_v).norm(dim=-1) > 1e-5) | (
             (base - acceleration).norm(dim=-1) > 1e-5
         )
         return AppliedReference(
-            command, raw, acceleration, q, saturated, diag["attitude_residual_rad"]
+            command, raw, acceleration, q, saturated, diag["attitude_residual_rad"], loading
         )

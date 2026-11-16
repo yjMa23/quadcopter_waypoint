@@ -1,0 +1,95 @@
+{
+  "runs": [
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/admission_red.xml",
+      "tests": 1,
+      "failures": 1,
+      "errors": 0,
+      "seconds": 0.535
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/authority.xml",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 0.559
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/equal_stamp_red.xml",
+      "tests": 2,
+      "failures": 1,
+      "errors": 0,
+      "seconds": 0.525
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/final_targeted.xml",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 0.89
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/green.xml",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 0.702
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/legacy_fixture_green.xml",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 3.347
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/queue_red.xml",
+      "tests": 2,
+      "failures": 1,
+      "errors": 0,
+      "seconds": 0.549
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/red.xml",
+      "tests": 13,
+      "failures": 13,
+      "errors": 0,
+      "seconds": 0.632
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/regression.xml",
+      "tests": 88,
+      "failures": 3,
+      "errors": 0,
+      "seconds": 11.178
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/reset_red.xml",
+      "tests": 2,
+      "failures": 2,
+      "errors": 0,
+      "seconds": 0.53
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/targeted.xml",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 0.987
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_v1/validation/targeted_green.xml",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 1.161
+    }
+  ],
+  "overall_runs": 1,
+  "overall_result": "85 passed, 3 failed: legacy BC control contract fixtures",
+  "corrected_failures_targeted": "3 passed, 25 deselected; archived stock-only tests explicitly retain legacy control contract",
+  "targeted_result": "22 passed; subsequent authority serialization extension: 1 passed",
+  "physical_steps": 0,
+  "training": "Synthetic stock tests only; no teacher/BC/PPO experiment, no Kit",
+  "full_suite_rerun": false
+}

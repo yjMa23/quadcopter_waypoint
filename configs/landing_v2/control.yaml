@@ -1,4 +1,4 @@
-version: route-a-velocity-acceleration-yaw-v2
+version: route-a-support-load-v3
 max_speed_mps: 0.8
 max_reference_acceleration_mps2: 2.0
 max_reference_jerk_mps3: 8.0
@@ -11,3 +11,5 @@ sensor_latency_s: 0.02
 sensor_position_noise_std_m: 0.0
 sensor_velocity_noise_std_mps: 0.0
 reference_response_time_s: 0.25
+load_target_n: 0.060
+max_loading_mps2: 2.0

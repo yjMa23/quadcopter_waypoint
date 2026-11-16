@@ -45,7 +45,8 @@ try:
         from quadcopter_waypoint.landing_v2.checkpoint import FrozenPolicy, metadata
 
         policy = FrozenPolicy(
-            args.checkpoint, expected=metadata(env.unwrapped.cfg.to_dict())
+            args.checkpoint, expected=metadata(env.unwrapped.cfg.to_dict()),
+            control_parent=(ledger.protocol.get("control_parent") if ledger else None),
         )
     if args.policy == "checkpoint" and args.stage_mode == "fixed":
         from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy

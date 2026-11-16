@@ -20,6 +20,8 @@ PROTOCOL_ID = "landing-v2-recovery-20261111-01"
 RECOVERY_CONFIG = CONFIG_ROOT / "experiment_recovery_v1.yaml"
 TARGET_ID = "landing-v2-target-progress-20261111-01"
 TARGET_CONFIG = CONFIG_ROOT / "experiment_target_progress_v1.yaml"
+SUPPORT_ID = "landing-v2-support-load-20261116-01"
+SUPPORT_CONFIG = CONFIG_ROOT / "experiment_support_load_v1.yaml"
 
 
 def is_target(protocol):
@@ -29,7 +31,7 @@ def is_target(protocol):
 
 def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
-    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID)
+    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID)
 
 
 def file_hash(path):
@@ -56,7 +58,7 @@ def source_fingerprint():
 def load_protocol(path):
     """Load pilot settings or require an exact canonical bounded protocol, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
-    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG}
+    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -67,7 +69,19 @@ def load_protocol(path):
 
 
 def validate_recovery_args(args, protocol, role):
-    """Reject CLI expansion before Kit starts; require the exact arm or evaluation panel path."""
+    """Reject CLI expansion before Kit; support-load permits only its frozen evaluation panel."""
+    if protocol.get("protocol_id") == SUPPORT_ID:
+        root = (ROOT / protocol["output_root"]).resolve()
+        if (role != "evaluation" or args.device != "cpu" or args.state_source != "sensor_emulated"
+                or args.video or args.panel != "candidate" or args.num_envs != 1
+                or args.episodes != 8 or args.seed != 2000 or args.policy != "checkpoint"
+                or args.stage_mode != "learned" or args.profiles != protocol["profiles"]
+                or args.compare_checkpoints or args.matrix or args.dev_easy or args.reward_check
+                or args.log_mode != "eval" or args.checkpoint is None
+                or args.checkpoint.resolve() != (ROOT / protocol["checkpoint"]).resolve()
+                or args.output_dir.resolve() != root / "evaluation/candidate"):
+            raise ValueError("Support-load requires its sole frozen N1 CPU evaluation, with no training")
+        return
     if is_target(protocol):
         return validate_target_args(args, protocol, role)
     root = (ROOT / protocol["output_root"]).resolve()
@@ -156,9 +170,11 @@ def offline_agent(protocol, arm, output, probe):
 
 
 def prepare_recovery(protocol):
-    """Run protocol-specific offline preflight; legacy recovery retains its two-arm comparison."""
+    """Run offline preflight; reuse the fixed actor/baseline for the support-load control comparison."""
     from .checkpoint import digest
 
+    if protocol.get("protocol_id") == SUPPORT_ID:
+        return prepare_support(protocol)
     if is_target(protocol):
         return prepare_target(protocol)
     root = ROOT / protocol["output_root"]
@@ -199,6 +215,72 @@ def prepare_recovery(protocol):
                  teacher_sha256=file_hash(ROOT / protocol["teacher_dataset"]), baseline_mse_mu=probe.baseline,
                  probe_sha256=probe.fingerprint, samples=len(probe.observation), arms=evidence,
                  physical_steps=0, optimizer_steps=0)
+    path.write_text(json.dumps(saved, indent=2))
+    return saved
+
+
+def prepare_support(protocol):
+    """Verify exact actor/RMS and historical contracts without Kit, training or baseline reruns."""
+    import csv
+    from .checkpoint import digest, FrozenPolicy, metadata, validate_checkpoint
+
+    root = ROOT / protocol["output_root"]
+    root.mkdir(parents=True, exist_ok=True)
+    source = source_fingerprint()
+    path = root / "preflight.json"
+    if path.exists():
+        saved = json.loads(path.read_text())
+        if saved["source"] != source or saved["protocol_sha256"] != digest(protocol):
+            raise ValueError("Frozen support-load source/protocol changed")
+        return saved
+    checkpoint = ROOT / protocol["checkpoint"]
+    if file_hash(checkpoint) != protocol["checkpoint_sha256"]:
+        raise ValueError("Frozen u020 checksum mismatch")
+    policy = FrozenPolicy(checkpoint, control_parent=protocol["control_parent"])
+    rms = policy.model.running_mean_std.state_dict()
+    if digest(rms) != protocol["input_rms_sha256"]:
+        raise ValueError("Frozen input RMS mismatch")
+    baseline = protocol["baseline"]
+    paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", baseline["starting_commit"],
+                                     "source", "configs/landing_v2"], cwd=ROOT, text=True).splitlines()
+    changes = []
+    for name in paths:
+        if subprocess.check_output(["git", "diff", baseline["run_commit"], baseline["starting_commit"],
+                                    "--", name], cwd=ROOT):
+            changes.append(name)
+    # Only previously documented audit-error reporting changed after baseline execution.
+    if changes != ["source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py"]:
+        raise ValueError("Historical baseline control/physics/evaluation source changed")
+    rows = [r for r in csv.DictReader((ROOT / baseline["episodes"]).open()) if r["panel"] == baseline["panel"]]
+    keys = {(r["profile"], int(r["seed"])) for r in rows}
+    if len(rows) != 32 or keys != {(p, s) for p in protocol["profiles"] for s in range(2000, 2008)}:
+        raise ValueError("Historical baseline is incomplete")
+    evidence = {}
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=False)
+    for profile in protocol["profiles"]:
+        directory = ROOT / baseline["root"] / profile
+        manifest = json.loads((directory / "manifest.json").read_text())
+        summary = json.loads((directory / "summary.json").read_text())
+        cfg = manifest["config"]
+        expected = metadata(cfg)
+        expected.update(control_version=protocol["control_parent"]["parent_version"],
+                        control_hash=protocol["control_parent"]["parent_hash"])
+        validate_checkpoint(payload, expected)
+        command = manifest["command"]
+        if (manifest["source_commit"] != baseline["run_commit"] or manifest["physics"] != "cpu"
+                or manifest["oracle_state"] or cfg["scene"]["num_envs"] != 1
+                or cfg["episode_length_s"] != 10.0 or cfg["sim"]["dt"] != .01
+                or cfg["decimation"] != 4 or cfg["sensor_latency_s"] != .02
+                or summary["scenario_seeds"] != list(range(2000, 2008)) or not summary["run_completed"]
+                or command[command.index("--checkpoint") + 1] != protocol["checkpoint"]
+                or command[command.index("--stage-mode") + 1] != "learned"):
+            raise ValueError("Historical baseline execution contract mismatch")
+        evidence[profile] = {name: file_hash(directory / name) for name in
+                             ("manifest.json", "summary.json", "episodes.json", "trace.jsonl.gz")}
+    saved = dict(source=source, protocol_sha256=digest(protocol), checkpoint_sha256=file_hash(checkpoint),
+                 input_rms_sha256=digest(rms), validation=policy.validation, baseline_reused=True,
+                 baseline_sha256=file_hash(ROOT / baseline["episodes"]), baseline_artifacts=evidence,
+                 historical_changed_files=changes, physical_steps=0, optimizer_steps=0)
     path.write_text(json.dumps(saved, indent=2))
     return saved
 
@@ -603,6 +685,8 @@ class BudgetLedger:
         self.protocol = protocol
         if is_target(protocol) and protocol != yaml.safe_load(TARGET_CONFIG.read_text()):
             raise ValueError("Target budget cannot change its canonical root or protocol")
+        if protocol.get("protocol_id") == SUPPORT_ID and protocol != yaml.safe_load(SUPPORT_CONFIG.read_text()):
+            raise ValueError("Support-load budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
         if output is not None and Path(output).resolve() != self.root:
             raise ValueError("Alternate recovery budget root forbidden")

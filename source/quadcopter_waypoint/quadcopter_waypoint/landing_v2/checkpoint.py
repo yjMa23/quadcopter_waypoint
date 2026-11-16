@@ -197,10 +197,23 @@ def save_policy(path, model, meta=None, kind="bc", extra=None):
 class FrozenPolicy:
     """Validated deterministic policy; CPU equality and explicit device-migration tolerance are distinct."""
 
-    def __init__(self, path, expected=None, device="cpu"):
-        """Load exact model/RMS without optimizer or simulator state; validate before constructing model."""
+    def __init__(self, path, expected=None, device="cpu", control_parent=None):
+        """Validate frozen model/RMS; an explicit hash-bound parent permits evaluation-only control A/B."""
         payload = torch.load(path, map_location="cpu", weights_only=False)
-        comparison = validate_checkpoint(payload, expected or metadata())
+        expected = copy.deepcopy(expected or metadata())
+        migration = None
+        if control_parent is not None:
+            from .learning_guard import file_hash
+
+            if (file_hash(path) != control_parent["checkpoint_sha256"]
+                    or expected["control_version"] != control_parent["candidate_version"]
+                    or expected["control_hash"] != control_parent["candidate_hash"]):
+                raise ValueError("Control evaluation parent/hash mismatch")
+            migration = dict(evaluation_only=True, **control_parent)
+            # Keep the strict checker: only these two explicitly declared control fields change.
+            expected["control_version"] = control_parent["parent_version"]
+            expected["control_hash"] = control_parent["parent_hash"]
+        comparison = validate_checkpoint(payload, expected)
         self.model = build_model(payload["landing_v2"]["params"], device)
         self.model.load_state_dict(payload["model"], strict=True)
         self.model.eval()
@@ -221,6 +234,7 @@ class FrozenPolicy:
             ),
             device=str(device),
             tolerance=tolerance,
+            control_evaluation=migration,
         )
 
     def action(self, observation):

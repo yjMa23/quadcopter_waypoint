@@ -73,6 +73,7 @@ class ShipLandingV2(DirectRLEnv):
         self.planner = ReferencePlanner(self.vehicle, self.limits)
         self.body_ids = self.robot.find_bodies("body")[0]
         self.mass = self.robot.root_physx_view.get_masses()[0].sum()
+        self.provider.mass_kg = self.planner.mass_kg = float(self.mass)
         inertia = self.robot.root_physx_view.get_inertias()[
             :, self.body_ids, :
         ].reshape(self.num_envs, len(self.body_ids), 3, 3)[:, 0]
@@ -85,6 +86,7 @@ class ShipLandingV2(DirectRLEnv):
         self.applied_terminal = torch.zeros(
             self.num_envs, device=self.device, dtype=torch.bool
         )
+        self.applied_authority = torch.ones_like(self.applied_terminal)
         self.applied_scale = torch.ones(self.num_envs, device=self.device)
         self.previous_velocity = torch.zeros(self.num_envs, 3, device=self.device)
         self.last_consumed = self._sim_step_counter
@@ -149,7 +151,7 @@ class ShipLandingV2(DirectRLEnv):
         light.func("/World/Light", light)
 
     def _sensor_packet(self, now, latency=0.0, ids=None):
-        """Emulate only pose/twist/IMU channels; sensor packets contain no force/contact truth."""
+        """Sample pose/twist/IMU at now with latency; optional reset ids leave other rows untouched."""
         body = read_body_state(self.robot)
         imu = (body.v_w - self.previous_velocity) / self.physics_dt
         thrust_world = quat_apply(body.q_w, self.force[:, 0]) / self.mass
@@ -160,11 +162,12 @@ class ShipLandingV2(DirectRLEnv):
             valid[ids] = True
             imu[ids] = 0
         return SensorPacket(
-            now, now + latency, body, self.driver.read_state(), imu, predicted, valid
+            now, now + latency, body, self.driver.read_state(), imu, predicted, valid,
+            valid.clone() if ids is not None else None,
         )
 
     def _consume(self, sample_id):
-        """Consume solved samples before next actuation, including the policy interval's last sample."""
+        """Consume solved intervals; log applied authority separately from next-sample supervision."""
         if sample_id <= self.last_consumed:
             return
         if sample_id != self.last_consumed + 1:
@@ -257,6 +260,28 @@ class ShipLandingV2(DirectRLEnv):
                     angular_speed=truth.angular_speed_rps.tolist(),
                     stage=self.memory.stage.tolist(),
                     authority=self.supervisor.authority.tolist(),
+                    actual_authority=self.applied_authority.tolist(),
+                    next_authority=self.supervisor.authority.tolist(),
+                    aborted=self.supervisor.aborted.tolist(),
+                    abort_reason=self.supervisor.abort_reason.tolist(),
+                    qualified_support=self.estimate.qualified_support.tolist(),
+                    estimated_dwell_s=self.supervisor.support_s.tolist(),
+                    recoveries=self.supervisor.recoveries.tolist(),
+                    loss_s=self.supervisor.loss_s.tolist(),
+                    residual_mps2=self.estimate.residual_mps2.tolist(),
+                    load_proxy_n=self.estimate.load_proxy_n.tolist(),
+                    load_lower_n=self.estimate.load_lower_n.tolist(),
+                    load_valid=self.estimate.load_valid.tolist(),
+                    true_support_s=self.evaluator.support_s.tolist(),
+                    actual_unload_s=self.evaluator.unload_s.tolist(),
+                    zero_output_retention_s=self.evaluator.retention_s.tolist(),
+                    estimate_sample_time_s=self.estimate.sample_time_s.tolist(),
+                    estimate_age_s=self.estimate.age_s.tolist(),
+                    raw_a_z=self.action[:, 2].tolist(),
+                    stage_action=self.action[:, 3].tolist(),
+                    applied_force_b_n=self.force[:, 0].tolist(),
+                    applied_torque_b_nm=self.torque[:, 0].tolist(),
+                    loading_mps2=(None if self.reference is None else self.reference.loading_mps2.tolist()),
                     scale=self.applied_scale.tolist(),
                     reward=reward.tolist(),
                     applied_terminal=self.applied_terminal.tolist(),
@@ -271,6 +296,8 @@ class ShipLandingV2(DirectRLEnv):
                         if self.reference is None
                         else self.reference.final_acceleration.tolist()
                     ),
+                    acceleration_ff=(None if self.reference is None else self.reference.command.a_ff_enu_mps2.tolist()),
+                    attitude_wxyz=(None if self.reference is None else self.reference.attitude_wxyz.tolist()),
                     attitude_residual=(
                         None
                         if self.reference is None
@@ -307,7 +334,7 @@ class ShipLandingV2(DirectRLEnv):
         self.extras.pop("external_truncation", None)
 
     def _apply_action(self):
-        """Run estimate-only planning/control at 100 Hz, then submit the next kinematic target."""
+        """Apply estimate-only Route A commands; abort disposal is distinct from normal unloading."""
         self._consume(self._sim_step_counter - 1)
         authority = self.supervisor.authority
         prior = self.memory.stage.clone()
@@ -318,7 +345,8 @@ class ShipLandingV2(DirectRLEnv):
         # cannot affect reward or subsequent reference memory.
         saved = [
             x.clone()
-            for x in (self.memory.velocity, self.memory.acceleration, self.memory.stage)
+            for x in (self.memory.velocity, self.memory.acceleration, self.memory.stage,
+                      self.memory.final_acceleration)
         ]
         reference = self.planner.step(
             active_action,
@@ -328,7 +356,8 @@ class ShipLandingV2(DirectRLEnv):
             self._sim_step_counter * self.physics_dt,
         )
         for x, old in zip(
-            (self.memory.velocity, self.memory.acceleration, self.memory.stage), saved
+            (self.memory.velocity, self.memory.acceleration, self.memory.stage,
+             self.memory.final_acceleration), saved
         ):
             x[~authority] = old[~authority]
         self.stage_change += (self.memory.stage - prior).abs()
@@ -336,7 +365,9 @@ class ShipLandingV2(DirectRLEnv):
         force, torque, _ = self.executor.compute(reference, self.estimate.body)
         self.force[:, 0] = force
         self.torque[:, 0] = torque
-        self.applied_terminal.copy_(~authority)
+        self.applied_authority.copy_(authority)
+        self.applied_terminal.copy_((self.supervisor.state >= self.supervisor.UNLOADING)
+                                    & ~self.supervisor.aborted)
         self.applied_scale.copy_(self.supervisor.scale.float())
         terminal = ~authority
         self.force[terminal] = (self.unload_force * self.applied_scale[:, None, None])[
@@ -345,6 +376,8 @@ class ShipLandingV2(DirectRLEnv):
         self.torque[terminal] = (
             self.unload_torque * self.applied_scale[:, None, None]
         )[terminal]
+        self.force[self.supervisor.aborted] = 0
+        self.torque[self.supervisor.aborted] = 0
         self.reference = reference
         self.robot.permanent_wrench_composer.set_forces_and_torques(
             body_ids=self.body_ids, forces=self.force, torques=self.torque
@@ -352,10 +385,10 @@ class ShipLandingV2(DirectRLEnv):
         self.driver.advance(self.physics_dt)
 
     def _get_dones(self):
-        """Latch reset-before terminal evidence; every task deadline is an intrinsic termination."""
+        """Latch pre-reset truth results and explicit failed control aborts at the ten-second deadline."""
         self._consume(self._sim_step_counter)
         deadline = self.evaluator.elapsed_s >= self.cfg.episode_length_s - 1e-9
-        terminated = self.evaluator.success | self.evaluator.failure | deadline
+        terminated = self.evaluator.success | self.evaluator.failure | deadline | self.supervisor.aborted
         self.episode_return += self.step_reward
         cut = self.external_cut & ~terminated
         ids = (terminated | cut).nonzero().flatten()
@@ -369,8 +402,11 @@ class ShipLandingV2(DirectRLEnv):
                 dict(
                     env_id=i,
                     scenario_seed=int(self.scene_seed[i]),
-                    success=bool(e.success[i]),
+                    success=bool(e.success[i] and not self.supervisor.aborted[i]),
                     reason=(
+                        "control_abort"
+                        if self.supervisor.aborted[i] and not self.truth.fatal[i]
+                        else
                         e.REASONS[int(e.failure_code[i])]
                         if e.failure[i]
                         else (
@@ -421,6 +457,11 @@ class ShipLandingV2(DirectRLEnv):
                     ),
                     stage_variation=float(self.stage_change[i]),
                     recoveries=int(self.supervisor.recoveries[i]),
+                    control_abort=bool(self.supervisor.aborted[i]),
+                    abort_reason=int(self.supervisor.abort_reason[i]),
+                    actual_authority=bool(self.applied_authority[i]),
+                    next_authority=bool(self.supervisor.authority[i]),
+                    estimated_dwell_s=float(self.supervisor.support_s[i]),
                     terminal_observation=obs[i].tolist(),
                     terminated=bool(terminated[i]),
                     truncated=bool(cut[i]),
@@ -495,6 +536,7 @@ class ShipLandingV2(DirectRLEnv):
         self.raw_stage_min[ids] = 1
         self.first_estimated_contact_s[ids] = -1
         self.applied_terminal[ids] = False
+        self.applied_authority[ids] = True
         self.applied_scale[ids] = 1
         deck = self.driver.read_state()
         state = self.robot.data.default_root_state[ids].clone()

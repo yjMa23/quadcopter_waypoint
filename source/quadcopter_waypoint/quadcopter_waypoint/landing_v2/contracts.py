@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import torch
 
 TASK_ID = "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2"
-CONTROL_VERSION = "route-a-velocity-acceleration-yaw-v2"
+CONTROL_VERSION = "route-a-support-load-v3"
 ACTION_VERSION = "foot-relative-physical-velocity-stage-v2"
 
 
@@ -149,7 +149,7 @@ OBS_SCHEMA = ObservationSchema(
 
 @dataclass(frozen=True)
 class SensorPacket:
-    """Measurable packet; timestamps are monotonic seconds, IMU/predicted accelerations ENU m/s²."""
+    """Measurable ENU packet; monotonic seconds, accelerations m/s², optional sampled row mask."""
 
     sample_time_s: float
     arrival_time_s: float
@@ -158,11 +158,12 @@ class SensorPacket:
     imu_acc_w: torch.Tensor
     predicted_acc_w: torch.Tensor
     valid: torch.Tensor
+    sampled: torch.Tensor | None = None
 
 
 @dataclass(frozen=True)
 class StateEstimate:
-    """Causal control-only state, with no contact-force or future-trajectory references."""
+    """Causal state; load proxy/lower bound are model-dependent deck-normal newtons, not truth."""
 
     body: KinematicState
     deck: KinematicState
@@ -170,6 +171,12 @@ class StateEstimate:
     contact_estimate: torch.Tensor
     age_s: torch.Tensor
     valid: torch.Tensor
+    residual_mps2: torch.Tensor | None = None
+    load_proxy_n: torch.Tensor | None = None
+    load_lower_n: torch.Tensor | None = None
+    load_valid: torch.Tensor | None = None
+    sample_time_s: torch.Tensor | None = None
+    qualified_support: torch.Tensor | None = None
 
 
 @dataclass(frozen=True)
