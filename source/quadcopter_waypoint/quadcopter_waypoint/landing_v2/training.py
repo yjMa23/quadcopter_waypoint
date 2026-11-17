@@ -212,6 +212,9 @@ def register_agent(runner, context):
                     raise ValueError("Invalid training action protocol")
                 self.ledger.training_step(context["arm"], returned=False)
             result = super().env_step(actions)
+            if self.ledger:
+                # Returned physical interactions remain spent even when later diagnostics fail.
+                self.ledger.training_step(context["arm"], returned=True)
             episodes = copy.deepcopy(result[3].get("episodes", []))
             if self.target:
                 self.policy_steps += 1
@@ -220,8 +223,6 @@ def register_agent(runner, context):
                     with (context["output"] / "training_episodes.jsonl").open("a") as stream:
                         for row in rows:
                             stream.write(json.dumps(row, allow_nan=False) + "\n")
-            if self.ledger:
-                self.ledger.training_step(context["arm"], returned=True)
             return result
 
         def prepare_dataset(self, batch_dict):

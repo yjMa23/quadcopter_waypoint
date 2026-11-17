@@ -347,3 +347,63 @@ def test_main_panels_are_ordered_and_nonfinite_kl_is_technical(tmp_path, monkeyp
         ledger.begin_panel('main_u020', {'commit':'test'})
     with pytest.raises(ValueError, match='finite'):
         support_guard({'parent_kl':float('nan')}, {'flight_samples':0,'flight_mean':'N/A'}, ledger.protocol)
+
+
+def test_returned_training_batch_is_charged_before_terminal_diagnostic_failure(tmp_path, monkeypatch):
+    """A duplicate-terminal diagnostic error must retain the N16 invocation and returned batch."""
+    from quadcopter_waypoint.landing_v2.support_ppo import ParentProbe
+
+    ledger = isolated_ledger(tmp_path, monkeypatch)
+    ledger.start_training('fixed', {'commit': 'test'})
+    ledger.reserve_update('fixed')
+    torch.set_num_threads(1)
+    agent, _ = guard.offline_agent(ledger.protocol, 'fixed', tmp_path/'agent', ParentProbe(ledger.protocol))
+    agent.ledger = ledger
+    agent.is_tensor_obses = True
+
+    class DuplicateTerminalVecEnv:
+        """Return one artificial N16 batch followed by intentionally invalid duplicate terminal rows."""
+
+        returned_batches = 0
+
+        def step(self, actions):
+            """Complete the stock step with duplicate env ids to fail only post-return diagnostics."""
+            self.returned_batches += 1
+            return (torch.zeros(16, 39), torch.zeros(16), torch.ones(16, dtype=torch.bool),
+                    {'episodes': [dict(env_id=0), dict(env_id=0)]})
+
+    agent.vec_env = DuplicateTerminalVecEnv()
+    try:
+        with pytest.raises(ValueError, match='Duplicate env_id'):
+            agent.env_step(torch.zeros(16, 4))
+        row = ledger.read()['arms']['fixed']
+        assert agent.vec_env.returned_batches == row['step_calls'] == 1
+        assert row['actual_transitions'] == 16
+        assert row['reserved_transitions'] == 1024
+    finally:
+        agent.writer.close()
+
+
+@pytest.mark.parametrize('budget_status,expected_promotion', [('TECHNICAL_STOP', 'NO_GO_FOR_PROMOTION'),
+                                                           ('ACTIVE', 'GO')])
+def test_analyzer_actual_assignments_veto_technical_promotion(budget_status, expected_promotion):
+    """Execute production decision AST only: qualified panels cannot promote after a technical stop."""
+    import ast
+
+    path = ROOT/'benchmarks/landing_v2/support_load_ppo_v1/analyze.py'
+    tree = ast.parse(path.read_text())
+    main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'main')
+    assignments = {node.targets[0].id: node for node in main.body
+                   if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
+    promotion = next(keyword.value for keyword in assignments['summary'].value.keywords
+                     if keyword.arg == 'promotion')
+    decision = ast.Module(body=[assignments[name] for name in ('technical', 'promoted', 'outcome')]
+                         + [ast.Assign(targets=[ast.Name(id='promotion', ctx=ast.Store())], value=promotion)],
+                         type_ignores=[])
+    ast.fix_missing_locations(decision)
+    state = dict(budget={'status': budget_status}, confirmation={'qualified': True},
+                 eligible=[{'qualified': True}], improvement=True)
+    exec(compile(decision, str(path), 'exec'), state)
+    assert state['promotion'] == expected_promotion
+    assert state['promoted'] is (budget_status != 'TECHNICAL_STOP')
+    assert state['outcome'] == ('TECHNICAL_STOP' if budget_status == 'TECHNICAL_STOP' else 'CANDIDATE_PROMOTED')

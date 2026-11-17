@@ -228,7 +228,7 @@ def main():
     improvement = any(p['total_success'] > 27 or (p['total_success']==27 and p.get('retained')==27
                       and p['mean_T_s'] < reference['mean_T_s']) for name,p in panels.items() if name.startswith('main_'))
     technical = budget.get('status') == 'TECHNICAL_STOP'
-    promoted = isinstance(confirmation,dict) and confirmation['qualified'] and bool(eligible)
+    promoted = not technical and isinstance(confirmation,dict) and confirmation['qualified'] and bool(eligible)
     outcome = ('TECHNICAL_STOP' if technical else 'CANDIDATE_PROMOTED' if promoted else
                'DEVELOPMENT_IMPROVEMENT_ONLY' if improvement else 'NO_IMPROVEMENT')
     summary = dict(status=outcome, promotion='GO' if promoted else 'NO_GO_FOR_PROMOTION' if eligible else 'NO_GO',
