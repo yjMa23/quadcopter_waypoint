@@ -140,16 +140,23 @@ try:
             )
     result = dict(run_completed=True, results=results)
     if ledger:
-        from quadcopter_waypoint.landing_v2.learning_guard import is_target, panel_result
+        from quadcopter_waypoint.landing_v2.learning_guard import is_target, is_support_ppo, panel_result
         behavioral = None
-        if is_target(ledger.protocol):
+        if is_target(ledger.protocol) or is_support_ppo(ledger.protocol):
             rows = []
             for profile in profiles:
                 rows.extend(dict(row, profile=profile) for row in json.loads(
                     (args.output_dir / profile / "episodes.json").read_text()))
             plan = json.loads((ledger.root / "evaluation_plan.json").read_text())
-            behavioral = panel_result(rows, ledger.protocol, plan["bc_success_keys"],
-                                      extended=args.panel.startswith("extended_"))
+            if is_support_ppo(ledger.protocol):
+                from quadcopter_waypoint.landing_v2.support_ppo import panel_result as support_panel_result
+                parent = ledger.read()["evaluation"]["panels"].get("confirm_parent", {}).get("result")
+                behavioral = support_panel_result(rows, ledger.protocol, plan["baseline_success_keys"],
+                                                 plan["bc_success_keys"], confirm=args.panel.startswith("confirm_"),
+                                                 parent_result=parent if args.panel == "confirm_candidate" else None)
+            else:
+                behavioral = panel_result(rows, ledger.protocol, plan["bc_success_keys"],
+                                          extended=args.panel.startswith("extended_"))
             result["behavioral"] = behavioral
         ledger.finish_panel(args.panel, completed=sum(r["episodes"] for r in results),
                             successes=sum(r["agent_success"] for r in results), result=behavioral)

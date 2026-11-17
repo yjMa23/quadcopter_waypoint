@@ -45,7 +45,8 @@ def launch_worker(role, extra=None):
                 ledger.start_training(checked.arm, source_fingerprint())
             else:
                 ledger.begin_panel(checked.panel, source_fingerprint())
-        elif getattr(checked, "arm", None) or getattr(checked, "panel", None):
+        elif (getattr(checked, "arm", None) or getattr(checked, "panel", None)
+              or getattr(checked, "ppo_warm_start", None)):
             raise ValueError("--arm/--panel are valid only for the frozen recovery protocol")
     summary = args.output_dir / "summary.json"
     if summary.exists():

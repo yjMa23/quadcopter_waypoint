@@ -22,6 +22,18 @@ TARGET_ID = "landing-v2-target-progress-20261111-01"
 TARGET_CONFIG = CONFIG_ROOT / "experiment_target_progress_v1.yaml"
 SUPPORT_ID = "landing-v2-support-load-20261116-01"
 SUPPORT_CONFIG = CONFIG_ROOT / "experiment_support_load_v1.yaml"
+SUPPORT_PPO_ID = "landing-v2-support-load-ppo-20261117-01"
+SUPPORT_PPO_CONFIG = CONFIG_ROOT / "experiment_support_load_ppo_v1.yaml"
+
+
+def is_support_ppo(protocol):
+    """Identify the independent parent-warm-start support PPO protocol explicitly."""
+    return protocol.get("protocol_id") == SUPPORT_PPO_ID
+
+
+def uses_frozen_rms(protocol):
+    """Enable frozen RMS and actual-forward auditing for the two registered PPO protocols."""
+    return is_target(protocol) or is_support_ppo(protocol)
 
 
 def is_target(protocol):
@@ -31,7 +43,7 @@ def is_target(protocol):
 
 def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
-    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID)
+    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID)
 
 
 def file_hash(path):
@@ -58,7 +70,7 @@ def source_fingerprint():
 def load_protocol(path):
     """Load pilot settings or require an exact canonical bounded protocol, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
-    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG}
+    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG, SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -70,6 +82,9 @@ def load_protocol(path):
 
 def validate_recovery_args(args, protocol, role):
     """Reject CLI expansion before Kit; support-load permits only its frozen evaluation panel."""
+    if is_support_ppo(protocol):
+        from .support_ppo import validate_args
+        return validate_args(args, protocol, role)
     if protocol.get("protocol_id") == SUPPORT_ID:
         root = (ROOT / protocol["output_root"]).resolve()
         if (role != "evaluation" or args.device != "cpu" or args.state_source != "sensor_emulated"
@@ -160,7 +175,8 @@ def offline_agent(protocol, arm, output, probe):
         action_space=gym.spaces.Box(-1., 1., (4,), dtype=np.float32), agents=1, value_size=1)
     output.mkdir(parents=True, exist_ok=True)
     context = dict(env=SimpleNamespace(unwrapped=SimpleNamespace(cfg=ConfigView())),
-                   output=output, bc_init=ROOT / protocol["bc_checkpoint"], params_before=params_before,
+                   output=output, bc_init=None if is_support_ppo(protocol) else ROOT / protocol["bc_checkpoint"],
+                   ppo_warm_start=ROOT / protocol["parent_checkpoint"] if is_support_ppo(protocol) else None, params_before=params_before,
                    recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
     runner = Runner()
     register_agent(runner, context)
@@ -173,6 +189,9 @@ def prepare_recovery(protocol):
     """Run offline preflight; reuse the fixed actor/baseline for the support-load control comparison."""
     from .checkpoint import digest
 
+    if is_support_ppo(protocol):
+        from .support_ppo import prepare
+        return prepare(protocol)
     if protocol.get("protocol_id") == SUPPORT_ID:
         return prepare_support(protocol)
     if is_target(protocol):
@@ -636,6 +655,9 @@ def freeze_evaluation_plan(protocol):
     """Write immutable existing nonzero technical/KL-passing candidates before any evaluation."""
     from .checkpoint import digest
 
+    if is_support_ppo(protocol):
+        from .support_ppo import freeze_plan
+        return freeze_plan(protocol)
     ledger = BudgetLedger(protocol)
     state = ledger.read()
     ledger.require_active(state)
@@ -687,6 +709,8 @@ class BudgetLedger:
             raise ValueError("Target budget cannot change its canonical root or protocol")
         if protocol.get("protocol_id") == SUPPORT_ID and protocol != yaml.safe_load(SUPPORT_CONFIG.read_text()):
             raise ValueError("Support-load budget cannot change its canonical root or protocol")
+        if is_support_ppo(protocol) and protocol != yaml.safe_load(SUPPORT_PPO_CONFIG.read_text()):
+            raise ValueError("Support PPO budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
         if output is not None and Path(output).resolve() != self.root:
             raise ValueError("Alternate recovery budget root forbidden")
@@ -748,8 +772,8 @@ class BudgetLedger:
         """Consume one start before spawning Kit; failures cannot reuse an arm or bypass baseline."""
         with self.transaction() as state:
             self.require_active(state, source)
-            baseline = state.get("baseline", {}) if is_target(self.protocol) else state["evaluation"]["panels"].get("bc", {})
-            ready = baseline.get("status") == "PASS" if is_target(self.protocol) else (
+            baseline = state.get("baseline", {}) if uses_frozen_rms(self.protocol) else state["evaluation"]["panels"].get("bc", {})
+            ready = baseline.get("status") == "PASS" if uses_frozen_rms(self.protocol) else (
                 baseline.get("status") == "COMPLETE" and baseline.get("successes", 0) > 0)
             if not ready:
                 raise ValueError("BASELINE_NOT_READY")
@@ -757,13 +781,13 @@ class BudgetLedger:
             if (row["training_starts"] >= self.protocol["budget"]["starts_per_arm"]
                     or sum(x["training_starts"] for x in state["arms"].values()) >= self.protocol["budget"]["training_starts"]):
                 raise ValueError("Arm training start exhausted")
-            if not is_target(self.protocol) and arm == "fixed" and state["arms"]["adaptive"]["status"] not in ("COMPLETE", "LEARNING_GUARD_STOP"):
+            if not uses_frozen_rms(self.protocol) and arm == "fixed" and state["arms"]["adaptive"]["status"] not in ("COMPLETE", "LEARNING_GUARD_STOP"):
                 raise ValueError("Adaptive arm must finish first")
             row.update(training_starts=row["training_starts"] + 1, status="RUNNING",
                        command=__import__("sys").argv)
 
     def reserve_update(self, arm):
-        """Charge an entire 384-transition rollout and update attempt before its first step."""
+        """Charge the declared N×H rollout and update attempt before its first step."""
         with self.transaction() as state:
             self.require_active(state)
             row = state["arms"][arm]
@@ -783,13 +807,13 @@ class BudgetLedger:
             self.require_active(state)
             row = state["arms"][arm]
             if not returned:
-                if (row["step_calls"] + 1) * 16 > row["reserved_transitions"]:
+                if (row["step_calls"] + 1) * self.protocol["num_envs"] > row["reserved_transitions"]:
                     raise ValueError("Unreserved training step")
                 row["step_calls"] += 1
             else:
-                if row["actual_transitions"] + 16 > row["step_calls"] * 16:
+                if row["actual_transitions"] + self.protocol["num_envs"] > row["step_calls"] * self.protocol["num_envs"]:
                     raise ValueError("Training step return without invocation")
-                row["actual_transitions"] += 16
+                row["actual_transitions"] += self.protocol["num_envs"]
 
     def admit_optimizer_step(self, arm):
         """Reserve an actual Adam invocation before it runs; unknown failed invocations never refund."""
@@ -806,6 +830,10 @@ class BudgetLedger:
         """Validate the immutable plan and permit only a planned main or the selected extension."""
         from .checkpoint import digest
 
+        if is_support_ppo(self.protocol):
+            from .support_ppo import registered_candidate
+            registered_candidate(self, state, panel)
+            return True
         self.require_active(state)
         path = self.root / "evaluation_plan.json"
         if not path.exists():
@@ -824,6 +852,9 @@ class BudgetLedger:
         """Persist one selection after every immutable main candidate finishes; never choose a fallback."""
         with self.transaction() as state:
             self.require_active(state)
+            if is_support_ppo(self.protocol):
+                from .support_ppo import select_confirmation
+                return select_confirmation(self, state)
             evaluation = state["evaluation"]
             if "selection" in evaluation:
                 return deepcopy(evaluation["selection"])
@@ -842,7 +873,7 @@ class BudgetLedger:
         with self.transaction() as state:
             self.require_active(state)
             row = state["arms"][arm]
-            if is_target(self.protocol) and row["optimizer_steps"] >= row.get("optimizer_step_attempts", 0):
+            if uses_frozen_rms(self.protocol) and row["optimizer_steps"] >= row.get("optimizer_step_attempts", 0):
                 raise ValueError("Optimizer return without admission")
             row["optimizer_steps"] += 1
 
@@ -852,20 +883,20 @@ class BudgetLedger:
             self.require_active(state)
             row = state["arms"][arm]
             row["completed_updates"] += 1
-            row["optimized_transitions"] += 384
-            if is_target(self.protocol) and status != "LEARNING_GUARD_STOP":
+            row["optimized_transitions"] += self.protocol["num_envs"] * self.protocol["horizon"]
+            if uses_frozen_rms(self.protocol) and status != "LEARNING_GUARD_STOP":
                 row["last_guard_passed_update"] = row["completed_updates"]
             if status in ("LEARNING_GUARD_STOP", "NO_PROGRESS"):
                 row["status"] = status
             elif row["completed_updates"] == self.protocol["max_updates_per_run"]:
-                row["status"] = "BUDGET_COMPLETE" if is_target(self.protocol) else "COMPLETE"
+                row["status"] = "BUDGET_COMPLETE" if uses_frozen_rms(self.protocol) else "COMPLETE"
 
     def begin_panel(self, panel, source):
         """Register a single non-retryable evaluation panel before its worker starts."""
         with self.transaction() as state:
             self.require_active(state, source)
             panels = state["evaluation"]["panels"]
-            registered = self.target_panel(state, panel) if is_target(self.protocol) else panel in self.protocol["evaluation"]["panels"]
+            registered = self.target_panel(state, panel) if uses_frozen_rms(self.protocol) else panel in self.protocol["evaluation"]["panels"]
             if panel in panels or not registered:
                 raise ValueError("Evaluation panel already attempted or unknown")
             if (any(a["status"] == "RUNNING" for a in state["arms"].values())
@@ -883,7 +914,7 @@ class BudgetLedger:
             budget = self.protocol["budget"]
             if (row["status"] != "RUNNING" or key in row["episodes"]
                     or profile not in self.protocol["profiles"]
-                    or not (2008 <= seed <= 2015 if is_target(self.protocol) and panel.startswith("extended_") else 2000 <= seed <= 2007)
+                    or not (2008 <= seed <= 2015 if (is_target(self.protocol) and panel.startswith("extended_")) or (is_support_ppo(self.protocol) and panel.startswith("confirm_")) else 2000 <= seed <= 2007)
                     or evaluation["episode_attempts"] >= budget["evaluation_episodes"]
                     or evaluation["reserved_transitions"] + 250 > budget["evaluation_transitions"]):
                 raise ValueError("Evaluation episode admission exhausted or duplicate")
@@ -926,7 +957,7 @@ class BudgetLedger:
             if completed != len(actual) or successes != sum(e["success"] for e in actual):
                 raise ValueError("Panel summary differs from admitted completed episodes")
             row.update(status="COMPLETE" if completed == 32 else "INCOMPLETE", completed=completed, successes=successes)
-            if is_target(self.protocol):
+            if uses_frozen_rms(self.protocol):
                 if result is None or result["episodes"] != completed or result["total_success"] != successes:
                     raise ValueError("Target panel requires audited behavioral results")
                 row["result"] = deepcopy(result)
@@ -937,7 +968,7 @@ class BudgetLedger:
         """Latch a technical stop and label interrupted evaluations incomplete, without any refund."""
         with self.transaction() as state:
             state.update(status="TECHNICAL_STOP", reason=str(reason))
-            if is_target(self.protocol):
+            if uses_frozen_rms(self.protocol):
                 for arm in state["arms"].values():
                     if arm["status"] == "RUNNING":
                         arm["status"] = "TECHNICAL_STOP"

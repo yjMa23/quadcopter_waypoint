@@ -52,19 +52,19 @@ def register_agent(runner, context):
     import time
     import numpy as np
     from rl_games.algos_torch.a2c_continuous import A2CAgent
-    from .checkpoint import metadata, validate_checkpoint, digest, deterministic_action
+    from .checkpoint import metadata, validate_checkpoint, digest, deterministic_action, ppo_warm_start
     from .contracts import OBS_SCHEMA
     from .runner import evaluate
     from .learning_guard import (
         BCProbe, RolloutReference, guard_status, update_metrics, policy_distribution,
-        rms_summary, source_fingerprint, is_target, first_minibatch_evidence, EpisodeProgress, file_hash,
+        rms_summary, source_fingerprint, is_target, is_support_ppo, uses_frozen_rms, first_minibatch_evidence, EpisodeProgress, file_hash,
     )
 
     class LandingAgent(A2CAgent):
         """Stock PPO with declared curriculum, validation and complete semantic checkpoint state."""
 
         def __init__(self, base_name, params):
-            """Initialize official optimizer/RMS; BC initializes model only, resume restores full state."""
+            """Initialize fresh stock state; BC/PPO warm starts copy models, while resume restores full state."""
             super().__init__(base_name, params)
             self.meta = metadata(
                 context["env"].unwrapped.cfg.to_dict(),
@@ -72,7 +72,8 @@ def register_agent(runner, context):
             )
             self.meta["learner_device"] = str(self.ppo_device)
             self.recovery = context.get("recovery")
-            self.target = is_target(self.recovery or {})
+            self.support_ppo = is_support_ppo(self.recovery or {})
+            self.target = uses_frozen_rms(self.recovery or {})
             self.input_rms_fingerprint = None
             self.first_minibatch = None
             self.policy_steps = 0
@@ -92,6 +93,16 @@ def register_agent(runner, context):
             self.audit = context["output"] / "updates.jsonl"
             self.current_profile = None
             self.save(str(context["output"] / "initial"))
+            if context.get("ppo_warm_start"):
+                if not self.support_ppo or context.get("bc_init"):
+                    raise ValueError("PPO warm start requires its registered protocol and excludes BC")
+                self.meta["ppo_warm_start"] = ppo_warm_start(
+                    context["ppo_warm_start"], self.model, self.optimizer, self.meta, self.recovery)
+                if self.recovery["input_rms_mode"] != "frozen_parent" or not self.normalize_input:
+                    raise ValueError("Support PPO requires normalized input with frozen parent RMS")
+                self.model.running_mean_std.eval()
+                self.input_rms_fingerprint = digest(self.model.running_mean_std.state_dict())
+                self.epoch_num = self.frame = 0
             if context.get("bc_init"):
                 state = torch.load(
                     context["bc_init"], map_location=self.ppo_device, weights_only=False
@@ -105,9 +116,16 @@ def register_agent(runner, context):
                     self.input_rms_fingerprint = digest(self.model.running_mean_std.state_dict())
                 self.save(str(context["output"] / "bc_initialized"))
             if self.recovery:
-                self.probe = context.get("probe") or BCProbe(self.recovery)
+                if self.support_ppo:
+                    from .support_ppo import ParentProbe
+                    self.probe = context.get("probe") or ParentProbe(self.recovery)
+                else:
+                    self.probe = context.get("probe") or BCProbe(self.recovery)
                 context["initialization"] = self.probe.verify_initialization(self.model, self.optimizer)
                 context["initialization"]["scheduler"] = type(self.scheduler).__name__
+                if self.support_ppo:
+                    context["initialization"].update(migration=self.meta["ppo_warm_start"], epoch=self.epoch_num,
+                                                       frame=self.frame, completed_updates=self.completed_updates)
                 expected = "IdentityScheduler" if context["arm"] == "fixed" else "AdaptiveScheduler"
                 if type(self.scheduler).__name__ != expected:
                     raise ValueError("Installed stock scheduler mismatch")
@@ -117,14 +135,15 @@ def register_agent(runner, context):
                 self.save(str(context["output"] / "u000"))
                 with (context["output"] / "checkpoints.jsonl").open("a") as index:
                     index.write(json.dumps(dict(update=0, checkpoint="u000.pth",
+                                                sha256=file_hash(context["output"] / "u000.pth"),
                                                 model=digest(self.model.state_dict()))) + "\n")
 
         def assert_input_rms(self):
-            """Require every frozen BC input buffer to remain bitwise identical; return its digest."""
+            """Require every frozen input buffer to remain bitwise identical; return its digest."""
             if getattr(self, "input_rms_fingerprint", None) is not None:
                 actual = digest(self.model.running_mean_std.state_dict())
                 if actual != self.input_rms_fingerprint:
-                    raise ValueError("Frozen BC input RMS fingerprint changed")
+                    raise ValueError("Frozen input RMS fingerprint changed")
                 return actual
 
         def set_train(self):
@@ -165,15 +184,17 @@ def register_agent(runner, context):
 
         def before_optimizer_step(self, optimizer, args, kwargs):
             """Observe actual step LR and reject nonfinite gradients before delegating to stock Adam."""
+            if self.target and self.ledger:
+                # An invocation is spent even when validation rejects it before Adam mutates state.
+                self.ledger.admit_optimizer_step(context["arm"])
             rates = [group["lr"] for group in optimizer.param_groups]
-            if context["arm"] == "fixed" and any(lr != 1e-4 for lr in rates):
+            expected_lr = self.recovery["arms"]["fixed"]["learning_rate"]
+            if context["arm"] == "fixed" and any(lr != expected_lr for lr in rates):
                 raise ValueError("Fixed arm optimizer LR changed")
             if any(p.grad is not None and not torch.isfinite(p.grad).all() for p in self.model.parameters()):
                 raise ValueError("Non-finite optimizer gradient")
             if self.target:
                 self.assert_input_rms()
-                if self.ledger:
-                    self.ledger.admit_optimizer_step(context["arm"])
             self.step_lrs.append(rates)
 
         def after_optimizer_step(self, optimizer, args, kwargs):
@@ -342,21 +363,33 @@ def register_agent(runner, context):
                 mu, sigma = policy_distribution(self.model, self.rollout_reference.observation)
                 kl = self.rollout_reference.kl(mu, sigma)
                 probe = self.probe.measure(self.model)
-                status = guard_status(probe["mse_mu"], self.probe.baseline, kl, self.recovery["guard"])
+                if self.support_ppo:
+                    from .support_ppo import support_guard
+                    status = support_guard(probe, kl, self.recovery)
+                else:
+                    status = guard_status(probe["mse_mu"], self.probe.baseline, kl, self.recovery["guard"])
                 self.assert_input_rms()
                 self.completed_updates += 1
-                if self.target and status != "LEARNING_GUARD_STOP" and self.episode_progress.no_progress():
+                if is_target(self.recovery) and status != "LEARNING_GUARD_STOP" and self.episode_progress.no_progress():
                     status = "NO_PROGRESS"
                 rates = [lr for step in self.step_lrs for lr in step]
-                record.update(fixed_reference_kl=kl, bc_probe=probe, guard=status,
+                record.update(fixed_reference_kl=kl, guard=status,
                               lr=dict(steps=self.step_lrs, min=min(rates), max=max(rates), last=rates[-1]),
                               completed_updates=self.completed_updates, sigma_mean=sigma.mean(0).cpu().tolist(),
                               rms=rms_summary(self.model), launch_source=self.launch_source)
+                record["parent_probe" if self.support_ppo else "bc_probe"] = probe
+                if self.support_ppo:
+                    # Value targets are in stock scaled-return units; retain value RMS/head pairing.
+                    record["critic_scale"] = {key: dict(mean=float(self.dataset.values_dict[key].mean()),
+                                                        std=float(self.dataset.values_dict[key].std()),
+                                                        max_abs=float(self.dataset.values_dict[key].abs().max()))
+                                              for key in ("old_values", "returns") if key in self.dataset.values_dict}
                 if self.target:
                     record.update(first_minibatch=self.first_minibatch, input_rms_sha256=self.assert_input_rms(),
-                                  training_progress=self.episode_progress.snapshot(),
-                                  probe_warning=probe["mse_mu"] > 2 * self.probe.baseline,
-                                  probe_high_drift=probe["mse_mu"] > 4 * self.probe.baseline)
+                                  training_progress=self.episode_progress.snapshot())
+                    if not self.support_ppo:
+                        record.update(probe_warning=probe["mse_mu"] > 2 * self.probe.baseline,
+                                      probe_high_drift=probe["mse_mu"] > 4 * self.probe.baseline)
                 self.ledger.complete_update(context["arm"], status)
                 record["budget"] = self.ledger.read()["arms"][context["arm"]]
                 if self.completed_updates % self.recovery["save_every"] == 0:

@@ -1,0 +1,127 @@
+version: landing-v2-support-load-ppo-v1
+protocol_id: landing-v2-support-load-ppo-20261117-01
+qualification: exploratory_SIM_MODEL_ONLY
+output_root: outputs/landing_v2/support_load_ppo_v1
+parent_checkpoint: outputs/landing_v2/target_progress_v1/fixed/u020.pth
+parent_sha256: 206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6
+input_rms_sha256: 70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7
+input_rms_mode: frozen_parent
+migration:
+  control:
+    checkpoint_sha256: 206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6
+    parent_version: route-a-velocity-acceleration-yaw-v2
+    parent_hash: 1764976bfba4f1e84b01c7541e3382f1f07f9190ce609252f8dcb713ff83719f
+    candidate_version: route-a-support-load-v3
+    candidate_hash: 792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827
+  parent_reward_event_version: null
+  parent_reward_event_hash: null
+  reward_event_version: terminal-failure-abort-deadline-v1
+  reward_event_hash: d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b
+  reward_hash: cf1dd53e615edcbd0d72188a75e7c63a7e643b5806fa5c078a15d31dc9ff64a5
+profiles:
+- approach_static
+- moving_warm
+- rotating_warm
+- combined_warm
+training_seeds:
+- 42
+scenario_train:
+- 1000
+- 1127
+scenario_validation:
+- 2000
+- 2007
+scenario_extended:
+- 2008
+- 2015
+scenario_test_reserved:
+- 3000
+- 3063
+num_envs: 16
+horizon: 64
+minibatch: 1024
+mini_epochs: 5
+max_updates_per_run: 20
+save_every: 1
+sim_device: cpu
+learner_device: cpu
+torch_threads: 1
+state_source: sensor_emulated
+schedule:
+- start: 1
+  end: 20
+  profile: combined_warm
+arms:
+  fixed:
+    learning_rate: 3.0e-05
+    lr_schedule: null
+    schedule_type: legacy
+    gamma: 0.99
+    tau: 0.95
+guard:
+  stop_flight_kl: 0.03
+  stop_parent_kl: 0.15
+budget:
+  teacher_attempts: 0
+  bc_epochs: 0
+  training_starts: 1
+  starts_per_arm: 1
+  transitions_per_arm: 20480
+  training_transitions: 20480
+  updates_per_arm: 20
+  update_attempts: 20
+  optimizer_steps: 100
+  evaluation_episodes: 128
+  evaluation_transitions: 32000
+  total_reserved_transitions: 52480
+baseline:
+  episodes: benchmarks/landing_v2/support_load_v1/episodes.csv
+  root: outputs/landing_v2/support_load_v1/evaluation/candidate
+  run_commit: e1c5f8b7a0b66c6e676920290acd986d33fe77c8
+  expected_success:
+  - 8
+  - 7
+  - 6
+  - 6
+  episodes_sha256: 7d20fe888ecc4dbe98e37184e7225dd8d9fabd79e4715552393485e9e5f3c89c
+  artifacts:
+    approach_static:
+      manifest.json: 4138843f9810b77c28dbab0c881930986a963ee535b0df47631ab4e5053a0b11
+      summary.json: 981ada4901f4793168b760b603612a1fb5769144b160f011c5823f719b1a68c1
+      episodes.json: 5518f952f71eeb92110bb6850de734ce1431453efb597b21ff3f9aec206bc4a9
+      trace.jsonl.gz: 55a808c158531fae33ed654e143e8343088fd5d41528d3a52dbe28a6a09c269b
+    moving_warm:
+      manifest.json: f5dfeea27a737e5443498f6ccd10f88952514f93323ac4d083604920d61e164f
+      summary.json: 39bc0bd9a127a9a82f457a46564b23ef5c045e7483bf113df0a2c79d87831adb
+      episodes.json: 68a9c1dfe2385564e7a87bdfb6e8e8a152c4d3d00e9a3745f4b7473288fbf21f
+      trace.jsonl.gz: d04f3f9eb25cf7f96ac8bb8247ebfc86ed002700762eddb69829837c7d278567
+    rotating_warm:
+      manifest.json: 318b672d17d9235bab6b8e900f28fb8b5a6e48b003b7dc569f3fda2d5a68f58e
+      summary.json: 3f98d074640c6c27f4d405aa98d72999e4bea2fadcd7f32d19fb412614f386e7
+      episodes.json: 3afbf63e2f8e84d0b0a2f2cb6a8a11772e8208fb59af100f107d904cb523b65b
+      trace.jsonl.gz: 282ce9041e297f660f8309dab4aebfcfa89ceaf7dc297450232bc2fd30597d51
+    combined_warm:
+      manifest.json: d07be5c084081068a5233b7f2288158cf2dec523255e87dc43d91b95d44d7fbd
+      summary.json: f6662e87e5ed5b2fe4d188dc395cccce1c0219727dfa32450c4c1f6e88954d38
+      episodes.json: 5625143dc62c65b37b2217789fa18d886c23f7834369c4fed2db502b00929356
+      trace.jsonl.gz: 360ef70e1e7e408116e7c53c4d7c2af2a26d327ff2740fe9b8e22575ab1754c2
+evaluation:
+  panels:
+  - main_u010
+  - main_u020
+  - confirm_parent
+  - confirm_candidate
+  candidates:
+  - 10
+  - 20
+  episodes_per_profile: 8
+  num_envs: 1
+  stage_mode: learned
+  deterministic: true
+  episode_length_s: 10.0
+  policy_dt: 0.04
+  max_episode_steps: 250
+  selection_order:
+  - total_success_desc
+  - mean_completion_time_asc
+  - update_asc

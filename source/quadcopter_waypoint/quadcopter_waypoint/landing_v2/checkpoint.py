@@ -246,3 +246,49 @@ class FrozenPolicy:
     def action(self, observation):
         """Infer from public unnormalized observations, using model-owned normalization once."""
         return deterministic_action(self.model, observation)
+
+
+def ppo_warm_start(path, model, optimizer, expected, protocol):
+    """Copy a hash-bound parent model only; validate declared migrations and reset seed42 RNG.
+
+    ``expected`` is the current environment contract. Optimizer/RNG/counters from
+    the checkpoint are intentionally never loaded; value head and value RMS stay paired.
+    """
+    import random
+    import numpy as np
+    from .learning_guard import file_hash, SUPPORT_PPO_ID
+
+    if protocol.get("protocol_id") != SUPPORT_PPO_ID or file_hash(path) != protocol["parent_sha256"]:
+        raise ValueError("PPO warm-start parent SHA256/protocol mismatch")
+    state = torch.load(path, map_location="cpu", weights_only=False)
+    actual = state.get("landing_v2", {})
+    migration = protocol["migration"]
+    control = migration["control"]
+    if (actual.get("control_version") != control["parent_version"]
+            or actual.get("control_hash") != control["parent_hash"]
+            or expected.get("control_version") != control["candidate_version"]
+            or expected.get("control_hash") != control["candidate_hash"]
+            or actual.get("reward_hash") != migration["reward_hash"]
+            or expected.get("reward_hash") != migration["reward_hash"]
+            or state.get("kind") != "ppo"):
+        raise ValueError("PPO warm-start control/reward/model contract mismatch")
+    for key in ("reward_event_version", "reward_event_hash"):
+        if actual.get(key) != migration["parent_" + key] or expected.get(key) != migration[key]:
+            raise ValueError("PPO warm-start undeclared reward-event migration")
+    parent_expected = copy.deepcopy(expected)
+    parent_expected.update(control_version=control["parent_version"], control_hash=control["parent_hash"])
+    validate_checkpoint(state, parent_expected)
+    if optimizer.state_dict()["state"]:
+        raise ValueError("PPO warm-start requires a new empty Adam")
+    model.load_state_dict(state["model"], strict=True)
+    if digest(model.running_mean_std.state_dict()) != protocol["input_rms_sha256"]:
+        raise ValueError("PPO warm-start input RMS mismatch")
+    random.seed(42)
+    np.random.seed(42)
+    torch.manual_seed(42)
+    return dict(evaluation_only=False, parent_sha256=protocol["parent_sha256"],
+                control=copy.deepcopy(control),
+                reward_event={key: dict(parent=actual.get(key), current=expected[key])
+                              for key in ("reward_event_version", "reward_event_hash")},
+                model_only=True, seed=42, optimizer_restored=False, rng_restored=False,
+                counters_restored=False, critic_note="Parent critic has not adapted to new terminal-event returns")

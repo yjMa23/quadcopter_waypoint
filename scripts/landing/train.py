@@ -15,8 +15,9 @@ def options(parser):
         default=Path("configs/landing_v2/experiment_pilot.yaml"),
     )
     parser.add_argument("--bc-init", type=Path)
+    parser.add_argument("--ppo-warm-start", type=Path)
     parser.add_argument(
-        "--variant", choices=("scratch", "bc_init", "all"), default="all"
+        "--variant", choices=("scratch", "bc_init", "ppo_warm_start", "all"), default="all"
     )
     parser.add_argument("--updates", type=int, default=500)
     parser.add_argument("--training-seeds", type=int, nargs="+", default=[42, 43])
@@ -101,6 +102,7 @@ def main():
                 wrapper=wrapper,
                 output=output,
                 bc_init=args.bc_init if variant == "bc_init" else None,
+                ppo_warm_start=args.ppo_warm_start if variant == "ppo_warm_start" else None,
                 params_before=copy.deepcopy(params["params"]),
                 experiment=experiment,
             )
