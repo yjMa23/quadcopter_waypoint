@@ -167,7 +167,7 @@ class ShipLandingV2(DirectRLEnv):
         )
 
     def _consume(self, sample_id):
-        """Consume solved intervals; log applied authority separately from next-sample supervision."""
+        """Accumulate dense rewards/diagnostics for a new sample_id; terminal events settle at step end."""
         if sample_id <= self.last_consumed:
             return
         if sample_id != self.last_consumed + 1:
@@ -200,8 +200,6 @@ class ShipLandingV2(DirectRLEnv):
         )
         self.unload_force[entered] = self.force[entered]
         self.unload_torque[entered] = self.torque[entered]
-        before_success = self.evaluator.success.clone()
-        before_failure = self.evaluator.failure.clone()
         self.evaluator.consume(
             sample_id, self.physics_dt, truth, self.applied_terminal, self.applied_scale
         )
@@ -218,8 +216,8 @@ class ShipLandingV2(DirectRLEnv):
             truth.angular_speed_rps,
             saturated,
             self.supervisor.recoveries > previous_recoveries,
-            self.evaluator.success & ~before_success,
-            self.evaluator.failure & ~before_failure,
+            torch.zeros_like(self.evaluator.success),
+            torch.zeros_like(self.evaluator.failure),
             self.physics_dt,
         )
         self.step_reward += reward
@@ -284,6 +282,8 @@ class ShipLandingV2(DirectRLEnv):
                     loading_mps2=(None if self.reference is None else self.reference.loading_mps2.tolist()),
                     scale=self.applied_scale.tolist(),
                     reward=reward.tolist(),
+                    success_event=[False] * self.num_envs,
+                    failed_terminal_event=[False] * self.num_envs,
                     applied_terminal=self.applied_terminal.tolist(),
                     raw_reference=(
                         None
@@ -385,12 +385,33 @@ class ShipLandingV2(DirectRLEnv):
         self.driver.advance(self.physics_dt)
 
     def _get_dones(self):
-        """Latch pre-reset truth results and explicit failed control aborts at the ten-second deadline."""
+        """Resolve policy-step outcomes once, returning termination/cut masks and aligned reward logs."""
         self._consume(self._sim_step_counter)
-        deadline = self.evaluator.elapsed_s >= self.cfg.episode_length_s - 1e-9
-        terminated = self.evaluator.success | self.evaluator.failure | deadline | self.supervisor.aborted
+        e = self.evaluator
+        events = e.terminal_events
+        result = events.resolve(
+            e.success, e.failure, e.failure_code, self.supervisor.aborted,
+            e.elapsed_s >= self.cfg.episode_length_s - 1e-9, self.external_cut,
+        )
+        terminated, cut = result["terminated"], result["truncated"]
+        # Settle only after all solved intervals: abort/failure must veto raw success
+        # within this policy step without changing the physical evaluator or dense terms.
+        terminal_reward = (
+            self.reward_model.cfg["success"] * result["success_event"].float()
+            + self.reward_model.cfg["failure"] * result["failed_terminal_event"].float()
+        )
+        self.step_reward += terminal_reward
+        self.actor_return += terminal_reward * (~self.applied_terminal).float()
+        self.terminal_return += terminal_reward * self.applied_terminal.float()
+        physics = self.extras.get("physics")
+        if physics:
+            # Attribute the policy-boundary event to its final solved sample so trace
+            # reward sums reconcile with the public step/episode reward.
+            last = physics[-1]
+            last["reward"] = [dense + event for dense, event in zip(last["reward"], terminal_reward.tolist())]
+            last["success_event"] = result["success_event"].tolist()
+            last["failed_terminal_event"] = result["failed_terminal_event"].tolist()
         self.episode_return += self.step_reward
-        cut = self.external_cut & ~terminated
         ids = (terminated | cut).nonzero().flatten()
         obs = self._get_observations()["policy"]
         if cut.any():
@@ -402,19 +423,10 @@ class ShipLandingV2(DirectRLEnv):
                 dict(
                     env_id=i,
                     scenario_seed=int(self.scene_seed[i]),
-                    success=bool(e.success[i] and not self.supervisor.aborted[i]),
-                    reason=(
-                        "control_abort"
-                        if self.supervisor.aborted[i] and not self.truth.fatal[i]
-                        else
-                        e.REASONS[int(e.failure_code[i])]
-                        if e.failure[i]
-                        else (
-                            "success"
-                            if e.success[i]
-                            else "external_cut" if cut[i] else "deadline"
-                        )
-                    ),
+                    success=bool(result["success"][i]),
+                    reason="external_cut" if cut[i] else events.REASONS[int(events.reason_code[i])],
+                    success_event_count=int(events.success_event_count[i]),
+                    failure_event_count=int(events.failure_event_count[i]),
                     elapsed_s=float(e.elapsed_s[i]),
                     return_=float(self.episode_return[i]),
                     return_before_handover=float(self.actor_return[i]),
@@ -474,7 +486,7 @@ class ShipLandingV2(DirectRLEnv):
         return terminated, cut
 
     def _get_rewards(self):
-        """Return the independent RewardModel sum over solved physical samples."""
+        """Return dense physical-sample rewards plus the unified policy-step terminal event."""
         return self.step_reward.clone()
 
     def _get_observations(self):

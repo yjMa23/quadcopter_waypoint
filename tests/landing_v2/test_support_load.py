@@ -309,6 +309,8 @@ def test_executed_authority_abort_and_normal_unload_are_distinct():
     # Execute terminal serialization too: a latched evaluator success must never hide an abort.
     from quadcopter_waypoint.landing_v2.evaluator import LandingEvaluator
     from quadcopter_waypoint.landing_v2.contracts import TruthSnapshot
+    from quadcopter_waypoint.landing_v2.reward import RewardModel
+    task.reward_model=RewardModel()
     task.evaluator=LandingEvaluator(1,'cpu')
     task.evaluator.success[:]=True
     task.cfg=SimpleNamespace(episode_length_s=10.)

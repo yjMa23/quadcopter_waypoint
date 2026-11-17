@@ -10,6 +10,7 @@ import yaml
 from .contracts import OBS_SCHEMA, ACTION_VERSION, CONTROL_VERSION, TASK_ID
 from .motion import CONFIG_ROOT
 from .reference import ControlLimits
+from .evaluator import REWARD_EVENT_VERSION, REWARD_EVENT_SEMANTICS
 
 AGENT_CFG = (
     Path(__file__).resolve().parents[1]
@@ -42,7 +43,7 @@ def digest(value):
 
 
 def metadata(env_cfg=None, params=None):
-    """Fingerprint actual geometry/physics and component semantics; distribution/device are separate."""
+    """Return config/semantic fingerprints, including event semantics separate from coefficients."""
     cfg = env_cfg or {}
     physics = {
         k: cfg[k]
@@ -85,6 +86,8 @@ def metadata(env_cfg=None, params=None):
             )
         ),
         reward_hash=digest(yaml.safe_load((CONFIG_ROOT / "reward.yaml").read_text())),
+        reward_event_version=REWARD_EVENT_VERSION,
+        reward_event_hash=digest(REWARD_EVENT_SEMANTICS),
         physics_hash=digest(clean(physics)) if physics else None,
         profile=cfg.get("profile"),
         learner_device="cpu",
@@ -94,7 +97,7 @@ def metadata(env_cfg=None, params=None):
 
 
 def validate_checkpoint(payload, expected, resume=False):
-    """Reject semantic incompatibility; allow declared profile/device changes for evaluation."""
+    """Validate payload against expected metadata; strict resume also requires reward-event parity."""
     actual = payload.get("landing_v2", {})
     for key in (
         "task",
@@ -118,6 +121,9 @@ def validate_checkpoint(payload, expected, resume=False):
     ):
         raise ValueError("Resume requires matching reward and PPO optimizer semantics")
     if resume:
+        for key in ("reward_event_version", "reward_event_hash"):
+            if not actual.get(key) or actual.get(key) != expected.get(key):
+                raise ValueError(f"Incompatible PPO resume reward-event semantics: {key}")
         optimizer_keys = (
             "normalize_input",
             "normalize_value",
