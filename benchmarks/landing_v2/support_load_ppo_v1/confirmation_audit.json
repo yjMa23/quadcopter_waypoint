@@ -1,0 +1,152 @@
+{
+  "qualified": true,
+  "new_keys": [],
+  "lost_keys": [],
+  "retained_keys": [
+    [
+      "approach_static",
+      2008
+    ],
+    [
+      "approach_static",
+      2009
+    ],
+    [
+      "approach_static",
+      2010
+    ],
+    [
+      "approach_static",
+      2011
+    ],
+    [
+      "approach_static",
+      2012
+    ],
+    [
+      "approach_static",
+      2013
+    ],
+    [
+      "approach_static",
+      2014
+    ],
+    [
+      "approach_static",
+      2015
+    ],
+    [
+      "combined_warm",
+      2008
+    ],
+    [
+      "combined_warm",
+      2009
+    ],
+    [
+      "combined_warm",
+      2010
+    ],
+    [
+      "combined_warm",
+      2011
+    ],
+    [
+      "combined_warm",
+      2012
+    ],
+    [
+      "combined_warm",
+      2013
+    ],
+    [
+      "combined_warm",
+      2014
+    ],
+    [
+      "combined_warm",
+      2015
+    ],
+    [
+      "moving_warm",
+      2008
+    ],
+    [
+      "moving_warm",
+      2009
+    ],
+    [
+      "moving_warm",
+      2010
+    ],
+    [
+      "moving_warm",
+      2011
+    ],
+    [
+      "moving_warm",
+      2012
+    ],
+    [
+      "moving_warm",
+      2013
+    ],
+    [
+      "moving_warm",
+      2014
+    ],
+    [
+      "moving_warm",
+      2015
+    ],
+    [
+      "rotating_warm",
+      2008
+    ],
+    [
+      "rotating_warm",
+      2009
+    ],
+    [
+      "rotating_warm",
+      2010
+    ],
+    [
+      "rotating_warm",
+      2011
+    ],
+    [
+      "rotating_warm",
+      2012
+    ],
+    [
+      "rotating_warm",
+      2013
+    ],
+    [
+      "rotating_warm",
+      2014
+    ],
+    [
+      "rotating_warm",
+      2015
+    ]
+  ],
+  "parent_success": 32,
+  "candidate_success": 32,
+  "parent_mean_T": 7.889999999999875,
+  "candidate_mean_T": 7.149687499999892,
+  "events": {
+    "parent": {
+      "success": 32,
+      "failure": 0
+    },
+    "candidate": {
+      "success": 32,
+      "failure": 0
+    }
+  },
+  "same_source_and_contracts": true,
+  "legacy_budgets_hash_and_mtime_unchanged": true,
+  "max_reward_sum_error": 7.0457172114402056e-06
+}

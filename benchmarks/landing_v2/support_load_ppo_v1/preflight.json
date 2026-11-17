@@ -1,0 +1,235 @@
+{
+  "source": {
+    "commit": "cee421c9239d52aa57bd0a0e8927acfce95af3d0",
+    "source_sha256": "224e17056adb8fb59ccaca31d0f2add23efb39c33bfd5c87e3d5b39bc058a760"
+  },
+  "protocol_sha256": "707e5016cec989867c0dbd3c5d8d5e9783aa67b93bea5bd6f4f8ba97c5691d4b",
+  "parent_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+  "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+  "initialization": {
+    "model_exact": true,
+    "optimizer_empty": true,
+    "raw_mu_max_error": 0.0,
+    "raw_sigma_exact": true,
+    "samples": 5270,
+    "probe_sha256": "924b646ecc0f6a8b4c750dea31309611a81fb0eaa65c6cb7ae82eea693d5a9c2",
+    "scheduler": "IdentityScheduler",
+    "migration": {
+      "evaluation_only": false,
+      "parent_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+      "control": {
+        "checkpoint_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+        "parent_version": "route-a-velocity-acceleration-yaw-v2",
+        "parent_hash": "1764976bfba4f1e84b01c7541e3382f1f07f9190ce609252f8dcb713ff83719f",
+        "candidate_version": "route-a-support-load-v3",
+        "candidate_hash": "792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827"
+      },
+      "reward_event": {
+        "reward_event_version": {
+          "parent": null,
+          "current": "terminal-failure-abort-deadline-v1"
+        },
+        "reward_event_hash": {
+          "parent": null,
+          "current": "d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b"
+        }
+      },
+      "model_only": true,
+      "seed": 42,
+      "optimizer_restored": false,
+      "rng_restored": false,
+      "counters_restored": false,
+      "critic_note": "Parent critic has not adapted to new terminal-event returns"
+    },
+    "epoch": 0,
+    "frame": 0,
+    "completed_updates": 0
+  },
+  "probe_sha256": "924b646ecc0f6a8b4c750dea31309611a81fb0eaa65c6cb7ae82eea693d5a9c2",
+  "probe_samples": 5270,
+  "baseline": {
+    "status": "PASS",
+    "episodes_sha256": "7d20fe888ecc4dbe98e37184e7225dd8d9fabd79e4715552393485e9e5f3c89c",
+    "success_keys": [
+      [
+        "approach_static",
+        2000
+      ],
+      [
+        "approach_static",
+        2001
+      ],
+      [
+        "approach_static",
+        2002
+      ],
+      [
+        "approach_static",
+        2003
+      ],
+      [
+        "approach_static",
+        2004
+      ],
+      [
+        "approach_static",
+        2005
+      ],
+      [
+        "approach_static",
+        2006
+      ],
+      [
+        "approach_static",
+        2007
+      ],
+      [
+        "combined_warm",
+        2001
+      ],
+      [
+        "combined_warm",
+        2003
+      ],
+      [
+        "combined_warm",
+        2004
+      ],
+      [
+        "combined_warm",
+        2005
+      ],
+      [
+        "combined_warm",
+        2006
+      ],
+      [
+        "combined_warm",
+        2007
+      ],
+      [
+        "moving_warm",
+        2000
+      ],
+      [
+        "moving_warm",
+        2001
+      ],
+      [
+        "moving_warm",
+        2003
+      ],
+      [
+        "moving_warm",
+        2004
+      ],
+      [
+        "moving_warm",
+        2005
+      ],
+      [
+        "moving_warm",
+        2006
+      ],
+      [
+        "moving_warm",
+        2007
+      ],
+      [
+        "rotating_warm",
+        2001
+      ],
+      [
+        "rotating_warm",
+        2002
+      ],
+      [
+        "rotating_warm",
+        2003
+      ],
+      [
+        "rotating_warm",
+        2005
+      ],
+      [
+        "rotating_warm",
+        2006
+      ],
+      [
+        "rotating_warm",
+        2007
+      ]
+    ],
+    "bc_success_keys": [
+      [
+        "approach_static",
+        2005
+      ],
+      [
+        "combined_warm",
+        2003
+      ],
+      [
+        "moving_warm",
+        2005
+      ],
+      [
+        "moving_warm",
+        2006
+      ],
+      [
+        "rotating_warm",
+        2005
+      ],
+      [
+        "rotating_warm",
+        2006
+      ]
+    ],
+    "contracts": {
+      "approach_static": "5cf7ba77ad42da661c1a651911313aebf1ecbe9ec37167e5e698409dfbf7d380",
+      "moving_warm": "7492b0183c1555e2e9398cc3fb62438f2015e269a7d6bd3077756d0e120e74a1",
+      "rotating_warm": "72c53b5f0977b703dd2fb5d40c9a89838c10e9657ee093f92957fa343ebcab02",
+      "combined_warm": "6c314f8f500908f6a13332724b21bb8a8de8fbbf7d288858de144e78c28c3a47"
+    },
+    "artifacts": {
+      "approach_static": {
+        "manifest.json": "4138843f9810b77c28dbab0c881930986a963ee535b0df47631ab4e5053a0b11",
+        "summary.json": "981ada4901f4793168b760b603612a1fb5769144b160f011c5823f719b1a68c1",
+        "episodes.json": "5518f952f71eeb92110bb6850de734ce1431453efb597b21ff3f9aec206bc4a9",
+        "trace.jsonl.gz": "55a808c158531fae33ed654e143e8343088fd5d41528d3a52dbe28a6a09c269b"
+      },
+      "moving_warm": {
+        "manifest.json": "f5dfeea27a737e5443498f6ccd10f88952514f93323ac4d083604920d61e164f",
+        "summary.json": "39bc0bd9a127a9a82f457a46564b23ef5c045e7483bf113df0a2c79d87831adb",
+        "episodes.json": "68a9c1dfe2385564e7a87bdfb6e8e8a152c4d3d00e9a3745f4b7473288fbf21f",
+        "trace.jsonl.gz": "d04f3f9eb25cf7f96ac8bb8247ebfc86ed002700762eddb69829837c7d278567"
+      },
+      "rotating_warm": {
+        "manifest.json": "318b672d17d9235bab6b8e900f28fb8b5a6e48b003b7dc569f3fda2d5a68f58e",
+        "summary.json": "3f98d074640c6c27f4d405aa98d72999e4bea2fadcd7f32d19fb412614f386e7",
+        "episodes.json": "3afbf63e2f8e84d0b0a2f2cb6a8a11772e8208fb59af100f107d904cb523b65b",
+        "trace.jsonl.gz": "282ce9041e297f660f8309dab4aebfcfa89ceaf7dc297450232bc2fd30597d51"
+      },
+      "combined_warm": {
+        "manifest.json": "d07be5c084081068a5233b7f2288158cf2dec523255e87dc43d91b95d44d7fbd",
+        "summary.json": "f6662e87e5ed5b2fe4d188dc395cccce1c0219727dfa32450c4c1f6e88954d38",
+        "episodes.json": "5625143dc62c65b37b2217789fa18d886c23f7834369c4fed2db502b00929356",
+        "trace.jsonl.gz": "360ef70e1e7e408116e7c53c4d7c2af2a26d327ff2740fe9b8e22575ab1754c2"
+      }
+    }
+  },
+  "train_mode_forward": {
+    "mu_max_error": 0.0,
+    "sigma_max_error": 0.0,
+    "neglogp_max_error": 0.0,
+    "ratio_max_deviation": 0.0
+  },
+  "physical_steps": 0,
+  "optimizer_steps": 0,
+  "runtime_contract": {
+    "episode_length_s": 10.0,
+    "policy_dt": 0.04,
+    "max_episode_steps": 250
+  }
+}

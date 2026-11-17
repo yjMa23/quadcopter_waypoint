@@ -1,0 +1,351 @@
+{
+  "runs": [
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/landing_v2-regression.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "114",
+      "time": "17.156",
+      "timestamp": "2026-11-17T11:49:26.350054+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": false
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/support_load_ppo-focused.xml",
+      "name": "support_load_ppo_focused_from_single_regression",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "5.325000000000001",
+      "evidence_kind": "extracted_from_original_regression_not_rerun",
+      "expected_RED_evidence": false
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/task1-green.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "25",
+      "time": "0.863",
+      "timestamp": "2026-11-17T11:37:15.274845+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": false
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/task1-red.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "13",
+      "skipped": "0",
+      "tests": "13",
+      "time": "0.674",
+      "timestamp": "2026-11-17T11:34:55.968315+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": true
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/task1-trace-red.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "1",
+      "skipped": "0",
+      "tests": "1",
+      "time": "0.526",
+      "timestamp": "2026-11-17T11:37:02.663233+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": true
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/task2-fix-green.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "4",
+      "time": "3.732",
+      "timestamp": "2026-11-17T11:57:26.445698+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": false
+    },
+    {
+      "artifact": "outputs/landing_v2/support_load_ppo_v1/validation/task2-fix-red.xml",
+      "name": "pytest",
+      "errors": "0",
+      "failures": "2",
+      "skipped": "0",
+      "tests": "3",
+      "time": "2.147",
+      "timestamp": "2026-11-17T11:57:09.481699+08:00",
+      "hostname": "wlsea",
+      "evidence_kind": "executed_XML",
+      "expected_RED_evidence": true
+    }
+  ],
+  "physical_smoke_debug": 0,
+  "overall_runs": 1,
+  "overall_result": "114 passed,9 existing dependency deprecations; no second overall run",
+  "review": "Independent freeze review approved after two P2 fixes,4 focused passing tests; no physics during validation.",
+  "actual_training_audit": {
+    "source": {
+      "commit": "cee421c9239d52aa57bd0a0e8927acfce95af3d0",
+      "source_sha256": "224e17056adb8fb59ccaca31d0f2add23efb39c33bfd5c87e3d5b39bc058a760"
+    },
+    "u000_model_exact": true,
+    "u000_optimizer_empty": true,
+    "u000_epoch": 0,
+    "u000_frame": 0,
+    "u000_torch_rng_seed42": true,
+    "updates": 20,
+    "all_guards_ok": true,
+    "input_rms_digests": [
+      "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7"
+    ],
+    "actual_lrs": [
+      3e-05
+    ],
+    "first_forward_max_errors": {
+      "mu_max_error": 0.0,
+      "sigma_max_error": 0.0,
+      "neglogp_max_error": 0.0,
+      "ratio_max_deviation": 0.0
+    },
+    "max_flight_kl": 0.002938162535429001,
+    "max_parent_kl": 0.038429662585258484,
+    "training_episode_reasons": {
+      "success": 36,
+      "deadline": 44
+    },
+    "success_events": 36,
+    "failure_events": 44,
+    "finished_episodes": 80,
+    "scenario_seed_min": 1016,
+    "scenario_seed_max": 1095,
+    "value_rms_parent": {
+      "value_mean_std.running_mean": [
+        0.10706304055732886
+      ],
+      "value_mean_std.running_var": [
+        0.0038965873442314996
+      ],
+      "value_mean_std.count": 15361.0
+    },
+    "value_rms_u020": {
+      "value_mean_std.running_mean": [
+        0.08623314984970239
+      ],
+      "value_mean_std.running_var": [
+        0.0049197324227812
+      ],
+      "value_mean_std.count": 56321.0
+    },
+    "sigma_parent": [
+      0.36790910363197327,
+      0.3683146834373474,
+      0.36821144819259644,
+      0.3680351972579956
+    ],
+    "sigma_u020": [
+      0.3681735694408417,
+      0.3681246340274811,
+      0.36810293793678284,
+      0.3676186800003052
+    ]
+  },
+  "physical_compatibility": {
+    "mechanism_freeze": "e1c5f8b7a0b66c6e676920290acd986d33fe77c8",
+    "env_changed_executable_methods": [
+      "_consume",
+      "_get_dones"
+    ],
+    "physical_evaluator_consume_ast_identical": true,
+    "controlled_terminal_only_change": true,
+    "sdk_callback_order": "_get_dones -> _get_rewards -> _reset_idx",
+    "sdk_file": "/home/wlsea1/aa-workspace/IsaacLab/source/isaaclab/isaaclab/envs/direct_rl_env.py",
+    "audit_note": "Initial AST comparison included updated _get_rewards docstring; executable-body comparison excludes docstrings."
+  },
+  "archive_actor_replay": {
+    "all_action_bytes_match": true,
+    "physical_steps": 0,
+    "profiles": {
+      "approach_static": {
+        "raw_observations": 1511,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "moving_warm": {
+        "raw_observations": 1581,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "rotating_warm": {
+        "raw_observations": 1607,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "combined_warm": {
+        "raw_observations": 1613,
+        "deterministic_action_max_abs_error": 0.0
+      }
+    }
+  },
+  "confirmation_audit": {
+    "qualified": true,
+    "new_keys": [],
+    "lost_keys": [],
+    "retained_keys": [
+      [
+        "approach_static",
+        2008
+      ],
+      [
+        "approach_static",
+        2009
+      ],
+      [
+        "approach_static",
+        2010
+      ],
+      [
+        "approach_static",
+        2011
+      ],
+      [
+        "approach_static",
+        2012
+      ],
+      [
+        "approach_static",
+        2013
+      ],
+      [
+        "approach_static",
+        2014
+      ],
+      [
+        "approach_static",
+        2015
+      ],
+      [
+        "combined_warm",
+        2008
+      ],
+      [
+        "combined_warm",
+        2009
+      ],
+      [
+        "combined_warm",
+        2010
+      ],
+      [
+        "combined_warm",
+        2011
+      ],
+      [
+        "combined_warm",
+        2012
+      ],
+      [
+        "combined_warm",
+        2013
+      ],
+      [
+        "combined_warm",
+        2014
+      ],
+      [
+        "combined_warm",
+        2015
+      ],
+      [
+        "moving_warm",
+        2008
+      ],
+      [
+        "moving_warm",
+        2009
+      ],
+      [
+        "moving_warm",
+        2010
+      ],
+      [
+        "moving_warm",
+        2011
+      ],
+      [
+        "moving_warm",
+        2012
+      ],
+      [
+        "moving_warm",
+        2013
+      ],
+      [
+        "moving_warm",
+        2014
+      ],
+      [
+        "moving_warm",
+        2015
+      ],
+      [
+        "rotating_warm",
+        2008
+      ],
+      [
+        "rotating_warm",
+        2009
+      ],
+      [
+        "rotating_warm",
+        2010
+      ],
+      [
+        "rotating_warm",
+        2011
+      ],
+      [
+        "rotating_warm",
+        2012
+      ],
+      [
+        "rotating_warm",
+        2013
+      ],
+      [
+        "rotating_warm",
+        2014
+      ],
+      [
+        "rotating_warm",
+        2015
+      ]
+    ],
+    "parent_success": 32,
+    "candidate_success": 32,
+    "parent_mean_T": 7.889999999999875,
+    "candidate_mean_T": 7.149687499999892,
+    "events": {
+      "parent": {
+        "success": 32,
+        "failure": 0
+      },
+      "candidate": {
+        "success": 32,
+        "failure": 0
+      }
+    },
+    "same_source_and_contracts": true,
+    "legacy_budgets_hash_and_mtime_unchanged": true,
+    "max_reward_sum_error": 7.0457172114402056e-06
+  },
+  "raw_confirmation_auxiliary_pair_fields_not_used": true,
+  "final_artifact_review": "APPROVED: hashes,160rows,paired32retained,20updates,all budget counts and metadata role reconciled; no test or physics rerun."
+}

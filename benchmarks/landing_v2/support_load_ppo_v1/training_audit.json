@@ -1,0 +1,66 @@
+{
+  "source": {
+    "commit": "cee421c9239d52aa57bd0a0e8927acfce95af3d0",
+    "source_sha256": "224e17056adb8fb59ccaca31d0f2add23efb39c33bfd5c87e3d5b39bc058a760"
+  },
+  "u000_model_exact": true,
+  "u000_optimizer_empty": true,
+  "u000_epoch": 0,
+  "u000_frame": 0,
+  "u000_torch_rng_seed42": true,
+  "updates": 20,
+  "all_guards_ok": true,
+  "input_rms_digests": [
+    "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7"
+  ],
+  "actual_lrs": [
+    3e-05
+  ],
+  "first_forward_max_errors": {
+    "mu_max_error": 0.0,
+    "sigma_max_error": 0.0,
+    "neglogp_max_error": 0.0,
+    "ratio_max_deviation": 0.0
+  },
+  "max_flight_kl": 0.002938162535429001,
+  "max_parent_kl": 0.038429662585258484,
+  "training_episode_reasons": {
+    "success": 36,
+    "deadline": 44
+  },
+  "success_events": 36,
+  "failure_events": 44,
+  "finished_episodes": 80,
+  "scenario_seed_min": 1016,
+  "scenario_seed_max": 1095,
+  "value_rms_parent": {
+    "value_mean_std.running_mean": [
+      0.10706304055732886
+    ],
+    "value_mean_std.running_var": [
+      0.0038965873442314996
+    ],
+    "value_mean_std.count": 15361.0
+  },
+  "value_rms_u020": {
+    "value_mean_std.running_mean": [
+      0.08623314984970239
+    ],
+    "value_mean_std.running_var": [
+      0.0049197324227812
+    ],
+    "value_mean_std.count": 56321.0
+  },
+  "sigma_parent": [
+    0.36790910363197327,
+    0.3683146834373474,
+    0.36821144819259644,
+    0.3680351972579956
+  ],
+  "sigma_u020": [
+    0.3681735694408417,
+    0.3681246340274811,
+    0.36810293793678284,
+    0.3676186800003052
+  ]
+}

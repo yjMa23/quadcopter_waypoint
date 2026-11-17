@@ -1,0 +1,259 @@
+{
+  "source": {
+    "commit": "cee421c9239d52aa57bd0a0e8927acfce95af3d0",
+    "source_sha256": "224e17056adb8fb59ccaca31d0f2add23efb39c33bfd5c87e3d5b39bc058a760"
+  },
+  "protocol_sha256": "707e5016cec989867c0dbd3c5d8d5e9783aa67b93bea5bd6f4f8ba97c5691d4b",
+  "config_file_sha256": "849de25c28ccb85b2c38ab9d93681006badf3e9356e5ef790836ad170d97f5d8",
+  "parent_checkpoint_sha256": "206ca0cf6d08149b8333da1be3e57db37e83a3db341983fa60948cf3219b54b6",
+  "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+  "metadata": {
+    "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2",
+    "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+    "obs_dim": 39,
+    "action_version": "foot-relative-physical-velocity-stage-v2",
+    "control_version": "route-a-support-load-v3",
+    "control_hash": "792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827",
+    "evaluator_hash": "ac04a3843564eaba9f25af090932f31a442935821134c25117ec3a908ba6ee92",
+    "state_hash": "457d4cd53517d92d5c7a3fcc1cc4dfba67a3b7720ed1df4289fa04066fd81579",
+    "reward_hash": "cf1dd53e615edcbd0d72188a75e7c63a7e643b5806fa5c078a15d31dc9ff64a5",
+    "reward_event_version": "terminal-failure-abort-deadline-v1",
+    "reward_event_hash": "d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b",
+    "physics_hash": null,
+    "profile": null,
+    "learner_device": "cpu",
+    "env_config": {},
+    "params": {
+      "seed": 42,
+      "env": {
+        "clip_actions": 1.0
+      },
+      "algo": {
+        "name": "a2c_continuous"
+      },
+      "model": {
+        "name": "continuous_a2c_logstd"
+      },
+      "network": {
+        "name": "actor_critic",
+        "separate": false,
+        "space": {
+          "continuous": {
+            "mu_activation": "None",
+            "sigma_activation": "None",
+            "mu_init": {
+              "name": "default"
+            },
+            "sigma_init": {
+              "name": "const_initializer",
+              "val": -1.0
+            },
+            "fixed_sigma": true
+          }
+        },
+        "mlp": {
+          "units": [
+            64,
+            64
+          ],
+          "activation": "elu",
+          "d2rl": false,
+          "initializer": {
+            "name": "default"
+          },
+          "regularizer": {
+            "name": "None"
+          }
+        }
+      },
+      "load_checkpoint": false,
+      "load_path": "",
+      "config": {
+        "name": "ship_landing_v2",
+        "env_name": "rlgpu",
+        "device": "cpu",
+        "device_name": "cpu",
+        "multi_gpu": false,
+        "ppo": true,
+        "mixed_precision": false,
+        "normalize_input": true,
+        "normalize_value": true,
+        "value_bootstrap": true,
+        "num_actors": -1,
+        "reward_shaper": {
+          "scale_value": 0.01
+        },
+        "normalize_advantage": true,
+        "gamma": 0.99,
+        "tau": 0.95,
+        "learning_rate": "1e-4",
+        "lr_schedule": "adaptive",
+        "schedule_type": "legacy",
+        "kl_threshold": 0.016,
+        "score_to_win": 20000,
+        "max_epochs": 500,
+        "save_best_after": 20,
+        "save_frequency": 100,
+        "grad_norm": 1.0,
+        "entropy_coef": 0.0,
+        "truncate_grads": true,
+        "e_clip": 0.2,
+        "horizon_length": 24,
+        "minibatch_size": 384,
+        "mini_epochs": 5,
+        "critic_coef": 2,
+        "clip_value": true,
+        "seq_length": 4,
+        "bounds_loss_coef": 0.0001
+      }
+    }
+  },
+  "freeze_review": "APPROVED cee421c",
+  "source_changes_after_training_allowed": false,
+  "artifacts": {
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u000.pth": "849ddc8b02955007ac4fac8325b138fbea703ea6ccc05eac543e322aaf89ad9e",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u001.pth": "c6ca482e46199864cc017045687f9487cdb4d83b3e0ab5c0d4cb5cf562e041e3",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u002.pth": "9c1360ad3dcdcd4a30fa69b3393dddb1c6ff654f73a1850e419926d1cf55b30d",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u003.pth": "bb1d32b96fbffaf127cbf9556377dca8abecdc678ebc0d0aaaea8ac87b3769c6",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u004.pth": "3ee32d6b48081e0309b622d43a45d0ad43453852fb608ccd599b069aa55f018e",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u005.pth": "992c14c15f47f601090a0b9f3548b8040e65720d6ebe87623c689f3030b8848a",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u006.pth": "e515923f73826af48a502ef0c238abcff48938bbb29016599011844da48a4719",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u007.pth": "3a219df25ceb77fc7014526915e6858ee7ec30c05ab992ff21762058b3c26b38",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u008.pth": "779495a6d0f8ab4a78cf0f5eb1305914b9e48b1e9de7fbda14df89c4969d7937",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u009.pth": "74a2ea9b2404230f4b3057282650a1afc682afdc022ab1c5bb4ca8011f1f2499",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u010.pth": "1b8cf84dccc4abceb290e9f27f2f18a8076689ed00252f66632ae438708b7ea8",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u011.pth": "eb2a2004ae9bdf5c1daff7a05ec1ec3bbcad31abffb07347ea41753cfe6005ce",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u012.pth": "c5db212a3001a8498af43b6b3067c46989408456873fff0792b18ff689419b59",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u013.pth": "5a39ed4e39e8efe710b93f977b4f15b00db63b3c7ba41f96f7d2905c10843f00",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u014.pth": "b27b87cc652152effce93ab8f8e4a4eb0bbe3e01d2a4134140d8ca0edf22a977",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u015.pth": "4a8c871858213cb8f317b2351176fc5aef90a4efb4431946a223d7649b80cb3b",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u016.pth": "632fec703a544d5b0e9bda3c3b71d2a52c465eac419145133ee82e78c85bcd2d",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u017.pth": "eebba6036f45b9948b712caeb54dac7d5c20f75bac00ac907e6d37d5262588d7",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u018.pth": "bdacc99910da91fea70e3fc9a3453e8151f9b627e3af069765d70d6b8acf3b5c",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u019.pth": "3c488f20bb8cbf08524d08d0325a2677c1b0ab4afdf4119c59c53378cef2bc9e",
+    "outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56"
+  },
+  "legacy_budgets_unchanged": true,
+  "archive_actor_replay": {
+    "all_action_bytes_match": true,
+    "physical_steps": 0,
+    "profiles": {
+      "approach_static": {
+        "raw_observations": 1511,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "moving_warm": {
+        "raw_observations": 1581,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "rotating_warm": {
+        "raw_observations": 1607,
+        "deterministic_action_max_abs_error": 0.0
+      },
+      "combined_warm": {
+        "raw_observations": 1613,
+        "deterministic_action_max_abs_error": 0.0
+      }
+    }
+  },
+  "physical_compatibility": {
+    "mechanism_freeze": "e1c5f8b7a0b66c6e676920290acd986d33fe77c8",
+    "env_changed_executable_methods": [
+      "_consume",
+      "_get_dones"
+    ],
+    "physical_evaluator_consume_ast_identical": true,
+    "controlled_terminal_only_change": true,
+    "sdk_callback_order": "_get_dones -> _get_rewards -> _reset_idx",
+    "sdk_file": "/home/wlsea1/aa-workspace/IsaacLab/source/isaaclab/isaaclab/envs/direct_rl_env.py",
+    "audit_note": "Initial AST comparison included updated _get_rewards docstring; executable-body comparison excludes docstrings."
+  },
+  "generic_metadata_note": "metadata.params was captured from generic AGENT_CFG defaults before training and is a semantic/model reference only; actual executed PPO settings are executed_resolved_params below, protocol, checkpoints and updates.",
+  "executed_resolved_params": {
+    "seed": 42,
+    "env": {
+      "clip_actions": 1.0
+    },
+    "algo": {
+      "name": "a2c_continuous"
+    },
+    "model": {
+      "name": "continuous_a2c_logstd"
+    },
+    "network": {
+      "name": "actor_critic",
+      "separate": false,
+      "space": {
+        "continuous": {
+          "mu_activation": "None",
+          "sigma_activation": "None",
+          "mu_init": {
+            "name": "default"
+          },
+          "sigma_init": {
+            "name": "const_initializer",
+            "val": -1.0
+          },
+          "fixed_sigma": true
+        }
+      },
+      "mlp": {
+        "units": [
+          64,
+          64
+        ],
+        "activation": "elu",
+        "d2rl": false,
+        "initializer": {
+          "name": "default"
+        },
+        "regularizer": {
+          "name": "None"
+        }
+      }
+    },
+    "load_checkpoint": false,
+    "load_path": "",
+    "config": {
+      "name": "ship_landing_v2",
+      "env_name": "rlgpu",
+      "device": "cpu",
+      "device_name": "cpu",
+      "multi_gpu": false,
+      "ppo": true,
+      "mixed_precision": false,
+      "normalize_input": true,
+      "normalize_value": true,
+      "value_bootstrap": true,
+      "num_actors": 16,
+      "reward_shaper": {
+        "scale_value": 0.01
+      },
+      "normalize_advantage": true,
+      "gamma": 0.99,
+      "tau": 0.95,
+      "learning_rate": 3e-05,
+      "lr_schedule": null,
+      "schedule_type": "legacy",
+      "kl_threshold": 0.016,
+      "score_to_win": 20000,
+      "max_epochs": 20,
+      "save_best_after": 21,
+      "save_frequency": 0,
+      "grad_norm": 1.0,
+      "entropy_coef": 0.0,
+      "truncate_grads": true,
+      "e_clip": 0.2,
+      "horizon_length": 64,
+      "minibatch_size": 1024,
+      "mini_epochs": 5,
+      "critic_coef": 2,
+      "clip_value": true,
+      "seq_length": 4,
+      "bounds_loss_coef": 0.0001,
+      "train_dir": "outputs/landing_v2/support_load_ppo_v1/fixed/rl_games",
+      "full_experiment_name": "ppo",
+      "print_stats": false
+    }
+  }
+}
