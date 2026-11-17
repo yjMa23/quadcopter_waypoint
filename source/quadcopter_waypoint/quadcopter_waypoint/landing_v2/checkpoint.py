@@ -203,10 +203,24 @@ def save_policy(path, model, meta=None, kind="bc", extra=None):
 class FrozenPolicy:
     """Validated deterministic policy; CPU equality and explicit device-migration tolerance are distinct."""
 
-    def __init__(self, path, expected=None, device="cpu", control_parent=None):
-        """Validate frozen model/RMS; an explicit hash-bound parent permits evaluation-only control A/B."""
+    def __init__(self, path, expected=None, device="cpu", control_parent=None,
+                 allow_gui_scene_queries=False):
+        """Validate frozen inference; optional GUI queries leave all dynamics/resume checks strict."""
         payload = torch.load(path, map_location="cpu", weights_only=False)
         expected = copy.deepcopy(expected or metadata())
+        gui_queries = None
+        if allow_gui_scene_queries:
+            cfg = copy.deepcopy(expected.get("env_config", {}))
+            sim = cfg.get("sim", {})
+            saved_sim = payload.get("landing_v2", {}).get("env_config", {}).get("sim", {})
+            if (sim.get("enable_scene_query_support") is True
+                    and saved_sim.get("enable_scene_query_support") is False):
+                # Isaac Lab enables read-only queries for GUI picking. Recompute from
+                # the runtime config with only that switch restored, so any dynamics
+                # difference still fails the unchanged strict physical hash check.
+                sim["enable_scene_query_support"] = False
+                expected["physics_hash"] = metadata(cfg)["physics_hash"]
+                gui_queries = dict(evaluation_only=True, checkpoint=False, runtime=True)
         migration = None
         if control_parent is not None:
             from .learning_guard import file_hash
@@ -241,6 +255,7 @@ class FrozenPolicy:
             device=str(device),
             tolerance=tolerance,
             control_evaluation=migration,
+            gui_scene_queries=gui_queries,
         )
 
     def action(self, observation):

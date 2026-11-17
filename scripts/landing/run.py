@@ -47,6 +47,7 @@ try:
         policy = FrozenPolicy(
             args.checkpoint, expected=metadata(env.unwrapped.cfg.to_dict()),
             control_parent=(ledger.protocol.get("control_parent") if ledger else None),
+            allow_gui_scene_queries=env.unwrapped.sim.has_gui(),
         )
     if args.policy == "checkpoint" and args.stage_mode == "fixed":
         from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy
@@ -72,7 +73,8 @@ try:
 
         policies = [("rules", "rules"), ("fixed_stage", "fixed_stage")]
         for path in args.compare_checkpoints:
-            neural = FrozenPolicy(path, expected=metadata(env.unwrapped.cfg.to_dict()))
+            neural = FrozenPolicy(path, expected=metadata(env.unwrapped.cfg.to_dict()),
+                                  allow_gui_scene_queries=env.unwrapped.sim.has_gui())
             label = path.parent.name
             policies.extend(
                 [(label, neural), (label + "_fixed", FixedStagePolicy(neural))]
