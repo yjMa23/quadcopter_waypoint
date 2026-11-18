@@ -7,3 +7,10 @@ moving_warm: {velocity: 0.15, heave: 0.06, tilt_deg: 0.0, yaw_deg: 0.0, easy: fa
 rotating_warm: {velocity: 0.0, heave: 0.0, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03]}
 combined_warm: {velocity: 0.15, heave: 0.06, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03]}
 legacy_mixed_stress: {velocity: 0.2, heave: 0.12, tilt_deg: 5.0, yaw_deg: 0.0, easy: false}
+combined_centered_v015: {velocity: 0.15, heave: 0.06, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_v020: {velocity: 0.20, heave: 0.06, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_v025: {velocity: 0.25, heave: 0.06, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_h075: {velocity: 0.15, heave: 0.075, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_h090: {velocity: 0.15, heave: 0.09, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_tilt4: {velocity: 0.15, heave: 0.06, tilt_deg: 4.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+combined_centered_tilt5: {velocity: 0.15, heave: 0.06, tilt_deg: 5.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}

@@ -62,12 +62,16 @@ class DeckTrajectory:
             )
 
     def sample(self, time_s):
-        """Return COM xyz/wxyz pose and instantaneous world twist at per-row seconds."""
+        """Return COM xyz/wxyz pose and world twist at per-row seconds from reset."""
         phase = self.phase + self.omega * time_s[:, None]
         values = self.amplitude * torch.sin(phase)
         rates = self.amplitude * self.omega * torch.cos(phase)
         pose = torch.zeros(len(time_s), 7, device=time_s.device, dtype=torch.float64)
         pose[:, :3] = self.origin + self.velocity * time_s[:, None]
+        if "center_translation_s" in self.cfg:
+            # Shift only world placement; indexed reset keeps the original terrain origins.
+            linear_time = time_s - self.cfg["center_translation_s"]
+            pose[:, :2] = self.origin[:, :2] + self.velocity[:, :2] * linear_time[:, None]
         pose[:, 2] += values[:, 0]
         pose[:, 3:] = quat_from_euler_xyz(*values[:, 1:].unbind(-1))
         twist = torch.cat(

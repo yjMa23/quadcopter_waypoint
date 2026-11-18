@@ -116,8 +116,8 @@ def read_body_state(robot):
     )
 
 
-def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, dt):
-    """Build independent truth predicates using original thresholds and actual filtered collision forces."""
+def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, dt, *, diagnostics=None):
+    """Return solved truth at dt seconds, optionally recording read-only fatal evidence in diagnostics."""
     from ..contracts import TruthSnapshot
     from ..geometry import contact_state
     from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply_inverse
@@ -160,12 +160,25 @@ def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, d
         & (body_up[:, 2] > cfg["safe_world_up"])
         & (penetration <= cfg["success_penetration_m"])
     )
-    fatal = (
-        ground
-        | hard
-        | ((~inside) & (c.e_d[:, 2] < 0))
-        | (body.p_w[:, 2] < cfg["min_crash_height_m"])
-        | (body.p_w[:, 2] > cfg["max_flight_height_m"])
-        | ((body.p_w[:, :2] - origins[:, :2]).norm(dim=-1) > cfg["max_xy_distance_m"])
-    )
+    relative_xy = body.p_w[:, :2] - origins[:, :2]
+    radius = relative_xy.norm(dim=-1)
+    missed = (~inside) & (c.e_d[:, 2] < 0)
+    low = body.p_w[:, 2] < cfg["min_crash_height_m"]
+    high = body.p_w[:, 2] > cfg["max_flight_height_m"]
+    outside = radius > cfg["max_xy_distance_m"]
+    fatal = ground | hard | missed | low | high | outside
+    if diagnostics is not None:
+        diagnostics.update(
+            robot_xy_from_origin_m=relative_xy.tolist(),
+            robot_z_m=body.p_w[:, 2].tolist(),
+            world_radius_m=radius.tolist(),
+            fatal=fatal.tolist(),
+            ground_slab_force_n=ground_force.tolist(),
+            ground_slab_contact=ground.tolist(),
+            hard_deck_contact=hard.tolist(),
+            missed_deck_footprint=missed.tolist(),
+            world_height_low=low.tolist(),
+            world_height_high=high.tolist(),
+            world_radius_exceeded=outside.tolist(),
+        )
     return TruthSnapshot(contact, safe, fatal, c, force, angle, angular)

@@ -6,9 +6,10 @@ from pathlib import Path
 from _runtime import launch_worker, bootstrap
 
 def options(parser):
-    """Expose public evaluation options and registered bounded-protocol panel names."""
+    """Expose ordinary evaluation options and the preregistered envelope-v1 session."""
     parser.add_argument("--experiment", type=Path)
     parser.add_argument("--panel")
+    parser.add_argument("--envelope-v1", action="store_true")
     parser.add_argument(
         "--policy",
         choices=("rules", "fixed_stage", "wait", "failure", "checkpoint"),
@@ -36,6 +37,10 @@ from quadcopter_waypoint.landing_v2.runner import evaluate
 result = dict(run_completed=False)
 ledger = None
 try:
+    if args.envelope_v1:
+        import envelope_v1
+
+        envelope_plan = envelope_v1.verify(args, env.unwrapped)
     if args.panel:
         from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger, load_protocol
 
@@ -53,7 +58,7 @@ try:
         from quadcopter_waypoint.landing_v2.baselines import FixedStagePolicy
 
         policy = FixedStagePolicy(policy)
-    profiles = args.profiles or (
+    profiles = [] if args.envelope_v1 else args.profiles or (
         [
             "static_easy",
             "translation_easy",
@@ -140,7 +145,8 @@ try:
                     args.log_mode,
                 )
             )
-    result = dict(run_completed=True, results=results)
+    result = (envelope_v1.run(env, policy, envelope_plan, args.output_dir)
+              if args.envelope_v1 else dict(run_completed=True, results=results))
     if ledger:
         from quadcopter_waypoint.landing_v2.learning_guard import is_target, is_support_ppo, panel_result
         behavioral = None

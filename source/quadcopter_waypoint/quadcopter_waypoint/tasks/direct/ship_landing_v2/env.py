@@ -167,11 +167,12 @@ class ShipLandingV2(DirectRLEnv):
         )
 
     def _consume(self, sample_id):
-        """Accumulate dense rewards/diagnostics for a new sample_id; terminal events settle at step end."""
+        """Consume one solved sample ID and append optional diagnostics outside the control inputs."""
         if sample_id <= self.last_consumed:
             return
         if sample_id != self.last_consumed + 1:
             raise RuntimeError("Missing physics sample")
+        diagnostics = {} if getattr(self, "envelope_diagnostics", False) else None
         truth = read_truth(
             self.robot,
             self.driver,
@@ -181,6 +182,7 @@ class ShipLandingV2(DirectRLEnv):
             self.terrain.env_origins,
             self.eval_cfg,
             self.physics_dt,
+            diagnostics=diagnostics,
         )
         now = sample_id * self.physics_dt
         delay = (
@@ -305,6 +307,11 @@ class ShipLandingV2(DirectRLEnv):
                     ),
                 )
             )
+            if diagnostics is not None:
+                self.extras["physics"][-1].update(
+                    diagnostics,
+                    reference_limited=(self.reference.saturated & self.applied_authority).tolist(),
+                )
 
     def _pre_physics_step(self, actions):
         """Hold public policy actions for four physics samples; ignored actions are zeroed after authority transfer."""
