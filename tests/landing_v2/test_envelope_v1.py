@@ -35,13 +35,12 @@ def test_safety_terminal_is_saved_before_the_cell_stops():
     assert events[-1]["row"]["transitions"] == 1
 
 
-@pytest.mark.parametrize("failed, omitted", [("nominal0", {"original", "centered", "a1", "b1", "c1"}),
-                                            ("a1", {"a2"})])
-def test_predeclared_panel_gates_keep_unqualified_cases_not_run(monkeypatch, tmp_path, failed, omitted):
+@pytest.mark.parametrize("failed", ["nominal0", "screen_a1"])
+def test_predeclared_panel_gates_keep_unqualified_cases_not_run(monkeypatch, tmp_path, failed):
     """A nominal failure prevents screening, while a first-level failure only skips its own second level."""
     diagnostic = ["pair_original", "pair_centered", "high_speed", "slab_negative"]
-    nominal = [f"nominal{i}" for i in range(4)]
-    screen = ["original", "centered", "a1", "a2", "b1", "b2", "c1", "c2"]
+    nominal = ["nominal0", "nominal1", "nominal2", "combined_warm"]
+    screen = ["combined_warm", "centered", "a1", "a2", "b1", "b2", "c1", "c2"]
     labels = diagnostic + nominal + screen
     plan = dict(rows=[dict(label=label, profile=label) for label in labels],
                 axes=[["a1", "a2"], ["b1", "b2"], ["c1", "c2"]],
@@ -60,9 +59,9 @@ def test_predeclared_panel_gates_keep_unqualified_cases_not_run(monkeypatch, tmp
     monkeypatch.setattr(envelope, "compare_screen_baselines", lambda *args: dict(passed=True))
     result = envelope.run(SimpleNamespace(unwrapped=SimpleNamespace()),
                           SimpleNamespace(validation={}), plan, tmp_path)
-    assert not (set(visited) & omitted)
-    if failed == "a1":
-        assert visited == [label for label in labels if label != "a2"]
+    if failed == "screen_a1":
+        assert visited == diagnostic + nominal + [f"screen_{label}" for label in screen if label != "a2"]
+        assert len(visited) == len(set(visited))
         assert result["envelope_status"] == "COMPLETE"
     else:
         assert visited == diagnostic + nominal

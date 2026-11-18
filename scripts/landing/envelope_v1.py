@@ -149,14 +149,17 @@ class Evidence:
 
 
 def cell(env, policy, evidence, spec, output, threshold):
-    """Run one registered profile/seed cell and return the prespecified pass decision."""
+    """Run one registered profile/seed cell in a fresh directory and return its gate decision."""
     label, profile, seeds = (spec[k] for k in ("label", "profile", "seeds"))
+    destination = output / label
+    if destination.exists():
+        raise FileExistsError(f"Refusing to reuse evaluation result directory: {destination}")
     evidence.start(spec)
     if "public_action" in spec:
         policy = PublicAction(spec["public_action"])
     safety = None
     try:
-        evaluate(env, profile, policy, len(seeds), seeds[0], output / label,
+        evaluate(env, profile, policy, len(seeds), seeds[0], destination,
                  ledger=evidence, panel=label)
     except SafetyStop as exc:
         safety = str(exc)
@@ -249,7 +252,7 @@ def compare_screen_baselines(original, centered, gates):
 
 
 def run(env, policy, plan, output):
-    """Execute the four diagnostics, nominal acceptance, then eligible single-axis screen cells."""
+    """Execute four diagnostics, nominal acceptance, then screen cells in disjoint directories."""
     env.unwrapped.envelope_diagnostics = True
     gates = plan["gates"]
     specs = plan["rows"]
@@ -272,17 +275,20 @@ def run(env, policy, plan, output):
         elif not scene["passed"]:
             status = "SCENE_VALIDATION_BLOCKED"
         else:
-            original = cell(env, policy, evidence, specs[8], output, gates["screen_successes"])
+            # The screen also contains combined_warm. Keep its journal key and artifacts distinct.
+            baseline, translated, *variants = [dict(spec, label="screen_" + spec["label"])
+                                               for spec in specs[8:]]
+            original = cell(env, policy, evidence, baseline, output, gates["screen_successes"])
             centered = None
             if not original["safety"]:
-                centered = cell(env, policy, evidence, specs[9], output, gates["screen_successes"])
-            pairing = compare_screen_baselines(evidence.rows[specs[8]["label"]],
-                                               evidence.rows.get(specs[9]["label"], []), gates)
+                centered = cell(env, policy, evidence, translated, output, gates["screen_successes"])
+            pairing = compare_screen_baselines(evidence.rows[baseline["label"]],
+                                               evidence.rows.get(translated["label"], []), gates)
             evidence.record("screen_pairing", **pairing)
             if not pairing["passed"] or original["safety"] or centered is None or centered["safety"]:
                 status = "SCENE_VALIDATION_BLOCKED"
             else:
-                screen = {spec["profile"]: spec for spec in specs[10:]}
+                screen = {spec["profile"]: spec for spec in variants}
                 for first, second in plan["axes"]:
                     if cell(env, policy, evidence, screen[first], output, gates["screen_successes"])["passed"]:
                         cell(env, policy, evidence, screen[second], output, gates["screen_successes"])
