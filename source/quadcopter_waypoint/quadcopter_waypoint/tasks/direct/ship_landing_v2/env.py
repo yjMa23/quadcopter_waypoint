@@ -578,7 +578,8 @@ class ShipLandingV2(DirectRLEnv):
             state[k, 3:7] = state.new_tensor([1, 0, 0, 0])
             state[k, 7:] = 0
         self.robot.write_root_pose_to_sim(state[:, :7], ids)
-        self.robot.write_root_velocity_to_sim(state[:, 7:], ids)
+        # Keep the six zero twist components in sync with the reset packet's root-link cache.
+        self.robot.write_root_link_velocity_to_sim(state[:, 7:], ids)
         self.robot.write_joint_state_to_sim(
             self.robot.data.default_joint_pos[ids],
             self.robot.data.default_joint_vel[ids],

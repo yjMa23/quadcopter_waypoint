@@ -1,0 +1,231 @@
+{
+  "registered_at": "2026-11-18T10:44:49+08:00",
+  "baseline": "6db68bf0040579a1ed4c7ab0e48e6dd7bbdb463f",
+  "prior_physics_commit": "8a450dda61cb9bda6c8ea416ecb4f62117d4ece2",
+  "previous_status": "SCENE_VALIDATION_BLOCKED",
+  "checkpoint": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
+  "checkpoint_sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
+  "config_sha256": {
+    "configs/landing_v2/profiles.yaml": "ec430eb0d1afbec9d595c8a4c6713911e975492c12d9d129a3005ec593ddb01d",
+    "configs/landing_v2/control.yaml": "376d0497a11ad26a15bef408e0ab365068bedf49d93b1aa03b63b3e728f64aef",
+    "configs/landing_v2/evaluator.yaml": "2d13af5f8f7045de1a6b2b0a6f0252aeadc7e1f79eba1acf8421c33848a0df55",
+    "configs/landing_v2/reward.yaml": "0a767627881bc44721cd80e2862fd055615aa8ac0cfbe256b57d8fbc8a2b5a9b",
+    "configs/landing_v2/obs_schema_v2.json": "a05f1178dad04d1759f97ab4c24d66dd7c01fe8ab75aab1aa4e22ce165895a6e"
+  },
+  "old_budgets": {
+    "outputs/landing_v2/recovery_v1/budget.json": {
+      "sha256": "910bebe3f1afe060cfedfdd3111b81cbb5c9add65b0be39fa317ac412911bcbf",
+      "mtime_ns": 1794383016907040114,
+      "status": "COMPLETE"
+    },
+    "outputs/landing_v2/support_load_ppo_v1/budget.json": {
+      "sha256": "fea6ae6d59b9c15bf6456f964e1dddcd0a53fe362518e3ca1a583e6dde1d5e4f",
+      "mtime_ns": 1794888927190385436,
+      "status": "COMPLETE"
+    },
+    "outputs/landing_v2/support_load_v1/budget.json": {
+      "sha256": "150cbc031ebb0c5c705c067f0fd2aff2b9a3de43404894d40d07da5fc6fecee3",
+      "mtime_ns": 1794798314459985353,
+      "status": "COMPLETE"
+    },
+    "outputs/landing_v2/target_progress_v1/budget.json": {
+      "sha256": "2898b56f41c16bd1ac7ea57a24a8fab90b546aa0449035080b3edf454b768831",
+      "mtime_ns": 1794476260833453442,
+      "status": "COMPLETE"
+    }
+  },
+  "isaaclab": "37ddf626871758333d6ed89cf64ad702aef127d0",
+  "runtime": {
+    "physics_dt": 0.01,
+    "policy_dt": 0.04,
+    "decimation": 4,
+    "deadline_s": 10.0,
+    "max_episode_steps": 250,
+    "device": "cpu",
+    "state_source": "sensor_emulated",
+    "stage_mode": "learned",
+    "durations_s": [
+      0.12,
+      0.4,
+      1.0
+    ]
+  },
+  "tolerances": {
+    "twist": 1e-06,
+    "obs": 1e-05,
+    "action": 1e-06,
+    "pose": 2e-06,
+    "packet": 2e-06
+  },
+  "diagnosis": {
+    "profile": "combined_warm",
+    "centered_profile": "combined_centered_v015",
+    "seeds": [
+      4100,
+      4101,
+      4102,
+      4103,
+      4104,
+      4105,
+      4106,
+      4107,
+      4108,
+      4109,
+      4110,
+      4111,
+      4112,
+      4113,
+      4114,
+      4115
+    ],
+    "history_a": [
+      0.42,
+      -0.31,
+      0.19,
+      0.7,
+      -0.6,
+      0.41
+    ],
+    "history_b": [
+      -0.67,
+      0.57,
+      -0.24,
+      -0.55,
+      0.32,
+      -0.49
+    ],
+    "indexed_ids": [
+      12,
+      3,
+      7
+    ],
+    "rows": [
+      "full_n1",
+      "pair_4100",
+      "full_n16",
+      "indexed_n16",
+      "auto_indexed_n16"
+    ],
+    "per_version_vector_steps": 4,
+    "auto_method": "request_external_truncation",
+    "fixed_policy_probe": "checkpoint's stored 3x39 probe"
+  },
+  "nominal": [
+    {
+      "profile": "approach_static",
+      "original": [
+        3000,
+        3001,
+        3002,
+        3003,
+        3004,
+        3005,
+        3006,
+        3007
+      ],
+      "fresh": [
+        52100,
+        52101,
+        52102,
+        52103,
+        52104,
+        52105,
+        52106,
+        52107
+      ]
+    },
+    {
+      "profile": "moving_warm",
+      "original": [
+        3000,
+        3001,
+        3002,
+        3003,
+        3004,
+        3005,
+        3006,
+        3007
+      ],
+      "fresh": [
+        52108,
+        52109,
+        52110,
+        52111,
+        52112,
+        52113,
+        52114,
+        52115
+      ]
+    },
+    {
+      "profile": "rotating_warm",
+      "original": [
+        3000,
+        3001,
+        3002,
+        3003,
+        3004,
+        3005,
+        3006,
+        3007
+      ],
+      "fresh": [
+        52116,
+        52117,
+        52118,
+        52119,
+        52120,
+        52121,
+        52122,
+        52123
+      ]
+    },
+    {
+      "profile": "combined_warm",
+      "original": [
+        3000,
+        3001,
+        3002,
+        3003,
+        3004,
+        3005,
+        3006,
+        3007
+      ],
+      "fresh": [
+        52124,
+        52125,
+        52126,
+        52127,
+        52128,
+        52129,
+        52130,
+        52131
+      ]
+    }
+  ],
+  "seed_audit": {
+    "roots": [
+      "benchmarks/landing_v2",
+      "outputs/landing_v2",
+      "docs/landing_v2",
+      "configs/landing_v2",
+      "scripts/landing"
+    ],
+    "files_scanned": 1642,
+    "candidate_hits": [],
+    "checked_interval": [
+      52100,
+      52131
+    ]
+  },
+  "budget": {
+    "diagnostic_transitions": 1024,
+    "nominal_attempts": 64,
+    "total_transitions": 17024,
+    "ppo": 0,
+    "teacher": 0,
+    "bc": 0,
+    "screen": 0
+  }
+}
