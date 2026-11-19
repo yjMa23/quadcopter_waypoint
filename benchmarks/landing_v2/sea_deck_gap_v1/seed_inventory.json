@@ -1,0 +1,26 @@
+{
+  "scope": "Landing v2 and historical Sea-State manifests, plans, launch commands, ledgers and result seed fields",
+  "roots": [
+    "benchmarks/landing_v2",
+    "benchmarks/sea_state",
+    "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2",
+    "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2",
+    "/home/wlsea1/quadcopter_waypoint-real-state-replay-v1/outputs/landing_v2",
+    "/home/wlsea1/quadcopter_waypoint-reset-first-frame/outputs/landing_v2",
+    "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2"
+  ],
+  "scanned_files": 1305,
+  "matching_registration_commits": [],
+  "used_seeds": [],
+  "matches": {},
+  "first_unused": [
+    62000,
+    62001,
+    62002,
+    62003,
+    62004,
+    62005,
+    62006,
+    62007
+  ]
+}

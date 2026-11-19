@@ -117,7 +117,7 @@ def read_body_state(robot):
 
 
 def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, dt, *, diagnostics=None):
-    """Return solved truth at dt seconds, optionally recording read-only fatal evidence in diagnostics."""
+    """Return solved truth at dt seconds, optionally recording fatal, footprint and ENU tracking evidence."""
     from ..contracts import TruthSnapshot
     from ..geometry import contact_state
     from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply_inverse
@@ -171,6 +171,8 @@ def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, d
         diagnostics.update(
             robot_xy_from_origin_m=relative_xy.tolist(),
             robot_z_m=body.p_w[:, 2].tolist(),
+            body_linear_velocity_w_mps=body.v_w.tolist(),
+            footprint_inside=inside.tolist(),
             world_radius_m=radius.tolist(),
             fatal=fatal.tolist(),
             ground_slab_force_n=ground_force.tolist(),

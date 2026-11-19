@@ -8,9 +8,10 @@ from pathlib import Path
 
 
 def evaluate(
-    env, profile, policy, episodes, seed, output, video=False, log_mode="eval", *, ledger=None, panel=None
+    env, profile, policy, episodes, seed, output, video=False, log_mode="eval", *, ledger=None, panel=None,
+    profile_options=None,
 ):
-    """Collect per-env quotas; a recovery ledger admits each N1 episode/step before public env.step."""
+    """Collect quotas from public steps; optionally pass frozen inputs to profile selection."""
     import numpy as np
     import torch
     from quadcopter_waypoint.landing_v2.baselines import baseline_action
@@ -20,7 +21,7 @@ def evaluate(
         raise ValueError("Budgeted recovery evaluation requires num_envs=1")
     output.mkdir(parents=True, exist_ok=True)
     seeds = list(range(seed, seed + episodes))
-    task.set_profile(profile, seeds)
+    task.set_profile(profile, seeds, **(profile_options or {}))
     task.cfg.log_mode = log_mode
     obs, _ = env.reset(seed=seed)
     quota = [

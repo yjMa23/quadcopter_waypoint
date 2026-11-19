@@ -17,7 +17,8 @@ from quadcopter_waypoint.landing_v2.contracts import (
     TASK_ID,
     OBS_SCHEMA,
 )
-from quadcopter_waypoint.landing_v2.motion import DeckTrajectory, CONFIG_ROOT
+from quadcopter_waypoint.landing_v2.motion import CONFIG_ROOT
+from quadcopter_waypoint.landing_v2.sea_deck_motion import make_trajectory
 from quadcopter_waypoint.landing_v2.observation import (
     ObservationProvider,
     ObservationEncoder,
@@ -42,7 +43,7 @@ class ShipLandingV2(DirectRLEnv):
     cfg: ShipLandingV2Cfg
 
     def __init__(self, cfg, render_mode=None, **kwargs):
-        """Construct the scene then bind small state/control/evaluation components, with no legacy Env."""
+        """Bind v2 motion and control components to a CPU scene using the supplied task config."""
         if cfg.state_source not in ("sensor_emulated", "ideal_state"):
             raise ValueError("Unknown state source")
         if cfg.sim.device != "cpu":
@@ -50,7 +51,9 @@ class ShipLandingV2(DirectRLEnv):
                 "v2 physics is currently CPU-qualified only; learner device is independent"
             )
         super().__init__(cfg, render_mode, **kwargs)
-        self.trajectory = DeckTrajectory(self.num_envs, self.device, cfg.profile)
+        self.trajectory = make_trajectory(
+            self.num_envs, self.device, cfg.profile, sea_waves=cfg.sea_waves, sea_config=cfg.sea_config
+        )
         xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
         self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
         self.driver = DeckDriver(self.deck, self.trajectory)
@@ -619,11 +622,15 @@ class ShipLandingV2(DirectRLEnv):
         """Request a sampling interruption after the next public step, without declaring task failure."""
         self.external_cut[env_ids] = True
 
-    def set_profile(self, profile, scenario_seeds):
-        """Select a declared episode distribution; caller must next use public reset before stepping."""
+    def set_profile(self, profile, scenario_seeds, *, sea_waves=None, sea_config=None):
+        """Install a profile and optional frozen wave records; the caller must reset before stepping."""
+        self.trajectory = make_trajectory(
+            self.num_envs, self.device, profile, sea_waves=sea_waves, sea_config=sea_config
+        )
         self.cfg.profile = profile
         self.cfg.scenario_seeds = list(scenario_seeds)
-        self.trajectory = DeckTrajectory(self.num_envs, self.device, profile)
+        self.cfg.sea_waves = sea_waves
+        self.cfg.sea_config = sea_config
         self.driver.trajectory = self.trajectory
         xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
         self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))

@@ -31,6 +31,8 @@ class ShipLandingV2Cfg(DirectRLEnvCfg):
     sensor_latency_s = 0.02
     log_mode = "train"
     scenario_seeds = None
+    sea_waves: dict | None = None
+    sea_config: dict | None = None
     sim: SimulationCfg = SimulationCfg(
         device="cpu",
         dt=0.01,

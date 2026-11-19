@@ -1,0 +1,242 @@
+{
+  "audit_date_hkt": "2026-11-19",
+  "repo_audit_baseline": "15c1c120e20a5a18161cba6346e5b24af0e14226",
+  "REAL_SEA_SCENARIO_QUALIFICATION": "BLOCKED_MODEL_DATA",
+  "evidence_grade": "ENGINEERING_SURROGATE_SIMULATION",
+  "inventory_result": "No project target-specific qualified RAO, hull/loading model, or measured deck trajectory was identified. The base replay inventory records a search for qualified real inputs. Public examples below are registered for future comparison only.",
+  "inventory_scope": [
+    "docs/RL_PROJECT_FINAL_RESEARCH_TARGET.md",
+    "docs/landing_v2/stage_confirmation_v1.md",
+    "docs/landing_v2/real_state_replay_v1.md",
+    "benchmarks/landing_v2/real_state_replay_v1/inventory.json",
+    "docs/sea_state_benchmark.md",
+    "benchmarks/sea_state/profiles.yaml",
+    "configs/landing_v2/profiles.yaml",
+    "git-tracked paths with RAO, vessel hull, metocean, or hydrodynamic data extensions"
+  ],
+  "repo_call_chains_at_base": {
+    "v2": {
+      "paths": [
+        "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py",
+        "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/motion.py",
+        "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/isaac.py",
+        "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/geometry.py",
+        "configs/landing_v2/profiles.yaml",
+        "scripts/landing/method_value_v1.py",
+        "scripts/landing/stage_confirmation_v1.py"
+      ],
+      "call_chain": [
+        "ShipLandingV2.__init__/set_profile -> DeckTrajectory constructed from configs/landing_v2/profiles.yaml -> DeckTrajectory.reset draws scene-seeded translational velocity and independent heave/roll/pitch/yaw sinusoid parameters.",
+        "DeckTrajectory.sample composes Rz(yaw) Ry(pitch) Rx(roll), evaluates sinusoid derivatives and maps Euler rates to world angular velocity. No historical sea-state helper is called by this v2 path at the base commit.",
+        "DeckDriver.reset/advance -> sends t=0 pose or each 0.01 s pose endpoint to CPU PhysX. Its commanded interval twist is the pose secant, while the observation provider uses solved native twist. Reset latches the t=0 native pose at zero native twist.",
+        "DeckDriver.read_state shifts the solved COM pose/twist to deck top center. ShipLandingV2._sensor_packet feeds the provider causal solved kinematics. contact_state is used for point velocities and deck-frame relative state."
+      ]
+    },
+    "historical": {
+      "paths": [
+        "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/quadrotor_ship_landing_sea_state_env.py",
+        "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_motion.py",
+        "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_profiles.py",
+        "benchmarks/sea_state/profiles.yaml",
+        "scripts/rl_games/run_sea_state_robustness.py",
+        "scripts/rl_games/check_sea_state_physics.py"
+      ],
+      "call_chain": [
+        "Sea-State benchmark runners load/validate YAML and pass Hydra environment overrides or apply the fields to the historical env config.",
+        "The historical Quadrotor Sea-State Env subclasses PhysicalDeckAttitude with 22D observations and a thrust/moments 4D action. Compatibility delegates motion to the parent. Stochastic reset samples Hs/Tp/gamma/heading and calls the pure spectrum, response and bound functions. _compute_absolute_deck_state evaluates the scaled cosine components and derivative and adds inherited constant xy motion and zero yaw.",
+        "The legacy stochastic branch advances at policy rate and specifically rejects physics_rate_kinematic_v1. Its benchmark results and restriction belong to the historical task. New v2 integration reuses pure helpers, with physics qualification separate from the historical benchmark."
+      ]
+    }
+  },
+  "engineering_model": {
+    "source_profile": "Sea-State Benchmark v1 / nominal_stochastic",
+    "configured_fields": {
+      "hs_m": [
+        0.18,
+        0.3
+      ],
+      "tp_s": [
+        3.8,
+        5.8
+      ],
+      "gamma": [
+        2.5,
+        4.0
+      ],
+      "component_count": 24,
+      "frequency_hz": [
+        0.05,
+        0.8
+      ],
+      "frequency_grid": "Uniform inclusive endpoints, converted to rad/s. Fixed bin width in the finite one-sided normalization.",
+      "heave": {
+        "gain_m_per_m": 1.0,
+        "natural_frequency_hz": 0.24,
+        "damping_ratio": 0.85,
+        "bound_m": 0.12
+      },
+      "roll": {
+        "gain_deg_per_m": 50.0,
+        "natural_frequency_hz": 0.13,
+        "damping_ratio": 0.55,
+        "bound_deg": 8.0
+      },
+      "pitch": {
+        "gain_deg_per_m": 50.0,
+        "natural_frequency_hz": 0.13,
+        "damping_ratio": 0.55,
+        "bound_deg": 8.0
+      }
+    },
+    "amplitude_and_phase": "Finite one-sided JONSWAP in rad/s normalized to sum(S*delta_omega)=(Hs/4)^2, A=sqrt(2*S*delta_omega), uniform phase in [0,2*pi), cosine A*cos(omega*t+phase). Response multiplies by the magnitudes of stable second-order low-pass transfer functions, applies their signed phase additions, and projects roll with sin(beta), pitch with cos(beta); heave has unit directional projection. Derivatives are analytic. Each response DOF is scaled once by min(1, envelope/sum(abs(A_response))).",
+    "historical_heading": "Historical configuration samples a scalar in [-180,180] deg and applies it through sin/cos. No spatial wave propagation, surveyed ship axis or body/world yaw coupling is used by the historical implementation.",
+    "v2_diagnostic_direction": "Declare beta as propagation azimuth relative to mean hull +x (forward), positive toward mean hull +y (left in ENU-compatible FLU). This convention defines 0, 45, 90 deg for the model projection. The solver uses a time-only wave train with no spatial field. The same explicitly serialized incident wave is used for all three directions. If envelope scaling differs, cells compare envelope-constrained motion, with no isolated directional causal claim.",
+    "scenario_speed": "0.15 m/s along world +x, no world y translation. It is imposed kinematically and is independent of the spectral transfer function.",
+    "frames_and_points": {
+      "world_and_rotation": "World ENU, FLU-compatible local axes, quaternion wxyz. The heading is fixed at zero yaw. Rz(yaw) Ry(pitch) Rx(roll) maps local axes into world.",
+      "hull_reference": "Surrogate hull reference is collocated with the simulated kinematic deck cuboid COM/link origin; no vessel CG or physical RAO origin has been surveyed.",
+      "deck_reference": "Deck top center D is +0.02 m along local z from the cuboid center. The target C is (0.04,-0.03,0.0) m in D. Rotate each fixed lever arm before adding position and omega cross lever arm to get twist at the new point.",
+      "relative_kinematics": "Foot F uses the robot root-link to foot lever arm on the body side. e_D=R_WD^T(p_F-p_C), u_D=R_WD^T(v_F-v_C), and e_dot_D=u_D-omega_D cross e_D; u_D remains the physical velocity field."
+    },
+    "dof_coverage": {
+      "surge": "Constant +x placement drift. Wave-induced surge is absent.",
+      "sway": "Fixed y. Wave-induced sway is absent.",
+      "heave": "Spectral response at the surrogate reference point.",
+      "roll": "Spectral response with signed projection and envelope.",
+      "pitch": "Spectral response with signed projection and envelope.",
+      "yaw": "Constant zero Euler yaw. Wave-induced yaw and maneuvers are absent; world angular velocity is still obtained from rotation kinematics."
+    },
+    "missing_physics_and_measurement": {
+      "encounter_frequency": "Absent. The incident omega is evaluated at episode time for response and phase; forward velocity does not change the frequency or phase.",
+      "wind_flow": "No wind, ship superstructure wake, deck airwake, or wave-induced aerodynamics. No directional spreading, current, coupled hydrodynamics or target vessel loading model.",
+      "sensor_errors": "sensor_emulated delays solved pose/twist and IMU-derived kinematics by 20 ms after the reset snapshot. No additional noise is injected. Real estimator bias, visual failure, dropouts and time-varying synchronization are outside this scope.",
+      "vehicle": "v2 uses the Isaac Lab Crazyflie asset. The existing native model record gives 0.0282000024 kg and zero root-link-to-COM offset. The foot offset is -0.035 m along FLU z and the cuboid measures 0.50 m × 0.50 m × 0.04 m. Native wrench execution is a CPU surrogate. Target airframe, inertia, thrust, controller bandwidth, actuator lag, contact geometry and stiffness, sensor errors, payload and scaling/dynamic equivalence are UNKNOWN.",
+      "vehicle_identity_evidence": "benchmarks/landing_v2/20261111/model_description.json"
+    }
+  },
+  "public_candidates_reviewed": [
+    {
+      "candidate": "MSS-Capytaine S175 container-ship example",
+      "version": {
+        "MSS": "2.2.3",
+        "commit": "e466aea78a264a3c93567c11862441940aeb6b7f",
+        "MSS-Capytaine": "1.2"
+      },
+      "license": {
+        "distribution_repo": "MIT",
+        "source": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LICENSE",
+        "third_party_hull_reuse": "Original MGF geometry redistribution terms not separately established by this review."
+      },
+      "vessel_and_conditions": "S175 container-ship case from s175_mgf hull sections. Linear potential-flow data at zero forward speed with associated rigid body, hydrostatics, radiation, excitation and signed mean drift coefficients.",
+      "coordinates_amplitude_and_phase": {
+        "axes_and_reference_point": "MSS forward-starboard-down body axes at the hydrodynamic dataset center of gravity. ENU/FLU conversion and CG-to-deck surveyed lever arms are required before application.",
+        "relative_wave_direction": "MSS waveMotionRAO uses wave propagation azimuth in NED minus ship heading. The input direction and relative heading are in radians. The exporter documents 36 propagation headings.",
+        "frequency": "RAO frequency grid in rad/s. The included hydrodynamic coefficients are for zero forward speed. MSS can integrate signed encounter phase separately from the RAO frequency grid.",
+        "amplitude_and_phase": "Motion magnitudes are displacement or rotation per incident wave amplitude (m/m and rad/m in the MSS computation). MSS waveInitialization forms C=amplitude*exp(+i*tabulated_phase_rad); waveMotionRAO evaluates the real part of C*exp(+i*componentPhase). A negative stored phase represents delay in this sum. Compare a regular-wave case against the source zero-phase reference before any transfer."
+      },
+      "available_files": [
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/S175/s175.mat",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/S175/S175.md"
+      ],
+      "gaps": "Project target match, applicable speed and maneuvering coverage, deck lever arms, site/wave and load envelope, solver-to-measurement validation and use rights of source geometry remain unresolved.",
+      "use_in_diagnostic": false,
+      "inspected_motion_rao_tables": [
+        {
+          "file": "s175.mat",
+          "sha256": "e95dac93a70194aa3ff0a11223c2b6d125073638b6d387e65ba299c2a4f003d1",
+          "Lpp_m": 175.0,
+          "draught_m": 9.5,
+          "frequency_min_max_rad_s": [
+            0.1047198,
+            3.141593
+          ],
+          "frequency_samples": 36,
+          "direction_samples": 36,
+          "motion_dofs": 6
+        }
+      ]
+    },
+    {
+      "candidate": "MSS-Capytaine Otter USV example",
+      "version": {
+        "MSS": "2.2.3",
+        "commit": "e466aea78a264a3c93567c11862441940aeb6b7f",
+        "MSS-Capytaine": "1.2"
+      },
+      "license": {
+        "distribution_repo": "MIT",
+        "source": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LICENSE"
+      },
+      "vessel_and_conditions": "Maritime Robotics 2 m twin-hull Otter case with approximate hull lines and 55 kg / nominal 80 kg load conditions. Hydrodynamic tables are zero-forward-speed; the dedicated dynamics can use currents and optional wave loads.",
+      "coordinates_amplitude_and_phase": {
+        "axes_and_reference_point": "MSS forward-starboard-down body axes at the hydrodynamic dataset center of gravity. ENU/FLU conversion and CG-to-deck surveyed lever arms are required before application.",
+        "relative_wave_direction": "MSS waveMotionRAO uses wave propagation azimuth in NED minus ship heading. The input direction and relative heading are in radians. The exporter documents 36 propagation headings.",
+        "frequency": "RAO frequency grid in rad/s. The included hydrodynamic coefficients are for zero forward speed. MSS can integrate signed encounter phase separately from the RAO frequency grid.",
+        "amplitude_and_phase": "Motion magnitudes are displacement or rotation per incident wave amplitude (m/m and rad/m in the MSS computation). MSS waveInitialization forms C=amplitude*exp(+i*tabulated_phase_rad); waveMotionRAO evaluates the real part of C*exp(+i*componentPhase). A negative stored phase represents delay in this sum. Compare a regular-wave case against the source zero-phase reference before any transfer."
+      },
+      "available_files": [
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/otter/otter_55kg.mat",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/otter/otter_80kg.mat",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/CRAFT/USV/models/otter.m"
+      ],
+      "gaps": "Assumed hull lines, no established target vessel/deck match, loaded-condition dynamics and damping need independent measurements, and coefficients do not cover moving-vessel hydrodynamics across the intended domain.",
+      "use_in_diagnostic": false,
+      "inspected_motion_rao_tables": [
+        {
+          "file": "otter_55kg.mat",
+          "sha256": "0bbcf3faa4fd051694ad09717b2ae31724ed81b8d7a3c515d62ee0636797a8d8",
+          "Lpp_m": 2.0,
+          "draught_m": 0.1647321974,
+          "frequency_min_max_rad_s": [
+            0.2,
+            9.5
+          ],
+          "frequency_samples": 76,
+          "direction_samples": 36,
+          "motion_dofs": 6
+        },
+        {
+          "file": "otter_80kg.mat",
+          "sha256": "778e7e7a9965c8f6e832fd2aa34b34d862bcf6ccd7d3ab5ca9c748d0a4c7833a",
+          "Lpp_m": 2.0,
+          "draught_m": 0.19512195122,
+          "frequency_min_max_rad_s": [
+            0.2,
+            9.5
+          ],
+          "frequency_samples": 76,
+          "direction_samples": 36,
+          "motion_dofs": 6
+        }
+      ]
+    }
+  ],
+  "public_convention_references": [
+    {
+      "source": "Thor I. Fossen, Marine Systems Simulator and MSS-Capytaine",
+      "links": [
+        "https://www.fossen.biz/MSS/",
+        "https://www.fossen.biz/MSS-Capytaine/",
+        "https://github.com/cybergalactic/MSS/releases/tag/2.2.3",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/Capytaine-Vessels.md",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveInitialization.m",
+        "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveMotionRAO.m"
+      ]
+    },
+    {
+      "source": "Orcina OrcaFlex online help, audited 2026-11-19. The cited help pages do not specify a numeric version or open-data license.",
+      "links": [
+        "https://www.orcina.com/webhelp/OrcaFlex/Content/html/Vesseltypes,RAOs.htm",
+        "https://www.orcina.com/webhelp/OrcaFlex/Content/html/Vesseltypes,Conventions.htm",
+        "https://www.orcina.com/webhelp/OrcaFlex/Content/html/Importinghydrodynamicdata.htm"
+      ],
+      "scope": "Vendor documentation of import and convention checks. No target-specific vessel files were obtained from these pages or imported.",
+      "conventions": "Positive direction follows wave propagation from vessel +x toward +y. Declare vessel axes, motion origin and wave phase origin separately. Document phase lead/lag and crest/trough/crossing; angular displacement may be normalized by wave amplitude, steepness or slope. The documentation uses a*exp(-i*lag) for complex interpolation. These conventions must be reconciled before comparing or transferring data."
+    }
+  ],
+  "minimum_evidence_to_qualify": [
+    "Project-designated hull, loading/draught, navigation envelope, deck geometry and deployment aircraft.",
+    "A traceable model/RAO with amplitude, phase, frequency, direction, speed and motion/phase origin conventions over that domain, or synchronized measured deck pose/twist and metocean observations plus independent validation.",
+    "Target aircraft/control/contact validation and real replay/PX4/hardware evidence tracked independently from the model."
+  ]
+}

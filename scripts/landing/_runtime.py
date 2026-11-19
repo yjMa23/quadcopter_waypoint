@@ -92,8 +92,8 @@ def common_parser(extra=None):
     return parser
 
 
-def bootstrap(extra=None):
-    """Start AppLauncher before the task; verify recovery time limits before any public step."""
+def bootstrap(extra=None, *, after_launch=None):
+    """Start Kit and optionally call an instrumentation hook before constructing the task."""
     from isaaclab.app import AppLauncher
     from _isaaclab_launcher import install_namespace_guard
 
@@ -107,6 +107,8 @@ def bootstrap(extra=None):
     if args.video:
         args.enable_cameras = True
     app = AppLauncher(args).app
+    if after_launch is not None:
+        after_launch()
     os.environ["QUADCOPTER_TASK_SET"] = "landing_v2"
     import torch
 

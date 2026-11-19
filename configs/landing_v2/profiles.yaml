@@ -14,3 +14,7 @@ combined_centered_h075: {velocity: 0.15, heave: 0.075, tilt_deg: 3.0, yaw_deg: 1
 combined_centered_h090: {velocity: 0.15, heave: 0.09, tilt_deg: 3.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
 combined_centered_tilt4: {velocity: 0.15, heave: 0.06, tilt_deg: 4.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
 combined_centered_tilt5: {velocity: 0.15, heave: 0.06, tilt_deg: 5.0, yaw_deg: 10.0, easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0}
+# Engineering surrogate diagnostics reuse the centered v2 placement and a frozen incident wave per seed.
+sea_deck_gap_dir000: &sea_deck_gap {easy: false, target_xy_m: [0.04, -0.03], center_translation_s: 5.0, mean_velocity_xy_mps: [0.15, 0.0], mean_yaw_deg: 0.0, relative_wave_direction_deg: 0.0}
+sea_deck_gap_dir045: {<<: *sea_deck_gap, relative_wave_direction_deg: 45.0}
+sea_deck_gap_dir090: {<<: *sea_deck_gap, relative_wave_direction_deg: 90.0}
