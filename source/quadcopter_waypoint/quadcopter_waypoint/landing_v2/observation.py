@@ -63,7 +63,7 @@ class ObservationProvider:
     """Consume only arrived SensorPackets and expose owned copies to control components."""
 
     def __init__(self, model, max_age_s=0.12, mass_kg=0.0282000024):
-        """Bind geometry, known mass (kg) and pose age limit; no truth source is accepted."""
+        """Bind geometry, pose age limit and mass in kg; None disables force scaling."""
         self.model, self.max_age_s = model, max_age_s
         self.mass_kg = mass_kg
         self.pending = deque()
@@ -84,13 +84,15 @@ class ObservationProvider:
             self.residual[ids] = 0
 
     def update(self, packet, now):
-        """Queue a sampled packet and return finite latest arrived estimates at monotonic now."""
+        """Return latest arrived estimates at monotonic now; pose-only packets invalidate load."""
         if packet is not None:
             if (
                 packet.sample_time_s > now + 1e-9
                 or packet.arrival_time_s < packet.sample_time_s
             ):
                 raise ValueError("Noncausal sensor timestamps")
+            if (packet.imu_acc_w is None) != (packet.predicted_acc_w is None):
+                raise ValueError("Both acceleration inputs are required for a residual")
             # Own packet data: neither reset invalidation nor estimate consumers can mutate the producer.
             from dataclasses import replace
 
@@ -99,8 +101,8 @@ class ObservationProvider:
                 body=KinematicState(*(x.clone() for x in vars(packet.body).values())),
                 deck=KinematicState(*(x.clone() for x in vars(packet.deck).values())),
                 valid=packet.valid.clone(),
-                imu_acc_w=packet.imu_acc_w.clone(),
-                predicted_acc_w=packet.predicted_acc_w.clone(),
+                imu_acc_w=None if packet.imu_acc_w is None else packet.imu_acc_w.clone(),
+                predicted_acc_w=None if packet.predicted_acc_w is None else packet.predicted_acc_w.clone(),
                 sampled=torch.ones_like(packet.valid) if packet.sampled is None else packet.sampled.clone(),
             )
             self.pending.append(packet)
@@ -111,12 +113,10 @@ class ObservationProvider:
                 waiting.append(p)
                 continue
             finite = p.valid.clone()
-            for value in (
-                *vars(p.body).values(),
-                *vars(p.deck).values(),
-                p.imu_acc_w,
-                p.predicted_acc_w,
-            ):
+            values = (*vars(p.body).values(), *vars(p.deck).values())
+            if p.imu_acc_w is not None:
+                values += (p.imu_acc_w, p.predicted_acc_w)
+            for value in values:
                 finite &= torch.isfinite(value).all(dim=-1)
             if self.body is None:
                 if not finite.all():
@@ -138,6 +138,11 @@ class ObservationProvider:
                 for name, value in vars(target).items():
                     value[fresh] = getattr(source, name)[fresh]
             self.stamp[fresh] = p.sample_time_s
+            # Installing a pose-only packet must neither invent a residual nor carry contact forward.
+            if p.imu_acc_w is None:
+                self.contact_flag[fresh] = False
+                self.load_reliable[current] = False
+                continue
             c = contact_state(self.body, self.deck, self.model)
             flag = self.contact_estimator.update(
                 c, self.deck, p.imu_acc_w, p.predicted_acc_w, finite
@@ -158,14 +163,14 @@ class ObservationProvider:
         deck = KinematicState(*(x.clone() for x in vars(self.deck).values()))
         c = contact_state(body, deck, self.model)
         load_valid = valid & self.load_reliable & (age <= 0.03 + 1e-9)
-        proxy = self.mass_kg * self.residual
+        proxy = None if self.mass_kg is None else self.mass_kg * self.residual
         # Fixed 6 mN model-error allowance is a simulation assumption, not a calibrated CI.
-        lower = (proxy - 0.006).clamp_min(0)
+        lower = None if proxy is None else (proxy - 0.006).clamp_min(0)
         up = quat_apply(body.q_w, body.p_w.new_tensor([0., 0., 1.]).expand_as(body.p_w))
         normal = quat_apply(deck.q_w, body.p_w.new_tensor([0., 0., 1.]).expand_as(body.p_w))
         footprint = quat_apply_inverse(deck.q_w, c.p_f_w - deck.p_w)
         qualified = (
-            load_valid & (lower > 0.02)
+            load_valid & ((lower > 0.02) if lower is not None else False)
             & (c.e_d[:, 2].abs() < 0.025)
             & (footprint[:, :2].abs() < 0.225).all(-1)
             & (c.e_d[:, :2].norm(dim=-1) < 0.12)

@@ -149,14 +149,14 @@ OBS_SCHEMA = ObservationSchema(
 
 @dataclass(frozen=True)
 class SensorPacket:
-    """Measurable ENU packet; monotonic seconds, accelerations m/s², optional sampled row mask."""
+    """Monotonic ENU measurement; both m/s² inputs may be absent for pose-only replay."""
 
     sample_time_s: float
     arrival_time_s: float
     body: KinematicState
     deck: KinematicState
-    imu_acc_w: torch.Tensor
-    predicted_acc_w: torch.Tensor
+    imu_acc_w: torch.Tensor | None
+    predicted_acc_w: torch.Tensor | None
     valid: torch.Tensor
     sampled: torch.Tensor | None = None
 
