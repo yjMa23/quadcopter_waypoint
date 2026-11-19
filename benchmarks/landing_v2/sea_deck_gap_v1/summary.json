@@ -1,0 +1,2035 @@
+{
+  "budget": {
+    "formal": 0,
+    "anchor": 1,
+    "technical": 3,
+    "attempts": 4,
+    "transitions": 183,
+    "returned_transitions": 183,
+    "physical": 734,
+    "physics_by_phase": {
+      "initialization": 2,
+      "policy_step": 732
+    }
+  },
+  "budget_limits": {
+    "anchor": 8,
+    "attempts": 60,
+    "formal": 48,
+    "physical": 64000,
+    "technical": 4,
+    "transitions": 15000
+  },
+  "qualification_completed": false,
+  "formal_completed": false,
+  "accounting_errors": [
+    "formal: Unreadable events ledger (FileNotFoundError)",
+    "formal: Unreadable or invalid completion marker (FileNotFoundError)"
+  ],
+  "missing_anchor_slots": [
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "seed": 60001,
+      "slot": "anchor/combined_centered_h090/60001/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_h090",
+      "seed": 60000,
+      "slot": "anchor/combined_centered_h090/60000/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_h090",
+      "seed": 60001,
+      "slot": "anchor/combined_centered_h090/60001/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "seed": 60039,
+      "slot": "anchor/combined_centered_tilt5/60039/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "seed": 60049,
+      "slot": "anchor/combined_centered_tilt5/60049/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_tilt5",
+      "seed": 60039,
+      "slot": "anchor/combined_centered_tilt5/60039/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_tilt5",
+      "seed": 60049,
+      "slot": "anchor/combined_centered_tilt5/60049/rules"
+    }
+  ],
+  "missing_formal_slots": [
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir000/62000/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir000/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir000/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir000/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir000/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir000/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir000/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir000/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir000/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir000/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir000/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir000/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir000/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir000/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir000/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir000/62007/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir045/62000/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir045/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir045/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir045/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir045/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir045/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir045/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir045/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir045/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir045/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir045/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir045/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir045/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir045/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir045/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir045/62007/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir090/62000/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir090/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir090/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir090/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir090/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir090/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir090/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir090/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir090/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir090/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir090/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir090/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir090/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir090/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir090/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir090/62007/rules"
+    }
+  ],
+  "cells": {
+    "0": {
+      "profile": "sea_deck_gap_dir000",
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "planned_pairs": 8,
+      "matched_pairs": 0,
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "methods": {
+        "u020": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        },
+        "rules": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        }
+      },
+      "pairs": []
+    },
+    "45": {
+      "profile": "sea_deck_gap_dir045",
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "planned_pairs": 8,
+      "matched_pairs": 0,
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "methods": {
+        "u020": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        },
+        "rules": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        }
+      },
+      "pairs": []
+    },
+    "90": {
+      "profile": "sea_deck_gap_dir090",
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "planned_pairs": 8,
+      "matched_pairs": 0,
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "methods": {
+        "u020": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        },
+        "rules": {
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "first_touches": 0,
+          "truth_supports": 0,
+          "reasons": {},
+          "failure_stages": {}
+        }
+      },
+      "pairs": []
+    }
+  },
+  "runs": [
+    {
+      "directory": "qualification",
+      "completion": {
+        "error": "ValueError(\"Historical anchor mismatch: anchor/combined_centered_h090/60000/u020 ['elapsed_s', 'events.hold_complete', 'events.hold_start', 'events.supervisor_lock', 'events.support_confirmed', 'events.unload_complete', 'events.unload_start', 'events.zero_output', 'terminal_remaining_s']\")",
+        "run_completed": false,
+        "stage": "qualification"
+      },
+      "anchor_checks": [
+        {
+          "event": "anchor_check",
+          "kind": "anchor",
+          "method": "u020",
+          "profile": "combined_centered_h090",
+          "seed": 60000,
+          "slot": "anchor/combined_centered_h090/60000/u020",
+          "errors": [
+            "elapsed_s",
+            "events.hold_complete",
+            "events.hold_start",
+            "events.supervisor_lock",
+            "events.support_confirmed",
+            "events.unload_complete",
+            "events.unload_start",
+            "events.zero_output",
+            "terminal_remaining_s"
+          ]
+        }
+      ],
+      "technical_results": [
+        {
+          "event": "technical_end",
+          "kind": "technical",
+          "method": "zero-action-probe",
+          "profile": "sea_deck_gap_dir000",
+          "seed": 62000,
+          "slot": "technical/sea_deck_gap_dir000/62000/zero-action-probe",
+          "checks": "PASS",
+          "analytic_reset_twist": [
+            0.15,
+            0.0,
+            -0.015260954152005637,
+            0.0,
+            -0.011826285007776927,
+            0.0
+          ],
+          "native_reset_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "physical_samples": 12,
+          "transitions": 3,
+          "trace": "technical/sea_deck_gap_dir000/62000/zero-action-probe/probe.jsonl.gz",
+          "trace_sha256": "ff7f530ba954fe8f4a54fcc67728fbfb3f4a9ffd74254bd7a9d4f4eb7bca121a"
+        },
+        {
+          "event": "technical_end",
+          "kind": "technical",
+          "method": "zero-action-probe",
+          "profile": "sea_deck_gap_dir045",
+          "seed": 62000,
+          "slot": "technical/sea_deck_gap_dir045/62000/zero-action-probe",
+          "checks": "PASS",
+          "analytic_reset_twist": [
+            0.15,
+            0.0,
+            -0.015260954152005637,
+            -0.008362426651406145,
+            -0.008362446325243867,
+            1.8139526920719548e-05
+          ],
+          "native_reset_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "physical_samples": 12,
+          "transitions": 3,
+          "trace": "technical/sea_deck_gap_dir045/62000/zero-action-probe/probe.jsonl.gz",
+          "trace_sha256": "910decf1f94e713246b52046333879e13cb6104209ef8a907da087ed98c1a975"
+        },
+        {
+          "event": "technical_end",
+          "kind": "technical",
+          "method": "zero-action-probe",
+          "profile": "sea_deck_gap_dir090",
+          "seed": 62000,
+          "slot": "technical/sea_deck_gap_dir090/62000/zero-action-probe",
+          "checks": "PASS",
+          "analytic_reset_twist": [
+            0.15,
+            0.0,
+            -0.015260954152005637,
+            -0.011826285007776927,
+            -7.241511040289173e-19,
+            2.221453100245123e-21
+          ],
+          "native_reset_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "physical_samples": 12,
+          "transitions": 3,
+          "trace": "technical/sea_deck_gap_dir090/62000/zero-action-probe/probe.jsonl.gz",
+          "trace_sha256": "67007b15907e6591b6add5eebc691f85018258592dfd8519b7e3655503a5d51b"
+        }
+      ],
+      "errors": [
+        {
+          "event": "technical_error",
+          "kind": "anchor",
+          "method": "u020",
+          "profile": "combined_centered_h090",
+          "seed": 60000,
+          "slot": "anchor/combined_centered_h090/60000/u020",
+          "error": "ValueError(\"Historical anchor mismatch: anchor/combined_centered_h090/60000/u020 ['elapsed_s', 'events.hold_complete', 'events.hold_start', 'events.supervisor_lock', 'events.support_confirmed', 'events.unload_complete', 'events.unload_start', 'events.zero_output', 'terminal_remaining_s']\")",
+          "traceback": "Traceback (most recent call last):\n  File \"/home/wlsea1/quadcopter_waypoint-sea-deck-gap-v1/scripts/landing/sea_deck_gap_v1.py\", line 513, in worker\n    run_slot(env, journal, spec, policy if spec[\"method\"] == \"u020\" else \"rules\", manifest, output)\n  File \"/home/wlsea1/quadcopter_waypoint-sea-deck-gap-v1/scripts/landing/sea_deck_gap_v1.py\", line 424, in run_slot\n    raise ValueError(f\"Historical anchor mismatch: {spec['slot']} {errors}\")\nValueError: Historical anchor mismatch: anchor/combined_centered_h090/60000/u020 ['elapsed_s', 'events.hold_complete', 'events.hold_start', 'events.supervisor_lock', 'events.support_confirmed', 'events.unload_complete', 'events.unload_start', 'events.zero_output', 'terminal_remaining_s']\n"
+        }
+      ],
+      "accounting_issues": []
+    },
+    {
+      "directory": "formal",
+      "completion": null,
+      "anchor_checks": [],
+      "technical_results": [],
+      "errors": [],
+      "accounting_issues": [
+        "Unreadable events ledger (FileNotFoundError)",
+        "Unreadable or invalid completion marker (FileNotFoundError)"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "admission": {
+        "event": "admit",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir000/62000/zero-action-probe"
+      },
+      "invoked": 3,
+      "returned": 3,
+      "physical_samples": 12,
+      "initial": {
+        "event": "initial",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir000/62000/zero-action-probe",
+        "initial": {
+          "robot_pose": [
+            -0.7805706262588501,
+            -0.054825447499752045,
+            1.1641628742218018,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "robot_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "deck_pose": [
+            -0.75,
+            0.0,
+            0.28877678513526917,
+            0.0,
+            0.0015338321682065725,
+            0.0,
+            0.999998927116394
+          ],
+          "deck_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clock": 0.0
+        },
+        "trajectory": {
+          "profile": {
+            "easy": false,
+            "target_xy_m": [
+              0.04,
+              -0.03
+            ],
+            "center_translation_s": 5.0,
+            "mean_velocity_xy_mps": [
+              0.15,
+              0.0
+            ],
+            "mean_yaw_deg": 0.0,
+            "relative_wave_direction_deg": 0.0
+          },
+          "wave": {
+            "amplitudes_m": [
+              1.1681242773711746e-44,
+              2.3312343943321557e-10,
+              0.00019931772753642557,
+              0.0066897094962529305,
+              0.019319836661491178,
+              0.04061040328820942,
+              0.037857612929201805,
+              0.022543487520180833,
+              0.01844784422417854,
+              0.015457399187980158,
+              0.012939688873918795,
+              0.010878492434057634,
+              0.009206691476424993,
+              0.007850501363038827,
+              0.006745245613800814,
+              0.005838471253138249,
+              0.005088940777880567,
+              0.004464604764246108,
+              0.003940606831583221,
+              0.003497616746198985,
+              0.003120522896064256,
+              0.002797434348184759,
+              0.0025189276707418286,
+              0.0022774801570027555
+            ],
+            "gamma": 3.698439590869919,
+            "hs_m": 0.20400702774076798,
+            "omega_rad_s": [
+              0.41233403578366035,
+              0.6086835766330224,
+              0.8050331174823844,
+              1.0013826583317464,
+              1.1977321991811085,
+              1.3940817400304706,
+              1.5904312808798327,
+              1.7867808217291947,
+              1.9831303625785568,
+              2.179479903427919,
+              2.375829444277281,
+              2.572178985126643,
+              2.7685285259760053,
+              2.964878066825367,
+              3.1612276076747294,
+              3.3575771485240917,
+              3.5539266893734536,
+              3.750276230222816,
+              3.9466257710721777,
+              4.14297531192154,
+              4.339324852770902,
+              4.535674393620264,
+              4.732023934469626,
+              4.928373475318988
+            ],
+            "phases_rad": [
+              5.6400275932309425,
+              2.513852224455589,
+              1.5126374320890346,
+              2.233736221252194,
+              2.0629674715679536,
+              5.298863735440013,
+              2.6320208564667853,
+              4.892710949886526,
+              5.736447374899776,
+              5.559757605803471,
+              1.454740254592335,
+              2.8584058892709194,
+              2.005111258977841,
+              2.238625597179892,
+              4.7258791973250815,
+              4.8303690574206986,
+              3.97330503248939,
+              4.843979971279101,
+              5.44799827192708,
+              0.10850024449604248,
+              2.762121592394732,
+              4.22850477303618,
+              0.9061772972672332,
+              3.9337865303813917
+            ],
+            "seed": 62000,
+            "tp_s": 4.270893564525409
+          },
+          "response": {
+            "env": {
+              "sea_state_frequency_max_hz": 0.8,
+              "sea_state_frequency_min_hz": 0.05,
+              "sea_state_gamma_max": 4.0,
+              "sea_state_gamma_min": 2.5,
+              "sea_state_heading_max_deg": 180.0,
+              "sea_state_heading_min_deg": -180.0,
+              "sea_state_heave_damping_ratio": 0.85,
+              "sea_state_heave_gain": 1.0,
+              "sea_state_heave_natural_frequency_hz": 0.24,
+              "sea_state_hs_max_m": 0.3,
+              "sea_state_hs_min_m": 0.18,
+              "sea_state_max_heave_m": 0.12,
+              "sea_state_max_pitch_deg": 8.0,
+              "sea_state_max_roll_deg": 8.0,
+              "sea_state_mode": "stochastic",
+              "sea_state_num_components": 24,
+              "sea_state_pitch_damping_ratio": 0.55,
+              "sea_state_pitch_gain_deg_per_m": 50.0,
+              "sea_state_pitch_natural_frequency_hz": 0.13,
+              "sea_state_roll_damping_ratio": 0.55,
+              "sea_state_roll_gain_deg_per_m": 50.0,
+              "sea_state_roll_natural_frequency_hz": 0.13,
+              "sea_state_tp_max_s": 5.8,
+              "sea_state_tp_min_s": 3.8
+            },
+            "source_profile": "nominal_stochastic"
+          },
+          "statistics": {
+            "dofs": {
+              "heave": {
+                "scale_factor": 1.0,
+                "envelope": 0.12,
+                "unscaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                },
+                "scaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                }
+              },
+              "roll": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 0.0,
+                  "rms_value": 0.0,
+                  "max_abs_value": 0.0,
+                  "rms_rate": 0.0,
+                  "max_abs_rate": 0.0
+                },
+                "scaled": {
+                  "component_bound": 0.0,
+                  "rms_value": 0.0,
+                  "max_abs_value": 0.0,
+                  "rms_rate": 0.0,
+                  "max_abs_rate": 0.0
+                }
+              },
+              "pitch": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 0.04994796477207985,
+                  "rms_value": 0.008905444991185967,
+                  "max_abs_value": 0.022032679697831733,
+                  "rms_rate": 0.011000772405019746,
+                  "max_abs_rate": 0.029505972602468074
+                },
+                "scaled": {
+                  "component_bound": 0.04994796477207985,
+                  "rms_value": 0.008905444991185967,
+                  "max_abs_value": 0.022032679697831733,
+                  "rms_rate": 0.011000772405019746,
+                  "max_abs_rate": 0.029505972602468074
+                }
+              }
+            },
+            "sample_dt_s": 0.01,
+            "sample_window_s": [
+              0.0,
+              10.0
+            ],
+            "ground_clearance_min_m": 0.2293889282919572,
+            "clearance_lower_bound_m": 0.08041344951996728,
+            "max_sampled_com_step_m": 0.001630822029990448,
+            "max_sampled_angle_step_rad": 0.0002936496031627896,
+            "max_speed_mps": 0.1630824504474863,
+            "max_acceleration_mps2": 0.09760857727923333,
+            "max_angular_speed_rps": 0.029505972602468074,
+            "target_max_speed_mps": 0.16317444124101507
+          }
+        },
+        "sensor": {
+          "mode": "sensor_emulated",
+          "latency_s": 0.02,
+          "reset_age_s": 0.0,
+          "explicit_noise": "none"
+        },
+        "observation": [
+          -0.0731484517455101,
+          -0.0248254481703043,
+          0.8202884197235107,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -0.0030676652677357197,
+          0.0,
+          0.0030676601454615593,
+          0.0,
+          0.9999952912330627,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          10.0
+        ],
+        "fingerprint": "d69c78c7df9f6212b037909832bbb6691be62fcb688d41c650c7086017873738"
+      },
+      "terminal": null,
+      "status": "recorded",
+      "technical_end": {
+        "event": "technical_end",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir000/62000/zero-action-probe",
+        "checks": "PASS",
+        "analytic_reset_twist": [
+          0.15,
+          0.0,
+          -0.015260954152005637,
+          0.0,
+          -0.011826285007776927,
+          0.0
+        ],
+        "native_reset_twist": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "physical_samples": 12,
+        "transitions": 3,
+        "trace": "technical/sea_deck_gap_dir000/62000/zero-action-probe/probe.jsonl.gz",
+        "trace_sha256": "ff7f530ba954fe8f4a54fcc67728fbfb3f4a9ffd74254bd7a9d4f4eb7bca121a"
+      }
+    },
+    {
+      "admission": {
+        "event": "admit",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir045/62000/zero-action-probe"
+      },
+      "invoked": 3,
+      "returned": 3,
+      "physical_samples": 12,
+      "initial": {
+        "event": "initial",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir045/62000/zero-action-probe",
+        "initial": {
+          "robot_pose": [
+            -0.7813574075698853,
+            -0.05672396346926689,
+            1.1640139818191528,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "robot_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "deck_pose": [
+            -0.75,
+            0.0,
+            0.28877678513526917,
+            0.0010845826473087072,
+            0.0010845826473087072,
+            -1.1763207794501795e-06,
+            0.999998927116394
+          ],
+          "deck_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clock": 0.0
+        },
+        "trajectory": {
+          "profile": {
+            "easy": false,
+            "target_xy_m": [
+              0.04,
+              -0.03
+            ],
+            "center_translation_s": 5.0,
+            "mean_velocity_xy_mps": [
+              0.15,
+              0.0
+            ],
+            "mean_yaw_deg": 0.0,
+            "relative_wave_direction_deg": 45.0
+          },
+          "wave": {
+            "amplitudes_m": [
+              1.1681242773711746e-44,
+              2.3312343943321557e-10,
+              0.00019931772753642557,
+              0.0066897094962529305,
+              0.019319836661491178,
+              0.04061040328820942,
+              0.037857612929201805,
+              0.022543487520180833,
+              0.01844784422417854,
+              0.015457399187980158,
+              0.012939688873918795,
+              0.010878492434057634,
+              0.009206691476424993,
+              0.007850501363038827,
+              0.006745245613800814,
+              0.005838471253138249,
+              0.005088940777880567,
+              0.004464604764246108,
+              0.003940606831583221,
+              0.003497616746198985,
+              0.003120522896064256,
+              0.002797434348184759,
+              0.0025189276707418286,
+              0.0022774801570027555
+            ],
+            "gamma": 3.698439590869919,
+            "hs_m": 0.20400702774076798,
+            "omega_rad_s": [
+              0.41233403578366035,
+              0.6086835766330224,
+              0.8050331174823844,
+              1.0013826583317464,
+              1.1977321991811085,
+              1.3940817400304706,
+              1.5904312808798327,
+              1.7867808217291947,
+              1.9831303625785568,
+              2.179479903427919,
+              2.375829444277281,
+              2.572178985126643,
+              2.7685285259760053,
+              2.964878066825367,
+              3.1612276076747294,
+              3.3575771485240917,
+              3.5539266893734536,
+              3.750276230222816,
+              3.9466257710721777,
+              4.14297531192154,
+              4.339324852770902,
+              4.535674393620264,
+              4.732023934469626,
+              4.928373475318988
+            ],
+            "phases_rad": [
+              5.6400275932309425,
+              2.513852224455589,
+              1.5126374320890346,
+              2.233736221252194,
+              2.0629674715679536,
+              5.298863735440013,
+              2.6320208564667853,
+              4.892710949886526,
+              5.736447374899776,
+              5.559757605803471,
+              1.454740254592335,
+              2.8584058892709194,
+              2.005111258977841,
+              2.238625597179892,
+              4.7258791973250815,
+              4.8303690574206986,
+              3.97330503248939,
+              4.843979971279101,
+              5.44799827192708,
+              0.10850024449604248,
+              2.762121592394732,
+              4.22850477303618,
+              0.9061772972672332,
+              3.9337865303813917
+            ],
+            "seed": 62000,
+            "tp_s": 4.270893564525409
+          },
+          "response": {
+            "env": {
+              "sea_state_frequency_max_hz": 0.8,
+              "sea_state_frequency_min_hz": 0.05,
+              "sea_state_gamma_max": 4.0,
+              "sea_state_gamma_min": 2.5,
+              "sea_state_heading_max_deg": 180.0,
+              "sea_state_heading_min_deg": -180.0,
+              "sea_state_heave_damping_ratio": 0.85,
+              "sea_state_heave_gain": 1.0,
+              "sea_state_heave_natural_frequency_hz": 0.24,
+              "sea_state_hs_max_m": 0.3,
+              "sea_state_hs_min_m": 0.18,
+              "sea_state_max_heave_m": 0.12,
+              "sea_state_max_pitch_deg": 8.0,
+              "sea_state_max_roll_deg": 8.0,
+              "sea_state_mode": "stochastic",
+              "sea_state_num_components": 24,
+              "sea_state_pitch_damping_ratio": 0.55,
+              "sea_state_pitch_gain_deg_per_m": 50.0,
+              "sea_state_pitch_natural_frequency_hz": 0.13,
+              "sea_state_roll_damping_ratio": 0.55,
+              "sea_state_roll_gain_deg_per_m": 50.0,
+              "sea_state_roll_natural_frequency_hz": 0.13,
+              "sea_state_tp_max_s": 5.8,
+              "sea_state_tp_min_s": 3.8
+            },
+            "source_profile": "nominal_stochastic"
+          },
+          "statistics": {
+            "dofs": {
+              "heave": {
+                "scale_factor": 1.0,
+                "envelope": 0.12,
+                "unscaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                },
+                "scaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                }
+              },
+              "roll": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 0.035318544596804446,
+                  "rms_value": 0.0062971005427513715,
+                  "max_abs_value": 0.01557945722204799,
+                  "rms_rate": 0.007778720765879309,
+                  "max_abs_rate": 0.020863873312709655
+                },
+                "scaled": {
+                  "component_bound": 0.035318544596804446,
+                  "rms_value": 0.0062971005427513715,
+                  "max_abs_value": 0.01557945722204799,
+                  "rms_rate": 0.007778720765879309,
+                  "max_abs_rate": 0.020863873312709655
+                }
+              },
+              "pitch": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 0.035318544596804446,
+                  "rms_value": 0.006297100542751372,
+                  "max_abs_value": 0.015579457222047994,
+                  "rms_rate": 0.007778720765879309,
+                  "max_abs_rate": 0.020863873312709655
+                },
+                "scaled": {
+                  "component_bound": 0.035318544596804446,
+                  "rms_value": 0.006297100542751372,
+                  "max_abs_value": 0.015579457222047994,
+                  "rms_rate": 0.007778720765879309,
+                  "max_abs_rate": 0.020863873312709655
+                }
+              }
+            },
+            "sample_dt_s": 0.01,
+            "sample_window_s": [
+              0.0,
+              10.0
+            ],
+            "ground_clearance_min_m": 0.22752891199534694,
+            "clearance_lower_bound_m": 0.08041344951996728,
+            "max_sampled_com_step_m": 0.001630822029990448,
+            "max_sampled_angle_step_rad": 0.0002936496028990236,
+            "max_speed_mps": 0.1630824504474863,
+            "max_acceleration_mps2": 0.09760857727923333,
+            "max_angular_speed_rps": 0.02950597260246807,
+            "target_max_speed_mps": 0.16293522904883598
+          }
+        },
+        "sensor": {
+          "mode": "sensor_emulated",
+          "latency_s": 0.02,
+          "reset_age_s": 0.0,
+          "explicit_noise": "none"
+        },
+        "observation": [
+          -0.07317997515201569,
+          -0.024901369586586952,
+          0.8202883005142212,
+          0.0,
+          0.0,
+          0.0,
+          -0.0021691659931093454,
+          -0.0021691659931093454,
+          2.352642468395061e-06,
+          0.0021691599395126104,
+          -0.002169165061786771,
+          0.9999952912330627,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          10.0
+        ],
+        "fingerprint": "8f3609d7e50e7f5050a48f5cbc7ec559ce1eb413dd3c72b79b7ffeb3de3ad85f"
+      },
+      "terminal": null,
+      "status": "recorded",
+      "technical_end": {
+        "event": "technical_end",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir045/62000/zero-action-probe",
+        "checks": "PASS",
+        "analytic_reset_twist": [
+          0.15,
+          0.0,
+          -0.015260954152005637,
+          -0.008362426651406145,
+          -0.008362446325243867,
+          1.8139526920719548e-05
+        ],
+        "native_reset_twist": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "physical_samples": 12,
+        "transitions": 3,
+        "trace": "technical/sea_deck_gap_dir045/62000/zero-action-probe/probe.jsonl.gz",
+        "trace_sha256": "910decf1f94e713246b52046333879e13cb6104209ef8a907da087ed98c1a975"
+      }
+    },
+    {
+      "admission": {
+        "event": "admit",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir090/62000/zero-action-probe"
+      },
+      "invoked": 3,
+      "returned": 3,
+      "physical_samples": 12,
+      "initial": {
+        "event": "initial",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir090/62000/zero-action-probe",
+        "initial": {
+          "robot_pose": [
+            -0.7832558751106262,
+            -0.05751027539372444,
+            1.1638925075531006,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "robot_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "deck_pose": [
+            -0.75,
+            0.0,
+            0.28877678513526917,
+            0.0015338321682065725,
+            9.392005776557411e-20,
+            -1.4405775216540093e-22,
+            0.999998927116394
+          ],
+          "deck_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clock": 0.0
+        },
+        "trajectory": {
+          "profile": {
+            "easy": false,
+            "target_xy_m": [
+              0.04,
+              -0.03
+            ],
+            "center_translation_s": 5.0,
+            "mean_velocity_xy_mps": [
+              0.15,
+              0.0
+            ],
+            "mean_yaw_deg": 0.0,
+            "relative_wave_direction_deg": 90.0
+          },
+          "wave": {
+            "amplitudes_m": [
+              1.1681242773711746e-44,
+              2.3312343943321557e-10,
+              0.00019931772753642557,
+              0.0066897094962529305,
+              0.019319836661491178,
+              0.04061040328820942,
+              0.037857612929201805,
+              0.022543487520180833,
+              0.01844784422417854,
+              0.015457399187980158,
+              0.012939688873918795,
+              0.010878492434057634,
+              0.009206691476424993,
+              0.007850501363038827,
+              0.006745245613800814,
+              0.005838471253138249,
+              0.005088940777880567,
+              0.004464604764246108,
+              0.003940606831583221,
+              0.003497616746198985,
+              0.003120522896064256,
+              0.002797434348184759,
+              0.0025189276707418286,
+              0.0022774801570027555
+            ],
+            "gamma": 3.698439590869919,
+            "hs_m": 0.20400702774076798,
+            "omega_rad_s": [
+              0.41233403578366035,
+              0.6086835766330224,
+              0.8050331174823844,
+              1.0013826583317464,
+              1.1977321991811085,
+              1.3940817400304706,
+              1.5904312808798327,
+              1.7867808217291947,
+              1.9831303625785568,
+              2.179479903427919,
+              2.375829444277281,
+              2.572178985126643,
+              2.7685285259760053,
+              2.964878066825367,
+              3.1612276076747294,
+              3.3575771485240917,
+              3.5539266893734536,
+              3.750276230222816,
+              3.9466257710721777,
+              4.14297531192154,
+              4.339324852770902,
+              4.535674393620264,
+              4.732023934469626,
+              4.928373475318988
+            ],
+            "phases_rad": [
+              5.6400275932309425,
+              2.513852224455589,
+              1.5126374320890346,
+              2.233736221252194,
+              2.0629674715679536,
+              5.298863735440013,
+              2.6320208564667853,
+              4.892710949886526,
+              5.736447374899776,
+              5.559757605803471,
+              1.454740254592335,
+              2.8584058892709194,
+              2.005111258977841,
+              2.238625597179892,
+              4.7258791973250815,
+              4.8303690574206986,
+              3.97330503248939,
+              4.843979971279101,
+              5.44799827192708,
+              0.10850024449604248,
+              2.762121592394732,
+              4.22850477303618,
+              0.9061772972672332,
+              3.9337865303813917
+            ],
+            "seed": 62000,
+            "tp_s": 4.270893564525409
+          },
+          "response": {
+            "env": {
+              "sea_state_frequency_max_hz": 0.8,
+              "sea_state_frequency_min_hz": 0.05,
+              "sea_state_gamma_max": 4.0,
+              "sea_state_gamma_min": 2.5,
+              "sea_state_heading_max_deg": 180.0,
+              "sea_state_heading_min_deg": -180.0,
+              "sea_state_heave_damping_ratio": 0.85,
+              "sea_state_heave_gain": 1.0,
+              "sea_state_heave_natural_frequency_hz": 0.24,
+              "sea_state_hs_max_m": 0.3,
+              "sea_state_hs_min_m": 0.18,
+              "sea_state_max_heave_m": 0.12,
+              "sea_state_max_pitch_deg": 8.0,
+              "sea_state_max_roll_deg": 8.0,
+              "sea_state_mode": "stochastic",
+              "sea_state_num_components": 24,
+              "sea_state_pitch_damping_ratio": 0.55,
+              "sea_state_pitch_gain_deg_per_m": 50.0,
+              "sea_state_pitch_natural_frequency_hz": 0.13,
+              "sea_state_roll_damping_ratio": 0.55,
+              "sea_state_roll_gain_deg_per_m": 50.0,
+              "sea_state_roll_natural_frequency_hz": 0.13,
+              "sea_state_tp_max_s": 5.8,
+              "sea_state_tp_min_s": 3.8
+            },
+            "source_profile": "nominal_stochastic"
+          },
+          "statistics": {
+            "dofs": {
+              "heave": {
+                "scale_factor": 1.0,
+                "envelope": 0.12,
+                "unscaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                },
+                "scaled": {
+                  "component_bound": 0.10816043282908328,
+                  "rms_value": 0.015062446208754953,
+                  "max_abs_value": 0.03630746526634489,
+                  "rms_rate": 0.025428282531856545,
+                  "max_abs_rate": 0.06399910658717688
+                }
+              },
+              "roll": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 0.04994796477207985,
+                  "rms_value": 0.008905444991185967,
+                  "max_abs_value": 0.022032679697831733,
+                  "rms_rate": 0.011000772405019746,
+                  "max_abs_rate": 0.029505972602468074
+                },
+                "scaled": {
+                  "component_bound": 0.04994796477207985,
+                  "rms_value": 0.008905444991185967,
+                  "max_abs_value": 0.022032679697831733,
+                  "rms_rate": 0.011000772405019746,
+                  "max_abs_rate": 0.029505972602468074
+                }
+              },
+              "pitch": {
+                "scale_factor": 1.0,
+                "envelope": 0.13962634015954636,
+                "unscaled": {
+                  "component_bound": 3.0584307591026173e-18,
+                  "rms_value": 5.453012351719362e-19,
+                  "max_abs_value": 1.3491125334294252e-18,
+                  "rms_rate": 6.736030356977983e-19,
+                  "max_abs_rate": 1.8067197451671012e-18
+                },
+                "scaled": {
+                  "component_bound": 3.0584307591026173e-18,
+                  "rms_value": 5.453012351719362e-19,
+                  "max_abs_value": 1.3491125334294252e-18,
+                  "rms_rate": 6.736030356977983e-19,
+                  "max_abs_rate": 1.8067197451671012e-18
+                }
+              }
+            },
+            "sample_dt_s": 0.01,
+            "sample_window_s": [
+              0.0,
+              10.0
+            ],
+            "ground_clearance_min_m": 0.2293889282919572,
+            "clearance_lower_bound_m": 0.08041344951996728,
+            "max_sampled_com_step_m": 0.001630822029990448,
+            "max_sampled_angle_step_rad": 0.0002936496031627896,
+            "max_speed_mps": 0.1630824504474863,
+            "max_acceleration_mps2": 0.09760857727923333,
+            "max_angular_speed_rps": 0.029505972602468074,
+            "target_max_speed_mps": 0.16277233648452466
+          }
+        },
+        "sensor": {
+          "mode": "sensor_emulated",
+          "latency_s": 0.02,
+          "reset_age_s": 0.0,
+          "explicit_noise": "none"
+        },
+        "observation": [
+          -0.07325589656829834,
+          -0.02493281662464142,
+          0.8202882409095764,
+          0.0,
+          0.0,
+          0.0,
+          -0.0030676652677357197,
+          -1.8784018015463358e-19,
+          2.8811560530499772e-22,
+          1.8783943052220345e-19,
+          -0.0030676601454615593,
+          0.9999952912330627,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          10.0
+        ],
+        "fingerprint": "18502a8470b3935b8f0a332e061c2c58b11753a485c904c55b27b8e46ec3b085"
+      },
+      "terminal": null,
+      "status": "recorded",
+      "technical_end": {
+        "event": "technical_end",
+        "kind": "technical",
+        "method": "zero-action-probe",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62000,
+        "slot": "technical/sea_deck_gap_dir090/62000/zero-action-probe",
+        "checks": "PASS",
+        "analytic_reset_twist": [
+          0.15,
+          0.0,
+          -0.015260954152005637,
+          -0.011826285007776927,
+          -7.241511040289173e-19,
+          2.221453100245123e-21
+        ],
+        "native_reset_twist": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "physical_samples": 12,
+        "transitions": 3,
+        "trace": "technical/sea_deck_gap_dir090/62000/zero-action-probe/probe.jsonl.gz",
+        "trace_sha256": "67007b15907e6591b6add5eebc691f85018258592dfd8519b7e3655503a5d51b"
+      }
+    },
+    {
+      "admission": {
+        "event": "admit",
+        "kind": "anchor",
+        "method": "u020",
+        "profile": "combined_centered_h090",
+        "seed": 60000,
+        "slot": "anchor/combined_centered_h090/60000/u020"
+      },
+      "invoked": 174,
+      "returned": 174,
+      "physical_samples": 696,
+      "initial": {
+        "event": "initial",
+        "kind": "anchor",
+        "method": "u020",
+        "profile": "combined_centered_h090",
+        "seed": 60000,
+        "slot": "anchor/combined_centered_h090/60000/u020",
+        "initial": {
+          "robot_pose": [
+            -0.09997397661209106,
+            -0.024760983884334564,
+            1.1669161319732666,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "robot_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "deck_pose": [
+            -0.10846923291683197,
+            0.10127406567335129,
+            0.35584166646003723,
+            0.0169095266610384,
+            -0.026132676750421524,
+            -0.026757173240184784,
+            0.9991572499275208
+          ],
+          "deck_twist": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "clock": 0.0
+        },
+        "trajectory": {
+          "origin": [
+            -0.0,
+            0.0,
+            0.3
+          ],
+          "velocity": [
+            0.021693846074244016,
+            -0.02025481316236466,
+            0.0
+          ],
+          "amplitude": [
+            0.06167634399318521,
+            0.038724172971364046,
+            0.05133916397685448,
+            0.1578865590461103
+          ],
+          "omega": [
+            0.7605147832312218,
+            0.679351064905299,
+            0.590137403130098,
+            0.303341579148109
+          ],
+          "phase": [
+            2.0092757839450623,
+            1.1435174389414287,
+            4.715242578797805,
+            3.493701733053175
+          ],
+          "profile": {
+            "velocity": 0.15,
+            "heave": 0.09,
+            "tilt_deg": 3.0,
+            "yaw_deg": 10.0,
+            "easy": false,
+            "target_xy_m": [
+              0.04,
+              -0.03
+            ],
+            "center_translation_s": 5.0
+          }
+        },
+        "sensor": {
+          "mode": "sensor_emulated",
+          "latency_s": 0.02,
+          "reset_age_s": 0.0,
+          "explicit_noise": "none"
+        },
+        "observation": [
+          0.015147235244512558,
+          -0.06802647560834885,
+          0.7582019567489624,
+          0.0,
+          0.0,
+          0.0,
+          -0.033828556537628174,
+          0.052280038595199585,
+          0.05352938175201416,
+          -0.05312620848417282,
+          -0.03239207714796066,
+          0.9980623126029968,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          10.0
+        ],
+        "fingerprint": "7b41d2d0fa11b5379bc4994bc742139ca8f4129e63f3bf17586d36bb0e3c36f5"
+      },
+      "terminal": {
+        "event": "terminal",
+        "kind": "anchor",
+        "method": "u020",
+        "profile": "combined_centered_h090",
+        "seed": 60000,
+        "slot": "anchor/combined_centered_h090/60000/u020",
+        "row": {
+          "env_id": 0,
+          "scenario_seed": 60000,
+          "success": true,
+          "reason": "success",
+          "success_event_count": 1,
+          "failure_event_count": 0,
+          "elapsed_s": 6.959999999999896,
+          "return_": 78.84798431396484,
+          "return_before_handover": 0.7440396547317505,
+          "return_after_handover": 78.10394287109375,
+          "policy_stage_min": 0.0,
+          "policy_stage_max": 1.0,
+          "policy_stage_decreases": 19,
+          "policy_stage_increases": 13,
+          "first_estimated_contact_s": 5.21999979019165,
+          "estimated_contact_delay_s": 0.019999980926513672,
+          "support_s": 0.16,
+          "unload_s": 0.4100000000000002,
+          "retention_s": 1.0000000000000007,
+          "error_m": [
+            0.026047121733427048,
+            0.007647683843970299,
+            -0.019981661811470985
+          ],
+          "velocity_mps": [
+            0.006909064017236233,
+            -0.0023935220669955015,
+            0.008477399125695229
+          ],
+          "first_contact_seen": true,
+          "first_contact_s": 5.199999809265137,
+          "first_contact_error_m": [
+            0.023143114522099495,
+            0.007488938979804516,
+            -0.01684596762061119
+          ],
+          "first_contact_velocity_mps": [
+            -0.035469118505716324,
+            -0.03863648325204849,
+            -0.24968703091144562
+          ],
+          "first_contact_angle_rad": 0.046966973692178726,
+          "first_contact_angular_rps": 2.888059616088867,
+          "angle_rad": 0.0003452669770922512,
+          "angular_speed_rps": 0.34316691756248474,
+          "max_force_n": 0.7365849018096924,
+          "false_contact_samples": 3,
+          "missed_contact_samples": 4,
+          "authority_transferred_fraction": 0.20258620381355286,
+          "saturation_fraction": 0.7974137663841248,
+          "stage_variation": 3.5123462677001953,
+          "recoveries": 0,
+          "control_abort": false,
+          "abort_reason": 0,
+          "actual_authority": false,
+          "next_authority": false,
+          "estimated_dwell_s": 0.11999999999999998,
+          "terminal_observation": [
+            0.026047397404909134,
+            0.007648100610822439,
+            -0.0199813824146986,
+            0.007003884296864271,
+            -0.002395732095465064,
+            0.008514435030519962,
+            -4.01379911636468e-05,
+            -0.00028161282534711063,
+            0.13603554666042328,
+            0.0310133658349514,
+            0.012939360924065113,
+            0.9994351863861084,
+            -0.039316512644290924,
+            -0.32224294543266296,
+            -0.017371997237205505,
+            0.017345404252409935,
+            -0.020491084083914757,
+            0.03431323543190956,
+            -0.06346244364976883,
+            -0.34210193157196045,
+            0.019271831959486008,
+            0.030733495950698853,
+            0.012988375499844551,
+            0.9994432330131531,
+            0.017842864617705345,
+            -0.061133526265621185,
+            -0.1409767121076584,
+            0.009015016257762909,
+            -0.05718506872653961,
+            0.3992527723312378,
+            0.5350004434585571,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.019999999552965164,
+            1.0,
+            3.0399999618530273
+          ],
+          "terminated": true,
+          "truncated": false,
+          "bootstrap": 0.0
+        },
+        "metrics": {
+          "completed": true,
+          "first_touch": true,
+          "truth_support_established": true,
+          "events_s": {
+            "touch": 5.2,
+            "estimated_touch": 5.22,
+            "qualified_support": 5.24,
+            "support_confirmed": 5.52,
+            "supervisor_lock": 5.55,
+            "unload_start": 5.56,
+            "unload_complete": 5.96,
+            "zero_output": 5.96,
+            "hold_start": 5.97,
+            "hold_complete": 6.96
+          },
+          "failure_stage": null,
+          "failure_predicates": [],
+          "verdict_time_s": 6.96,
+          "deadline_margin_s": 3.0399999618530273,
+          "peak_true_support_s": 0.16,
+          "force": {
+            "peak_n": 0.7365849018096924,
+            "sample_interval_s": 0.01,
+            "peak_time_s": 5.22,
+            "peak_after_verdict": false
+          },
+          "footprint": {
+            "first_outside_s": null,
+            "outside_samples": 0,
+            "first_missed_below_deck_s": null,
+            "missed_below_deck_samples": 0
+          },
+          "tracking": {
+            "authorized_samples": 555,
+            "limited_samples": 555,
+            "limited_fraction_authorized": 1.0,
+            "enu_reference_rms_mps": 0.0637333008562043,
+            "enu_reference_peak_mps": 0.3003511191311841,
+            "deck_target_lateral_rms_m": 0.03647268748571948,
+            "relative_foot_speed_rms_mps": 0.14779749358346572
+          }
+        },
+        "transitions": 174,
+        "physical_samples": 696,
+        "trace": "anchor/combined_centered_h090/60000/u020/trace.jsonl.gz",
+        "trace_sha256": "34afe748b657cafac23a64b36b9d9cc403c6997e927a6eab99ca4e50a93ef54b"
+      },
+      "status": "valid",
+      "anchor_check": {
+        "event": "anchor_check",
+        "kind": "anchor",
+        "method": "u020",
+        "profile": "combined_centered_h090",
+        "seed": 60000,
+        "slot": "anchor/combined_centered_h090/60000/u020",
+        "errors": [
+          "elapsed_s",
+          "events.hold_complete",
+          "events.hold_start",
+          "events.supervisor_lock",
+          "events.support_confirmed",
+          "events.unload_complete",
+          "events.unload_start",
+          "events.zero_output",
+          "terminal_remaining_s"
+        ]
+      }
+    }
+  ]
+}

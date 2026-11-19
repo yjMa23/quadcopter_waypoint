@@ -1,0 +1,5 @@
+{
+  "error": "ValueError(\"Historical anchor mismatch: anchor/combined_centered_h090/60000/u020 ['elapsed_s', 'events.hold_complete', 'events.hold_start', 'events.supervisor_lock', 'events.support_confirmed', 'events.unload_complete', 'events.unload_start', 'events.zero_output', 'terminal_remaining_s']\")",
+  "run_completed": false,
+  "stage": "qualification"
+}

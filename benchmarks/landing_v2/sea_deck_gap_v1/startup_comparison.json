@@ -1,0 +1,106 @@
+{
+  "traces": {
+    "archive_cold_h090": {
+      "first_global_sample": 1,
+      "first_delta_from_reset_e_dx_m": -0.15512247011065483,
+      "first_four_e_dx_m": [
+        -0.13997523486614227,
+        0.014816729351878166,
+        0.014647011645138264,
+        0.014473244547843933
+      ],
+      "first_four_u_dx_mps": [
+        -11.112199783325195,
+        11.313161849975586,
+        -0.020786739885807037,
+        -0.02105863019824028
+      ],
+      "fourth_raw_reference_x_mps": 11.126690864562988
+    },
+    "live_warm_h090": {
+      "first_global_sample": 37,
+      "first_delta_from_reset_e_dx_m": -0.0001637134701013565,
+      "first_four_e_dx_m": [
+        0.014983521774411201,
+        0.014816729351878166,
+        0.014647011645138264,
+        0.014473384246230125
+      ],
+      "first_four_u_dx_mps": [
+        -0.02048966847360134,
+        -0.02064625173807144,
+        -0.020786739885807037,
+        -0.021044032648205757
+      ],
+      "fourth_raw_reference_x_mps": 0.03609238937497139
+    },
+    "sea_deck_gap_dir000": {
+      "first_global_sample": 1,
+      "first_delta_from_reset_e_dx_m": -0.7474221959710121,
+      "first_four_e_dx_m": [
+        -0.8205706477165222,
+        -0.07595108449459076,
+        -0.07735270261764526,
+        -0.07875621318817139
+      ],
+      "first_four_u_dx_mps": [
+        -74.99386596679688,
+        74.6907730102539,
+        -0.1497981697320938,
+        -0.14997389912605286
+      ],
+      "fourth_raw_reference_x_mps": 74.99386596679688
+    },
+    "sea_deck_gap_dir045": {
+      "first_global_sample": 13,
+      "first_delta_from_reset_e_dx_m": -0.0014301314949989319,
+      "first_four_e_dx_m": [
+        -0.07461010664701462,
+        -0.0760403722524643,
+        -0.07747077196836472,
+        -0.07890316098928452
+      ],
+      "first_four_u_dx_mps": [
+        -0.14986561238765717,
+        -0.14986395835876465,
+        -0.14985644817352295,
+        -0.1500319093465805
+      ],
+      "fourth_raw_reference_x_mps": 0.1498357653617859
+    },
+    "sea_deck_gap_dir090": {
+      "first_global_sample": 25,
+      "first_delta_from_reset_e_dx_m": -0.0015000104904174805,
+      "first_four_e_dx_m": [
+        -0.07475590705871582,
+        -0.0762559175491333,
+        -0.077755868434906,
+        -0.07925742864608765
+      ],
+      "first_four_u_dx_mps": [
+        -0.15000106394290924,
+        -0.15000106394290924,
+        -0.1499950885772705,
+        -0.15017208456993103
+      ],
+      "fourth_raw_reference_x_mps": 0.15000106394290924
+    }
+  },
+  "anchor_initial_observation_equal": true,
+  "anchor_first_action_equal": true,
+  "anchor_first_three_commands_equal": true,
+  "archive_first_solve_authored_pose_prediction_residual_m": 1.2694511130884994e-06,
+  "anchor_second_action_delta_max": 0.3224627375602722,
+  "anchor_event_delta_s": {
+    "estimated_touch": -0.01,
+    "hold_complete": 0.05,
+    "hold_start": 0.05,
+    "supervisor_lock": 0.05,
+    "support_confirmed": 0.05,
+    "touch": -0.01,
+    "unload_complete": 0.05,
+    "unload_start": 0.05,
+    "zero_output": 0.05
+  },
+  "analytic_dir000_seed62000_max_com_step_m": 0.001630822029990448
+}

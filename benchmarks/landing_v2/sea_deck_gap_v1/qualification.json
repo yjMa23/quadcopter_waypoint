@@ -1,0 +1,69 @@
+{
+  "GOAL_STATUS": "BLOCKED_QUALIFICATION",
+  "SOFTWARE_DELIVERY": "IMPLEMENTED_OFFLINE_CHECKED",
+  "SCENARIO_EVIDENCE": "ENGINEERING_SURROGATE_ONLY",
+  "REAL_SEA_SCENARIO_QUALIFICATION": "BLOCKED_MODEL_DATA",
+  "FROZEN_POLICY_DIAGNOSTIC": "NOT_RUN",
+  "REAL_REPLAY": "BLOCKED_DATA",
+  "PX4_CLOSED_LOOP": "NOT_RUN",
+  "ENGINEERING_VALUE": "UNRESOLVED",
+  "FINAL_METHOD": "NOT_COMPLETE",
+  "source_commit": "5a016143a105539683185b3783eb0d2a28021912",
+  "registration_commit": "e0b0927",
+  "qualification_status": "FAIL",
+  "blocking_checks": {
+    "cold_start_first_two_solved_steps": "FAIL, cold 0-degree probe uses the authored USD deck pose on the first solve",
+    "cold_start_causal_packet": "FAIL, finite startup pulse appears in delayed returned observation/reference",
+    "historical_anchors": "FAIL, first h090/60000/u020 timing exceeds the frozen tolerance; seven not run",
+    "strictly_paired_formal_slots": "NOT_RUN"
+  },
+  "completed_checks": {
+    "directed": "144 PASS",
+    "checkpoint_identity": "PASS, strict loader offline and live",
+    "geometry_and_continuity_of_analytic_trajectory": "PASS, 24 registered simulations before physics",
+    "cpu_headless_backend_dt_10s": "PASS, single env, GPU dynamics and suppressReadback false",
+    "native_end_of_public_step_pose_and_twist": "PASS on three probes; checks only the fourth solve",
+    "native_budget_counter": "PASS, 2 startup solves and 4 raw solves in each returned public step",
+    "first_anchor_initial_and_terminal_category": "PASS, matched seed inputs/initial observables and success classification"
+  },
+  "technical_probe_markers": {
+    "zero_deg": "PASS at public endpoints, FAIL at first two native solves",
+    "45_deg": "PASS at public endpoints, warm process only",
+    "90_deg": "PASS at public endpoints, warm process only"
+  },
+  "budgets": {
+    "formal": 0,
+    "anchor": 1,
+    "technical": 3,
+    "attempts": 4,
+    "transitions": 183,
+    "returned_transitions": 183,
+    "physical": 734,
+    "physics_by_phase": {
+      "initialization": 2,
+      "policy_step": 732
+    }
+  },
+  "retries": 0,
+  "kit_workers": 1,
+  "training": {
+    "BC": 0,
+    "PPO": 0,
+    "checkpoint_search": 0,
+    "stage_special_comparison": 0,
+    "teacher": 0
+  },
+  "provenance": {
+    "manifest.json": "20be3613e2390e9c27374f7a3b6a5c572a9d5b41f399a5a9e6e06a0c47dd831a",
+    "directed_tests.json": "2a7236b049a88a4e1ed58dc2de1703792ded9c19637cf5bdea68ae5e7bf45732",
+    "seed_inventory.json": "ec9f96179ac723c035f4aefe2a60749f948c6a2c7c62ec26b784f7e9e4849be1",
+    "recorded/qualification/events.jsonl.gz": "60b5a5387e68b034f0f1aa06e08ed80c9147a77dc4785e7b7001e8e80a5bfe1d",
+    "recorded/qualification/completion.json": "b59360a56b3bfcc30f313c23be2006193ece37c70ae0eb354fa8c1bed0f09e2f",
+    "recorded/qualification/launch.json": "dd4bfae94eb314e1a791f0c5925c59b07615fde752ac053e2c55e3f31b5b3ee3",
+    "recorded/qualification/exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+    "recorded/startup_samples.json": "75da4149fbb1d25afd35c9f96e8dfdf604f05cfd4c5117d5be971e4098782c0d",
+    "summary.json": "3e8c7960aaaf5740d24e8716badfb2ac9542a46c616402ad2651545cdf7b9b8c",
+    "startup_comparison.json": "628a5c4ced720ea8e40472cdf6b41d12c77df4713d2a546bf04a390b1dc811f7"
+  },
+  "next_priority_goal": "Qualify the v2 native CPU cold-start kinematic target on each of the first two 100 Hz solves, including the causal sensor inputs, then re-establish clean old-motion anchors under the same initialization protocol."
+}

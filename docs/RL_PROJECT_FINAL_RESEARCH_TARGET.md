@@ -12,6 +12,8 @@ Landing v2 采用三维甲板相对接触点速度和连续 stage，配合解析
 
 在工程代理模型下接入随机甲板运动，以同波列、同初态小规模配对诊断冻结 u020 与规则基线，观察接近、首触、承载、接管与期限差距。保留仿真飞行器、因果观测、控制与裁判合同。JONSWAP 输入和二阶响应参数仅定义本轮工程场景。历史阶段结论继续以其冻结报告为准。 [本轮目标](../benchmarks/landing_v2/sea_deck_gap_v1/goal.md) · [模型来源](../benchmarks/landing_v2/sea_deck_gap_v1/model_sources.json) · [历史 stage 报告](landing_v2/stage_confirmation_v1.md) · [2026-09-12 目标归档](archive/rl_research_target_2026_09_12.md)
 
+本轮状态为资格阻塞。原生 CPU 冷启动的首次求解出现甲板位姿跳变，旧工况锚点时序超出冻结容差。正式配对实验未开始。 [本轮结果](landing_v2/sea_deck_gap_v1.md)
+
 ## 作业域与待补证据
 
 | 字段 | 当前状态 | 确定依据 |

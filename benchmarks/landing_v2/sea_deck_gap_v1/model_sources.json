@@ -68,7 +68,7 @@
         0.05,
         0.8
       ],
-      "frequency_grid": "Uniform inclusive endpoints, converted to rad/s. Fixed bin width in the finite one-sided normalization.",
+      "frequency_grid": "Uniform midpoint bins across the configured band edges, converted to rad/s. Fixed bin width in the finite one-sided normalization.",
       "heave": {
         "gain_m_per_m": 1.0,
         "natural_frequency_hz": 0.24,

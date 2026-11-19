@@ -1,0 +1,24 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-sea-deck-gap-v1/scripts/landing/sea_deck_gap_v1.py",
+    "--sea-deck-worker",
+    "qualification",
+    "--prior-counts",
+    "{}",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--state-source",
+    "sensor_emulated",
+    "--seed",
+    "60000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-sea-deck-gap-v1/outputs/landing_v2/sea_deck_gap_v1/qualification"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-sea-deck-gap-v1"
+}
