@@ -1,0 +1,880 @@
+{
+  "policies": {
+    "candidate": {
+      "event": "policy",
+      "method": "candidate",
+      "model_and_rms_sha256": "b8b1bcd8deac42d72d64605e184316ed3fdb570e497ccca1ce2768df95c9fe77",
+      "actor_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+      "value_rms_sha256": "7adab13832579e0e07a1ef9b813acd084b436c8e9a1dca604c64717efeddf640",
+      "strict_loader": {
+        "distribution_changed": false,
+        "device_migration": false,
+        "fixed_action_max_error": 0.0,
+        "device": "cpu",
+        "tolerance": 0,
+        "control_evaluation": null,
+        "gui_scene_queries": null
+      }
+    },
+    "parent": {
+      "event": "policy",
+      "method": "parent",
+      "model_and_rms_sha256": "b10295776d9f4b45de9e4798186e2f8fb0bdad330cb5f3417cd40183035faa55",
+      "actor_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+      "value_rms_sha256": "9aad0915f244ae7743d4b4630bbb4ce24dd7973739830815c3e499b97310e38f",
+      "strict_loader": {
+        "distribution_changed": false,
+        "device_migration": false,
+        "fixed_action_max_error": 0.0,
+        "device": "cpu",
+        "tolerance": 0,
+        "control_evaluation": null,
+        "gui_scene_queries": null
+      }
+    }
+  },
+  "runtime": {
+    "event": "runtime",
+    "source_commit": "e07ff17518c20833536c41ec6f9aa880702cc56d",
+    "isaaclab_commit": "37ddf626871758333d6ed89cf64ad702aef127d0",
+    "isaaclab": "/home/wlsea1/aa-workspace/IsaacLab/source/isaaclab/isaaclab",
+    "interpreter": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "interpreter_version": "3.11.15 (main, Jun 23 2026, 15:19:43) [Clang 22.1.3 ]",
+    "manifest_sha256": "84ed1c7e3da09bd8e7c1f64859dbeda7ec81df37e74719026290e750d6303cfa",
+    "argv": [
+      "scripts/landing/method_value_v1.py",
+      "--headless",
+      "--device",
+      "cpu",
+      "--num-envs",
+      "1",
+      "--profile",
+      "combined_warm",
+      "--state-source",
+      "sensor_emulated",
+      "--seed",
+      "4000",
+      "--output-dir",
+      "outputs/landing_v2/method_value_v1/evaluation"
+    ],
+    "config": {
+      "viewer": {
+        "eye": [
+          2.5,
+          2.5,
+          1.8
+        ],
+        "lookat": [
+          0.0,
+          0.0,
+          0.4
+        ],
+        "cam_prim_path": "/OmniverseKit_Persp",
+        "resolution": [
+          1280,
+          720
+        ],
+        "origin_type": "world",
+        "env_index": 0,
+        "asset_name": null,
+        "body_name": null
+      },
+      "sim": {
+        "physics_prim_path": "/physicsScene",
+        "device": "cpu",
+        "dt": 0.01,
+        "render_interval": 4,
+        "gravity": [
+          0.0,
+          0.0,
+          -9.81
+        ],
+        "enable_scene_query_support": false,
+        "use_fabric": true,
+        "physx": {
+          "solver_type": 1,
+          "solve_articulation_contact_last": false,
+          "min_position_iteration_count": 1,
+          "max_position_iteration_count": 255,
+          "min_velocity_iteration_count": 0,
+          "max_velocity_iteration_count": 255,
+          "enable_ccd": false,
+          "enable_stabilization": false,
+          "enable_external_forces_every_iteration": false,
+          "enable_enhanced_determinism": false,
+          "bounce_threshold_velocity": 0.5,
+          "friction_offset_threshold": 0.04,
+          "friction_correlation_distance": 0.025,
+          "gpu_max_rigid_contact_count": 8388608,
+          "gpu_max_rigid_patch_count": 163840,
+          "gpu_found_lost_pairs_capacity": 2097152,
+          "gpu_found_lost_aggregate_pairs_capacity": 33554432,
+          "gpu_total_aggregate_pairs_capacity": 2097152,
+          "gpu_collision_stack_size": 67108864,
+          "gpu_heap_capacity": 67108864,
+          "gpu_temp_buffer_capacity": 16777216,
+          "gpu_max_num_partitions": 8,
+          "gpu_max_soft_body_contacts": 1048576,
+          "gpu_max_particle_contacts": 1048576
+        },
+        "physics_material": {
+          "func": "isaaclab.sim.spawners.materials.physics_materials:spawn_rigid_body_material",
+          "static_friction": 1.0,
+          "dynamic_friction": 1.0,
+          "restitution": 0.0,
+          "friction_combine_mode": "multiply",
+          "restitution_combine_mode": "multiply",
+          "compliant_contact_stiffness": 0.0,
+          "compliant_contact_damping": 0.0
+        },
+        "render": {
+          "enable_translucency": null,
+          "enable_reflections": null,
+          "enable_global_illumination": null,
+          "antialiasing_mode": null,
+          "enable_dlssg": null,
+          "enable_dl_denoiser": null,
+          "dlss_mode": null,
+          "enable_direct_lighting": null,
+          "samples_per_pixel": null,
+          "enable_shadows": null,
+          "enable_ambient_occlusion": null,
+          "dome_light_upper_lower_strategy": null,
+          "carb_settings": null,
+          "rendering_mode": null
+        },
+        "create_stage_in_memory": false,
+        "logging_level": "WARNING",
+        "save_logs_to_file": true,
+        "log_dir": null
+      },
+      "ui_window_class_type": "isaaclab.envs.ui.base_env_window:BaseEnvWindow",
+      "seed": 4000,
+      "decimation": 4,
+      "is_finite_horizon": true,
+      "episode_length_s": 10.0,
+      "scene": {
+        "num_envs": 1,
+        "env_spacing": 3.5,
+        "lazy_sensor_update": true,
+        "replicate_physics": true,
+        "filter_collisions": true,
+        "clone_in_fabric": false
+      },
+      "events": null,
+      "observation_space": 39,
+      "num_observations": null,
+      "state_space": 0,
+      "num_states": null,
+      "observation_noise_model": null,
+      "action_space": 4,
+      "num_actions": null,
+      "action_noise_model": null,
+      "rerender_on_reset": false,
+      "num_rerenders_on_reset": 0,
+      "wait_for_textures": true,
+      "xr": null,
+      "log_dir": null,
+      "robot": {
+        "class_type": "isaaclab.assets.articulation.articulation:Articulation",
+        "prim_path": "/World/envs/env_.*/Robot",
+        "spawn": {
+          "func": "isaaclab.sim.spawners.from_files.from_files:spawn_from_usd",
+          "visible": true,
+          "semantic_tags": null,
+          "copy_from_source": false,
+          "mass_props": null,
+          "deformable_props": null,
+          "rigid_props": {
+            "rigid_body_enabled": null,
+            "kinematic_enabled": null,
+            "disable_gravity": false,
+            "linear_damping": null,
+            "angular_damping": null,
+            "max_linear_velocity": null,
+            "max_angular_velocity": null,
+            "max_depenetration_velocity": 10.0,
+            "max_contact_impulse": null,
+            "enable_gyroscopic_forces": true,
+            "retain_accelerations": null,
+            "solver_position_iteration_count": null,
+            "solver_velocity_iteration_count": null,
+            "sleep_threshold": null,
+            "stabilization_threshold": null
+          },
+          "collision_props": null,
+          "activate_contact_sensors": false,
+          "scale": null,
+          "articulation_props": {
+            "articulation_enabled": null,
+            "enabled_self_collisions": false,
+            "solver_position_iteration_count": 4,
+            "solver_velocity_iteration_count": 0,
+            "sleep_threshold": 0.005,
+            "stabilization_threshold": 0.001,
+            "fix_root_link": null
+          },
+          "fixed_tendons_props": null,
+          "spatial_tendons_props": null,
+          "joint_drive_props": null,
+          "visual_material_path": "material",
+          "visual_material": null,
+          "usd_path": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.1/Isaac/Robots/Bitcraze/Crazyflie/cf2x.usd",
+          "variants": null
+        },
+        "init_state": {
+          "pos": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rot": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lin_vel": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ang_vel": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "joint_pos": {
+            ".*": 0.0
+          },
+          "joint_vel": {
+            "m1_joint": 200.0,
+            "m2_joint": -200.0,
+            "m3_joint": 200.0,
+            "m4_joint": -200.0
+          }
+        },
+        "collision_group": 0,
+        "debug_vis": false,
+        "articulation_root_prim_path": null,
+        "soft_joint_pos_limit_factor": 1.0,
+        "actuators": {
+          "dummy": {
+            "class_type": "isaaclab.actuators.actuator_pd:ImplicitActuator",
+            "joint_names_expr": [
+              ".*"
+            ],
+            "effort_limit": null,
+            "velocity_limit": null,
+            "effort_limit_sim": null,
+            "velocity_limit_sim": null,
+            "stiffness": 0.0,
+            "damping": 0.0,
+            "armature": null,
+            "friction": null,
+            "dynamic_friction": null,
+            "viscous_friction": null
+          }
+        },
+        "actuator_value_resolution_debug_print": false
+      },
+      "deck": {
+        "class_type": "isaaclab.assets.rigid_object.rigid_object:RigidObject",
+        "prim_path": "/World/envs/env_.*/Deck",
+        "spawn": {
+          "func": "isaaclab.sim.spawners.shapes.shapes:spawn_cuboid",
+          "visible": true,
+          "semantic_tags": null,
+          "copy_from_source": true,
+          "mass_props": {
+            "mass": 20.0,
+            "density": null
+          },
+          "rigid_props": {
+            "rigid_body_enabled": null,
+            "kinematic_enabled": true,
+            "disable_gravity": true,
+            "linear_damping": null,
+            "angular_damping": null,
+            "max_linear_velocity": null,
+            "max_angular_velocity": null,
+            "max_depenetration_velocity": 1.0,
+            "max_contact_impulse": null,
+            "enable_gyroscopic_forces": null,
+            "retain_accelerations": null,
+            "solver_position_iteration_count": 8,
+            "solver_velocity_iteration_count": 2,
+            "sleep_threshold": null,
+            "stabilization_threshold": null
+          },
+          "collision_props": {
+            "collision_enabled": null,
+            "contact_offset": 0.005,
+            "rest_offset": 0.0,
+            "torsional_patch_radius": null,
+            "min_torsional_patch_radius": null
+          },
+          "activate_contact_sensors": true,
+          "visual_material_path": "material",
+          "visual_material": {
+            "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+            "diffuse_color": [
+              0.12,
+              0.42,
+              0.72
+            ],
+            "emissive_color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "roughness": 0.5,
+            "metallic": 0.1,
+            "opacity": 1.0
+          },
+          "physics_material_path": "material",
+          "physics_material": {
+            "func": "isaaclab.sim.spawners.materials.physics_materials:spawn_rigid_body_material",
+            "static_friction": 1.0,
+            "dynamic_friction": 1.0,
+            "restitution": 0.0,
+            "friction_combine_mode": "multiply",
+            "restitution_combine_mode": "multiply",
+            "compliant_contact_stiffness": 0.0,
+            "compliant_contact_damping": 0.0
+          },
+          "size": [
+            0.5,
+            0.5,
+            0.04
+          ]
+        },
+        "init_state": {
+          "pos": [
+            0.0,
+            0.0,
+            0.3
+          ],
+          "rot": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lin_vel": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ang_vel": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "collision_group": 0,
+        "debug_vis": false
+      },
+      "ground_slab": {
+        "class_type": "isaaclab.assets.rigid_object.rigid_object:RigidObject",
+        "prim_path": "/World/envs/env_.*/GroundSlab",
+        "spawn": {
+          "func": "isaaclab.sim.spawners.shapes.shapes:spawn_cuboid",
+          "visible": true,
+          "semantic_tags": null,
+          "copy_from_source": true,
+          "mass_props": null,
+          "rigid_props": {
+            "rigid_body_enabled": null,
+            "kinematic_enabled": true,
+            "disable_gravity": true,
+            "linear_damping": null,
+            "angular_damping": null,
+            "max_linear_velocity": null,
+            "max_angular_velocity": null,
+            "max_depenetration_velocity": null,
+            "max_contact_impulse": null,
+            "enable_gyroscopic_forces": null,
+            "retain_accelerations": null,
+            "solver_position_iteration_count": null,
+            "solver_velocity_iteration_count": null,
+            "sleep_threshold": null,
+            "stabilization_threshold": null
+          },
+          "collision_props": {
+            "collision_enabled": null,
+            "contact_offset": 0.005,
+            "rest_offset": 0.0,
+            "torsional_patch_radius": null,
+            "min_torsional_patch_radius": null
+          },
+          "activate_contact_sensors": true,
+          "visual_material_path": "material",
+          "visual_material": {
+            "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+            "diffuse_color": [
+              0.16,
+              0.18,
+              0.2
+            ],
+            "emissive_color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "roughness": 0.5,
+            "metallic": 0.0,
+            "opacity": 1.0
+          },
+          "physics_material_path": "material",
+          "physics_material": {
+            "func": "isaaclab.sim.spawners.materials.physics_materials:spawn_rigid_body_material",
+            "static_friction": 1.0,
+            "dynamic_friction": 1.0,
+            "restitution": 0.0,
+            "friction_combine_mode": "multiply",
+            "restitution_combine_mode": "multiply",
+            "compliant_contact_stiffness": 0.0,
+            "compliant_contact_damping": 0.0
+          },
+          "size": [
+            2.0,
+            2.0,
+            0.01
+          ]
+        },
+        "init_state": {
+          "pos": [
+            0.0,
+            0.0,
+            0.005
+          ],
+          "rot": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "lin_vel": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "ang_vel": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "collision_group": 0,
+        "debug_vis": false
+      },
+      "deck_contact_sensor": {
+        "class_type": "isaaclab.sensors.contact_sensor.contact_sensor:ContactSensor",
+        "prim_path": "/World/envs/env_.*/Deck",
+        "update_period": 0.0,
+        "history_length": 3,
+        "debug_vis": false,
+        "track_pose": false,
+        "track_contact_points": false,
+        "track_friction_forces": false,
+        "max_contact_data_count_per_prim": 4,
+        "track_air_time": false,
+        "force_threshold": 1.0,
+        "filter_prim_paths_expr": [
+          "/World/envs/env_.*/Robot/body"
+        ],
+        "visualizer_cfg": {
+          "prim_path": "/Visuals/ContactSensor",
+          "markers": {
+            "contact": {
+              "func": "isaaclab.sim.spawners.shapes.shapes:spawn_sphere",
+              "visible": true,
+              "semantic_tags": null,
+              "copy_from_source": true,
+              "mass_props": null,
+              "rigid_props": null,
+              "collision_props": null,
+              "activate_contact_sensors": false,
+              "visual_material_path": "material",
+              "visual_material": {
+                "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+                "diffuse_color": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "emissive_color": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "roughness": 0.5,
+                "metallic": 0.0,
+                "opacity": 1.0
+              },
+              "physics_material_path": "material",
+              "physics_material": null,
+              "radius": 0.02
+            },
+            "no_contact": {
+              "func": "isaaclab.sim.spawners.shapes.shapes:spawn_sphere",
+              "visible": false,
+              "semantic_tags": null,
+              "copy_from_source": true,
+              "mass_props": null,
+              "rigid_props": null,
+              "collision_props": null,
+              "activate_contact_sensors": false,
+              "visual_material_path": "material",
+              "visual_material": {
+                "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+                "diffuse_color": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "emissive_color": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "roughness": 0.5,
+                "metallic": 0.0,
+                "opacity": 1.0
+              },
+              "physics_material_path": "material",
+              "physics_material": null,
+              "radius": 0.02
+            }
+          }
+        }
+      },
+      "ground_contact_sensor": {
+        "class_type": "isaaclab.sensors.contact_sensor.contact_sensor:ContactSensor",
+        "prim_path": "/World/envs/env_.*/GroundSlab",
+        "update_period": 0.0,
+        "history_length": 3,
+        "debug_vis": false,
+        "track_pose": false,
+        "track_contact_points": false,
+        "track_friction_forces": false,
+        "max_contact_data_count_per_prim": 4,
+        "track_air_time": false,
+        "force_threshold": 1.0,
+        "filter_prim_paths_expr": [
+          "/World/envs/env_.*/Robot/body"
+        ],
+        "visualizer_cfg": {
+          "prim_path": "/Visuals/ContactSensor",
+          "markers": {
+            "contact": {
+              "func": "isaaclab.sim.spawners.shapes.shapes:spawn_sphere",
+              "visible": true,
+              "semantic_tags": null,
+              "copy_from_source": true,
+              "mass_props": null,
+              "rigid_props": null,
+              "collision_props": null,
+              "activate_contact_sensors": false,
+              "visual_material_path": "material",
+              "visual_material": {
+                "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+                "diffuse_color": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "emissive_color": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "roughness": 0.5,
+                "metallic": 0.0,
+                "opacity": 1.0
+              },
+              "physics_material_path": "material",
+              "physics_material": null,
+              "radius": 0.02
+            },
+            "no_contact": {
+              "func": "isaaclab.sim.spawners.shapes.shapes:spawn_sphere",
+              "visible": false,
+              "semantic_tags": null,
+              "copy_from_source": true,
+              "mass_props": null,
+              "rigid_props": null,
+              "collision_props": null,
+              "activate_contact_sensors": false,
+              "visual_material_path": "material",
+              "visual_material": {
+                "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+                "diffuse_color": [
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "emissive_color": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "roughness": 0.5,
+                "metallic": 0.0,
+                "opacity": 1.0
+              },
+              "physics_material_path": "material",
+              "physics_material": null,
+              "radius": 0.02
+            }
+          }
+        }
+      },
+      "debug_vis": false,
+      "profile": "combined_warm",
+      "state_source": "sensor_emulated",
+      "sensor_latency_s": 0.02,
+      "log_mode": "eval",
+      "scenario_seeds": [
+        4000
+      ],
+      "terrain": {
+        "class_type": "isaaclab.terrains.terrain_importer:TerrainImporter",
+        "collision_group": -1,
+        "prim_path": "/World/ground",
+        "num_envs": 1,
+        "terrain_type": "plane",
+        "terrain_generator": null,
+        "usd_path": null,
+        "env_spacing": 3.5,
+        "use_terrain_origins": true,
+        "visual_material": {
+          "func": "isaaclab.sim.spawners.materials.visual_materials:spawn_preview_surface",
+          "diffuse_color": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "emissive_color": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "opacity": 1.0
+        },
+        "physics_material": {
+          "func": "isaaclab.sim.spawners.materials.physics_materials:spawn_rigid_body_material",
+          "static_friction": 1.0,
+          "dynamic_friction": 1.0,
+          "restitution": 0.0,
+          "friction_combine_mode": "multiply",
+          "restitution_combine_mode": "multiply",
+          "compliant_contact_stiffness": 0.0,
+          "compliant_contact_damping": 0.0
+        },
+        "max_init_terrain_level": null,
+        "debug_vis": false
+      },
+      "deck_size_x": 0.5,
+      "deck_size_y": 0.5,
+      "pad_thickness": 0.04,
+      "pad_base_height": 0.3
+    }
+  },
+  "session_end": {
+    "event": "session_end",
+    "attempts": 320,
+    "parent_issue": null
+  },
+  "journal_sha256": "a9f7fa623dd43f50ea3f4fa777ca264f3c302e2c887433c5911f51dc34c683a0",
+  "cell_artifact_sha256": {
+    "candidate/combined_warm": {
+      "episodes.csv": "0c2e28f8d8340dfcaa9efea6f37d8c7836192e2408141979cd441267749f61d3",
+      "episodes.json": "73c939ab742cd61d9fb21824a2794f15984aa085763728a94397c50d7c88c961",
+      "manifest.json": "24aca66e3a42c4f4a4c8718d9d65dead42a89a1b4ab104052004f7f0ace893f8",
+      "summary.json": "f9109441b6cd326d9d8f6625d2732cdbf0be4af30106d9cea8ed455f46ef0d39",
+      "trace.jsonl.gz": "19139342efa7e08284d69e77914e2d9f138b1bb5c70ee9c0f9696307ebe1397b"
+    },
+    "candidate/combined_centered_v015": {
+      "episodes.csv": "f87ad4cef082c87390a8a9cee45b95a60d5573b4bbc23e486d50382afd6b175a",
+      "episodes.json": "4548dae2e34a01cd26e1c30b0b7d763bb167acbe8774d48d99ee5beee181d163",
+      "manifest.json": "7af66b86a06ae5066edc48800d73843a6833f7ab6a7424536d0f9c42b7a5f1df",
+      "summary.json": "7f7388c254fd6c161f772955008b33a3d5a8a35b4b53a43a7b683e8f2ed2a313",
+      "trace.jsonl.gz": "dab155e630d0aa48c640a7d256a730817eb6ae1e1a08238940b9415382fc5c60"
+    },
+    "candidate/combined_centered_v020": {
+      "episodes.csv": "75af196e7526105dbeb21f64cc3f1e4c53777d1d864ff9e3f88b77c71e3648a9",
+      "episodes.json": "65839578c3992f7434cd01b12c6a44af5410d7ad1746f62bd57c5d66b6b80378",
+      "manifest.json": "72f47e0e403a0eb6cffceb85acd2605598a00caf0f55bb83a87c68189a902b2b",
+      "summary.json": "a62fea2fee4d1c43bf69bbd139ce9f8dc2464ade4d05042c3887c0209c40425e",
+      "trace.jsonl.gz": "6fa88087d366de8e13fd365172cdff38fa9bc674048c76837674174de63c29ed"
+    },
+    "candidate/combined_centered_v025": {
+      "episodes.csv": "d434fd1871293e9f8d8b322b8cdc4861d65071dbc4d2f31bac8428aadc23ba79",
+      "episodes.json": "ff6ce665b24315ec1fa1289fe8c2c59558253a2d8476b701962331cb25a40588",
+      "manifest.json": "a3d3f3be6eec1b6af9f6fb2fdfffc625de6479296e351fdff10973f2279b9386",
+      "summary.json": "c3ef91eabae116ecfb9a7c906c33c119a60c69091b2b33207b1fdd3f385e6fe6",
+      "trace.jsonl.gz": "c3a9bf513211bd0cb5801dfbadbf8de278cc17cee474fa22d828b594c6208555"
+    },
+    "candidate/combined_centered_h075": {
+      "episodes.csv": "eec24a14e71814464b6936d30b03e607935dc3f5ea0a99412c32bd1f5c38c3de",
+      "episodes.json": "1ec98e439b9793147fe7512c61cf8cb01623b656fca8115a0516850ca4cf7a2b",
+      "manifest.json": "03d339dc8f60c2ec11c238c061dd94051fdf01d1ba86f00928db1db95fe01653",
+      "summary.json": "e56801f2bf30a0ca839ef9b9c3cc1b0e9518a605bf7f8e46d7488552fc02f02b",
+      "trace.jsonl.gz": "39800bff62484743f3587bc74006c49b649f048e8830f1cf6cebb884ce3762aa"
+    },
+    "candidate/combined_centered_h090": {
+      "episodes.csv": "1f5261cbc8b7f1892e18e164c4eba76855fb55d4cafa0eec51295fde7408aacb",
+      "episodes.json": "7a7a25fb80c3a5daea864e3659711c8e7031d4208e9843c5a2ed4f8318f74770",
+      "manifest.json": "dcc757c4330ec4d370b3c7faf56040cb5d3a08f93786d30a6aa394310577a9d5",
+      "summary.json": "85708834b8af05c7c1d160fadeb3aa5aa52b009d275bb14f5473e56c46cd1db3",
+      "trace.jsonl.gz": "b39df3dc09e5f868dbefccdb6ac314ead2d441a281b5a8fa3d3a71d9ad9aa650"
+    },
+    "candidate/combined_centered_tilt4": {
+      "episodes.csv": "37ca0d58af0a882a95c0c6ed1b4f37dcebd87260a809429a32d897701ec8550e",
+      "episodes.json": "ef310ddb1dd25a4377820e1eb29f1ce8c0ba4b05871c38687bf9d50a25ca12c0",
+      "manifest.json": "ecd4110d49d517a0b980455195bdb2d46e30edd7b046274f183760830e9cbdaf",
+      "summary.json": "602e6d571073761e61076039549619bea95d83a7fec22e46f009c2b95cb6c617",
+      "trace.jsonl.gz": "13a9e2b783cf9a7331d21698b7c4956dce4753e268f1a382541dee5b49d3c1ae"
+    },
+    "candidate/combined_centered_tilt5": {
+      "episodes.csv": "7a78d0c1314d7bafd2a09e5e8f44ca5b9ce1f6a0db06e72069e91a713cd53ed9",
+      "episodes.json": "5f32c7b00677307381808724e296bf0afbefc28ac7ee040bed73c4951170c3d4",
+      "manifest.json": "07e183531edca59907ea6f08ebcce780112560dc8880aa2cc9d832f7b926d044",
+      "summary.json": "5d4a1f33783f9dad5d48d4d2bee23bf25f5a31deca28c9369f8bb926df5f8aa1",
+      "trace.jsonl.gz": "b78569beb3b623bf04c551bd9735f37c06544c0341582a8678574ff10ef93d74"
+    },
+    "rules/combined_centered_v015": {
+      "episodes.csv": "ee8848337f755ea636c20cbf0c29c322d3e1ea7caa58ff16f646d367074f618a",
+      "episodes.json": "dd3387544b778f3bf77aad38fa39c1b76a38cebb443588d87e6757d242a3fba9",
+      "manifest.json": "7af66b86a06ae5066edc48800d73843a6833f7ab6a7424536d0f9c42b7a5f1df",
+      "summary.json": "68c3b9eeb910436165927f5748c91a5de5226dc2d85accc1867355ddc9805819",
+      "trace.jsonl.gz": "06bf737e19d430e553f4555fc706b150e9ee3bc19d7f852b90f7d2dc730c5fcd"
+    },
+    "rules/combined_centered_v025": {
+      "episodes.csv": "ff8d783a6f82cb3c6d93818c8a8501e0cad2b29b58e329d68de7781ab68dcca4",
+      "episodes.json": "dd7697f8a08f482727a0b5b94d7a213f26d888735e1280fa79723617a5b5553f",
+      "manifest.json": "a3d3f3be6eec1b6af9f6fb2fdfffc625de6479296e351fdff10973f2279b9386",
+      "summary.json": "3e73a46cf5818d020c0a16b347d030a6ed2b463f992e6672baa8b1c8f7c5ea3d",
+      "trace.jsonl.gz": "b8dc7b4ce2dd4c8ed5f727adba9e0adca5db31310a88ec8dbf16725b54170864"
+    },
+    "rules/combined_centered_h090": {
+      "episodes.csv": "80e42b420b3992c57e0310dffbec685360b23e627fe9653377c00884fa6ac9a3",
+      "episodes.json": "a3bc1eb0d604c49c696ed25bce5aa009b8c79714d080d7e8f9ddf65bf0d24f75",
+      "manifest.json": "dcc757c4330ec4d370b3c7faf56040cb5d3a08f93786d30a6aa394310577a9d5",
+      "summary.json": "e4ca7c6691838f7836a974f76257848d772a60bed845da895250b66593088cb5",
+      "trace.jsonl.gz": "96cfadfa72b99e9a8f6e7ec4bf19f5741613de6f8683920b57da1ed2e94d61a5"
+    },
+    "rules/combined_centered_tilt5": {
+      "episodes.csv": "621a208825ecfbd1ebff009f8799b1e78a592c256714a0e2eefae213baa4ffe5",
+      "episodes.json": "d6ac5563e970dc06a3d73f8d08f084542590c96d6b684433edea6a070bb7594b",
+      "manifest.json": "07e183531edca59907ea6f08ebcce780112560dc8880aa2cc9d832f7b926d044",
+      "summary.json": "27a15177342cd676cae41b484fc74ae9ada97ddcf12a182fc2dd934b7d4cca15",
+      "trace.jsonl.gz": "2055ab18553e5e29f8ad08e2aee8db75715f3c7d593d596abf2b5b53366c9a65"
+    },
+    "fixed-stage/combined_centered_v015": {
+      "episodes.csv": "d66e0ece46ef9e1f59fdee825866b75ad49ca08497972cd491f4cf7ce612f23a",
+      "episodes.json": "b4ca6ab3d178cdec1f825c76a1f98260ceb4a5a2e64892b88cfd16343fab0e93",
+      "manifest.json": "7af66b86a06ae5066edc48800d73843a6833f7ab6a7424536d0f9c42b7a5f1df",
+      "summary.json": "44b2c4940c10806968d2c451bfc58c05e1c716a97d2047d5069a66928709cbe3",
+      "trace.jsonl.gz": "e9373754869c70dd1372b27b08e41761d49942fef61975cfe64e4f9bd05b034e"
+    },
+    "fixed-stage/combined_centered_v025": {
+      "episodes.csv": "2cc821153934118da5cf3cd01959025a2f36e52e430b37eaa0e74e68189796d0",
+      "episodes.json": "a5cc1c1c63804da5aade9465c0bcf869c4c88fd54aa223d4d00185568d5fd24f",
+      "manifest.json": "a3d3f3be6eec1b6af9f6fb2fdfffc625de6479296e351fdff10973f2279b9386",
+      "summary.json": "ce912e7bc9f2773ee743d82a1cc610d7c2c7e4c47b42bd7bf7ac37e746c4ed43",
+      "trace.jsonl.gz": "add999a8e3bbf675aee064cdece873701692db83dd4ca724003b445d0c9fc9d9"
+    },
+    "fixed-stage/combined_centered_h090": {
+      "episodes.csv": "f60fa38003496eb3d64feeb37ae4cd7e2aedc0afd03fe2e4daf4b61ccf5813d1",
+      "episodes.json": "e6e48512f530ce542acab5ada36b586a66aef3ac8c5de7b9b3be9c4b803a21d0",
+      "manifest.json": "dcc757c4330ec4d370b3c7faf56040cb5d3a08f93786d30a6aa394310577a9d5",
+      "summary.json": "faa413c03e6800067a2c9afb163c9213c0da445d5cd70ebc21d2b16fa07a8e2a",
+      "trace.jsonl.gz": "c1e6199b436d46ebff7bb320115983585897122d82f3c62d87264c8b5cbb7017"
+    },
+    "fixed-stage/combined_centered_tilt5": {
+      "episodes.csv": "8cfab96b59a4b157a1943b4dd6616f8d775b7a70c3cd381262e345d5550b1c5a",
+      "episodes.json": "0076000daa024214f9da63f5cc33e43fc3aa29a9dfe1f0bb17f6a3178f4510e7",
+      "manifest.json": "07e183531edca59907ea6f08ebcce780112560dc8880aa2cc9d832f7b926d044",
+      "summary.json": "1f3d9d29a1ef4d4f021faacccc2b231b8f3b045517f36e20e08f3a56830b60a2",
+      "trace.jsonl.gz": "4c1a25a00e117daf85107c97c1f2e3968c5c5ca1ca7f286b98f39166c106c22d"
+    },
+    "parent/combined_centered_v015": {
+      "episodes.csv": "297c539fabe1039aa2dea13c3c01f00029bad3c83f5f21aacb2d3aa9e097fdf7",
+      "episodes.json": "1792c04b3f7109aea27f23800d212af6784f3e266a9f36bfd2ece86ca76ee05f",
+      "manifest.json": "7af66b86a06ae5066edc48800d73843a6833f7ab6a7424536d0f9c42b7a5f1df",
+      "summary.json": "f5e0756f42f300671ab9031c5fdbb01b0ecb600d9a081450e0de97bceeb2a663",
+      "trace.jsonl.gz": "8fc27904d9e1619b3a62d3b6cabb78c1e9a8506123f3a9aaf3f3862df8e08852"
+    },
+    "parent/combined_centered_v025": {
+      "episodes.csv": "f71efff958d245dece7eaf60c3db8e0a39058294489c39fef2d17384b7b7a3c3",
+      "episodes.json": "a4eeb77c0413413bf274c021b669e4f42a7767927677294a9c8d983062e1abd8",
+      "manifest.json": "a3d3f3be6eec1b6af9f6fb2fdfffc625de6479296e351fdff10973f2279b9386",
+      "summary.json": "97ca6ef668e09e23e6a749cfd7289fbb75fbba6f3cc59cb1f3f39d13bc4cc6fe",
+      "trace.jsonl.gz": "e1ecbf541c2318aad02294219d37ea4f99915e568457f4e383107a3bad6aca1b"
+    },
+    "parent/combined_centered_h090": {
+      "episodes.csv": "c2272e62e0c2dc2052fae7c37e13417fd0cf3a9cb2b68fc337e072e2d3d71337",
+      "episodes.json": "83354a472c4db05d21e1dd10d6d3b1a5d9dec5dedb87ea3a08486c9245c2037e",
+      "manifest.json": "dcc757c4330ec4d370b3c7faf56040cb5d3a08f93786d30a6aa394310577a9d5",
+      "summary.json": "ad18d593a4358edba97cf0cb0220ba5823e78f1aa31797fa377fe900beea701c",
+      "trace.jsonl.gz": "1aee8aac3d39dd7944c1fe8b17de1082d92a4e0d122a8e4c989525a3acd579e2"
+    },
+    "parent/combined_centered_tilt5": {
+      "episodes.csv": "70d2178c94e23cd5e35647125c59815bea3e7eb089586720a42f6cf3c643e07f",
+      "episodes.json": "993ef644028303a20098d8d52bc1601cafc9dfd8c4b4b7b9b43c2adf7df7539c",
+      "manifest.json": "07e183531edca59907ea6f08ebcce780112560dc8880aa2cc9d832f7b926d044",
+      "summary.json": "284558466d6ac7ca56f5f90b9f951137a8ed31005c07deb6f2cc6e6cdacd569d",
+      "trace.jsonl.gz": "f8c49905c192e67ca4474f49924540f83fbdda8dcb44c4ffba093c02147593bb"
+    }
+  },
+  "worker_summary": {
+    "run_completed": true,
+    "attempts": 320,
+    "parent_issue": null
+  },
+  "launch": [
+    {
+      "event": "start",
+      "at": "2026-11-19T11:13:33.483244+08:00",
+      "source_commit": "e07ff17518c20833536c41ec6f9aa880702cc56d",
+      "command": [
+        "env",
+        "-u",
+        "HTTP_PROXY",
+        "-u",
+        "HTTPS_PROXY",
+        "-u",
+        "ALL_PROXY",
+        "PYTHONUNBUFFERED=1",
+        "PYTHONNOUSERSITE=1",
+        "PYTHONPATH=/home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages:source/quadcopter_waypoint",
+        "ISAACLAB_ROOT=/home/wlsea1/aa-workspace/IsaacLab",
+        "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+        "scripts/landing/method_value_v1.py",
+        "--headless",
+        "--device",
+        "cpu",
+        "--num-envs",
+        "1",
+        "--profile",
+        "combined_warm",
+        "--state-source",
+        "sensor_emulated",
+        "--seed",
+        "4000",
+        "--output-dir",
+        "outputs/landing_v2/method_value_v1/evaluation"
+      ]
+    },
+    {
+      "event": "exit",
+      "at": "2026-11-19T11:28:38.950989+08:00",
+      "returncode": 0
+    }
+  ]
+}
