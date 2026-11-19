@@ -1,0 +1,2034 @@
+{
+  "old": [
+    {
+      "profile": "combined_centered_h090",
+      "selection": "median_paired_force_difference",
+      "seed": 4000,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 5.91,
+            "support_confirmed": 6.1,
+            "supervisor_lock": 6.12,
+            "unload_start": 6.13,
+            "unload_complete": 6.53,
+            "zero_output": 6.53,
+            "hold_start": 6.54,
+            "hold_complete": 7.53
+          },
+          "peak": {
+            "force_n": 0.7914209365844727,
+            "time_s": 5.92,
+            "sample_id": 61212,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.9397679567337036,
+            "raw_stage_action": 0.8795359134674072,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.041059888899326324,
+              0.11960756033658981,
+              -0.15790075063705444
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.24887947738170624
+            ],
+            "applied_torque_b_nm": [
+              3.550001565599814e-06,
+              -7.513107902923366e-06,
+              -1.197213661541241e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 189,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 3.53,
+            "support_confirmed": 3.76,
+            "supervisor_lock": 3.81,
+            "unload_start": 3.82,
+            "unload_complete": 4.22,
+            "zero_output": 4.22,
+            "hold_start": 4.23,
+            "hold_complete": 5.22
+          },
+          "peak": {
+            "force_n": 0.8742342591285706,
+            "time_s": 3.54,
+            "sample_id": 161534,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.025134563446044922,
+              0.10489638149738312,
+              -0.229076087474823
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2557370364665985
+            ],
+            "applied_torque_b_nm": [
+              -4.157660100645444e-07,
+              -1.1679468343572807e-06,
+              4.790863705750326e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 131,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 4.77,
+            "support_confirmed": 5.0,
+            "supervisor_lock": 5.02,
+            "unload_start": 5.03,
+            "unload_complete": 5.43,
+            "zero_output": 5.43,
+            "hold_start": 5.44,
+            "hold_complete": 6.43
+          },
+          "peak": {
+            "force_n": 0.4913894534111023,
+            "time_s": 4.78,
+            "sample_id": 120038,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.00784034002572298,
+              0.09555590152740479,
+              -0.22889450192451477
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27471470832824707
+            ],
+            "applied_torque_b_nm": [
+              -5.758083148066362e-07,
+              -5.819070452162123e-07,
+              3.769394130159753e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 161,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_h090",
+      "selection": "worst_paired_force_difference",
+      "seed": 4006,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 6.86,
+            "support_confirmed": 7.04,
+            "supervisor_lock": 7.08,
+            "unload_start": 7.09,
+            "unload_complete": 7.49,
+            "zero_output": 7.49,
+            "hold_start": 7.5,
+            "hold_complete": 8.49
+          },
+          "peak": {
+            "force_n": 0.8025022745132446,
+            "time_s": 6.87,
+            "sample_id": 65751,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 0.9508594274520874,
+            "raw_stage_action": 0.9017189145088196,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.05669832229614258,
+              0.08862526714801788,
+              -0.16349731385707855
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2523120641708374
+            ],
+            "applied_torque_b_nm": [
+              -3.95074721382116e-06,
+              -9.916054295899812e-06,
+              -1.3774930529564244e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 1111,
+          "trace_step_stop": 1324,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 4.31,
+            "support_confirmed": 4.49,
+            "supervisor_lock": 4.51,
+            "unload_start": 4.52,
+            "unload_complete": 4.92,
+            "zero_output": 4.92,
+            "hold_start": 4.93,
+            "hold_complete": 5.92
+          },
+          "peak": {
+            "force_n": 0.5088366270065308,
+            "time_s": 4.33,
+            "sample_id": 165229,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.015727641060948372,
+              0.08712872117757797,
+              -0.1854032725095749
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2552810609340668
+            ],
+            "applied_torque_b_nm": [
+              -2.795075033645844e-07,
+              4.085789896635106e-06,
+              1.5534074027101497e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 904,
+          "trace_step_stop": 1052,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 5.55,
+            "support_confirmed": 5.85,
+            "supervisor_lock": 5.87,
+            "unload_start": 5.88,
+            "unload_complete": 6.28,
+            "zero_output": 6.28,
+            "hold_start": 6.29,
+            "hold_complete": 7.28
+          },
+          "peak": {
+            "force_n": 0.7825601696968079,
+            "time_s": 5.56,
+            "sample_id": 124212,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.014928615652024746,
+              0.09272759407758713,
+              -0.23458364605903625
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2740396559238434
+            ],
+            "applied_torque_b_nm": [
+              7.880437351559522e-07,
+              -1.395779008817044e-06,
+              -5.595483631992693e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 1024,
+          "trace_step_stop": 1206,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_h090",
+      "selection": "least_candidate_deadline_margin",
+      "seed": 4004,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 7.73,
+            "support_confirmed": 7.84,
+            "supervisor_lock": 7.86,
+            "unload_start": 7.87,
+            "unload_complete": 8.27,
+            "zero_output": 8.27,
+            "hold_start": 8.28,
+            "hold_complete": 9.27
+          },
+          "peak": {
+            "force_n": 0.46572640538215637,
+            "time_s": 7.73,
+            "sample_id": 64073,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.44323548674583435,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.10515040159225464,
+              0.03738938644528389,
+              -0.026485245674848557
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.25024276971817017
+            ],
+            "applied_torque_b_nm": [
+              9.222138032782823e-06,
+              1.4459130852628732e-06,
+              -1.9678802587463906e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 670,
+          "trace_step_stop": 902,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 5.58,
+            "support_confirmed": 5.77,
+            "supervisor_lock": 5.8,
+            "unload_start": 5.81,
+            "unload_complete": 6.21,
+            "zero_output": 6.21,
+            "hold_start": 6.22,
+            "hold_complete": 7.21
+          },
+          "peak": {
+            "force_n": 0.535595715045929,
+            "time_s": 5.58,
+            "sample_id": 163962,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.0667063444852829,
+              0.0536336712539196,
+              -0.30025196075439453
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2556021809577942
+            ],
+            "applied_torque_b_nm": [
+              1.1067321565860766e-06,
+              7.776947654747346e-07,
+              8.999688105859605e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 556,
+          "trace_step_stop": 737,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 5.14,
+            "support_confirmed": 5.48,
+            "supervisor_lock": 5.5,
+            "unload_start": 5.51,
+            "unload_complete": 5.91,
+            "zero_output": 5.91,
+            "hold_start": 5.92,
+            "hold_complete": 6.91
+          },
+          "peak": {
+            "force_n": 0.9700033068656921,
+            "time_s": 5.14,
+            "sample_id": 122754,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.060069531202316284,
+              0.0746583417057991,
+              -0.31107234954833984
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27030953764915466
+            ],
+            "applied_torque_b_nm": [
+              -2.5916776280610065e-07,
+              -4.999823204343556e-07,
+              7.441094407312221e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 670,
+          "trace_step_stop": 843,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "median_paired_force_difference",
+      "seed": 4000,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 5.92,
+            "support_confirmed": 6.15,
+            "supervisor_lock": 6.17,
+            "unload_start": 6.18,
+            "unload_complete": 6.58,
+            "zero_output": 6.58,
+            "hold_start": 6.59,
+            "hold_complete": 7.58
+          },
+          "peak": {
+            "force_n": 0.7439606785774231,
+            "time_s": 5.93,
+            "sample_id": 85597,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 0.898995041847229,
+            "raw_stage_action": 0.7979901432991028,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.04367568716406822,
+              0.11798588931560516,
+              -0.16168507933616638
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2433599978685379
+            ],
+            "applied_torque_b_nm": [
+              3.151328655803809e-06,
+              -3.0149478789098794e-06,
+              -3.9287993303105395e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 190,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 3.5,
+            "support_confirmed": 3.75,
+            "supervisor_lock": 3.79,
+            "unload_start": 3.8,
+            "unload_complete": 4.2,
+            "zero_output": 4.2,
+            "hold_start": 4.21,
+            "hold_complete": 5.2
+          },
+          "peak": {
+            "force_n": 0.9107276797294617,
+            "time_s": 3.52,
+            "sample_id": 171068,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.028612244874238968,
+              0.10131063312292099,
+              -0.21385496854782104
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2501855194568634
+            ],
+            "applied_torque_b_nm": [
+              8.128496119752526e-05,
+              6.404436862794682e-05,
+              4.343043542576197e-07
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 130,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 4.9,
+            "support_confirmed": 5.14,
+            "supervisor_lock": 5.16,
+            "unload_start": 5.17,
+            "unload_complete": 5.57,
+            "zero_output": 5.57,
+            "hold_start": 5.58,
+            "hold_complete": 6.57
+          },
+          "peak": {
+            "force_n": 0.3559470772743225,
+            "time_s": 4.91,
+            "sample_id": 131139,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.00767278578132391,
+              0.08777705579996109,
+              -0.23960548639297485
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27426573634147644
+            ],
+            "applied_torque_b_nm": [
+              -1.3635794857691508e-06,
+              -8.547567063033057e-07,
+              3.279614579909662e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 0,
+          "trace_step_stop": 165,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "worst_paired_force_difference",
+      "seed": 4007,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 8.02,
+            "support_confirmed": 8.33,
+            "supervisor_lock": 8.35,
+            "unload_start": 8.36,
+            "unload_complete": 8.76,
+            "zero_output": 8.76,
+            "hold_start": 8.77,
+            "hold_complete": 9.76
+          },
+          "peak": {
+            "force_n": 0.9918546080589294,
+            "time_s": 8.03,
+            "sample_id": 91091,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.9889307022094727,
+            "raw_stage_action": 0.9778614640235901,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.0008365408284589648,
+              0.07591760903596878,
+              -0.22899597883224487
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2541598975658417
+            ],
+            "applied_torque_b_nm": [
+              6.108275556471199e-07,
+              2.5749605470082315e-07,
+              -3.2857734311164677e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1321,
+          "trace_step_stop": 1565,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 4.88,
+            "support_confirmed": 5.13,
+            "supervisor_lock": 5.16,
+            "unload_start": 5.17,
+            "unload_complete": 5.57,
+            "zero_output": 5.57,
+            "hold_start": 5.58,
+            "hold_complete": 6.57
+          },
+          "peak": {
+            "force_n": 0.47913286089897156,
+            "time_s": 4.88,
+            "sample_id": 175408,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.039021942764520645,
+              0.09491372108459473,
+              -0.20815469324588776
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27829915285110474
+            ],
+            "applied_torque_b_nm": [
+              -6.850228260191216e-07,
+              8.17076056591759e-07,
+              1.6974277983194952e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1051,
+          "trace_step_stop": 1216,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 6.48,
+            "support_confirmed": 6.8,
+            "supervisor_lock": 6.82,
+            "unload_start": 6.83,
+            "unload_complete": 7.23,
+            "zero_output": 7.23,
+            "hold_start": 7.24,
+            "hold_complete": 8.23
+          },
+          "peak": {
+            "force_n": 0.5142632722854614,
+            "time_s": 6.51,
+            "sample_id": 136411,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.0036419087555259466,
+              0.05973799154162407,
+              -0.22564591467380524
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2736077308654785
+            ],
+            "applied_torque_b_nm": [
+              0.0002532589132897556,
+              0.0002231688122265041,
+              -1.451629213988781e-05
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1278,
+          "trace_step_stop": 1484,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "least_candidate_deadline_margin",
+      "seed": 4007,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 8.02,
+            "support_confirmed": 8.33,
+            "supervisor_lock": 8.35,
+            "unload_start": 8.36,
+            "unload_complete": 8.76,
+            "zero_output": 8.76,
+            "hold_start": 8.77,
+            "hold_complete": 9.76
+          },
+          "peak": {
+            "force_n": 0.9918546080589294,
+            "time_s": 8.03,
+            "sample_id": 91091,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.9889307022094727,
+            "raw_stage_action": 0.9778614640235901,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.0008365408284589648,
+              0.07591760903596878,
+              -0.22899597883224487
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2541598975658417
+            ],
+            "applied_torque_b_nm": [
+              6.108275556471199e-07,
+              2.5749605470082315e-07,
+              -3.2857734311164677e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1321,
+          "trace_step_stop": 1565,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 4.88,
+            "support_confirmed": 5.13,
+            "supervisor_lock": 5.16,
+            "unload_start": 5.17,
+            "unload_complete": 5.57,
+            "zero_output": 5.57,
+            "hold_start": 5.58,
+            "hold_complete": 6.57
+          },
+          "peak": {
+            "force_n": 0.47913286089897156,
+            "time_s": 4.88,
+            "sample_id": 175408,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.039021942764520645,
+              0.09491372108459473,
+              -0.20815469324588776
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27829915285110474
+            ],
+            "applied_torque_b_nm": [
+              -6.850228260191216e-07,
+              8.17076056591759e-07,
+              1.6974277983194952e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1051,
+          "trace_step_stop": 1216,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 6.48,
+            "support_confirmed": 6.8,
+            "supervisor_lock": 6.82,
+            "unload_start": 6.83,
+            "unload_complete": 7.23,
+            "zero_output": 7.23,
+            "hold_start": 7.24,
+            "hold_complete": 8.23
+          },
+          "peak": {
+            "force_n": 0.5142632722854614,
+            "time_s": 6.51,
+            "sample_id": 136411,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.0036419087555259466,
+              0.05973799154162407,
+              -0.22564591467380524
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2736077308654785
+            ],
+            "applied_torque_b_nm": [
+              0.0002532589132897556,
+              0.0002231688122265041,
+              -1.451629213988781e-05
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-method-value/outputs/landing_v2/method_value_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1278,
+          "trace_step_stop": 1484,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    }
+  ],
+  "new": [
+    {
+      "profile": "combined_centered_h090",
+      "selection": "median_paired_force_difference",
+      "seed": 60030,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 6.6,
+            "support_confirmed": 6.9,
+            "supervisor_lock": 6.92,
+            "unload_start": 6.93,
+            "unload_complete": 7.33,
+            "zero_output": 7.33,
+            "hold_start": 7.34,
+            "hold_complete": 8.33
+          },
+          "peak": {
+            "force_n": 0.8966953754425049,
+            "time_s": 6.61,
+            "sample_id": 21869,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.1252545714378357,
+              0.05203738436102867,
+              -0.18187576532363892
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2607113718986511
+            ],
+            "applied_torque_b_nm": [
+              -5.447202511277283e-07,
+              -2.1968708097119816e-06,
+              -1.1837824942517727e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 5302,
+          "trace_step_stop": 5511,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 3.93,
+            "support_confirmed": 4.21,
+            "supervisor_lock": 4.23,
+            "unload_start": 4.24,
+            "unload_complete": 4.64,
+            "zero_output": 4.64,
+            "hold_start": 4.65,
+            "hold_complete": 5.64
+          },
+          "peak": {
+            "force_n": 0.9174908399581909,
+            "time_s": 3.94,
+            "sample_id": 40602,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.1246202364563942,
+              -0.020831676200032234,
+              -0.21383854746818542
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2633824646472931
+            ],
+            "applied_torque_b_nm": [
+              -4.1472983980384015e-07,
+              2.3459759290744842e-07,
+              -1.7426590170899203e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 4382,
+          "trace_step_stop": 4523,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 3.97,
+            "support_confirmed": 4.19,
+            "supervisor_lock": 4.23,
+            "unload_start": 4.24,
+            "unload_complete": 4.64,
+            "zero_output": 4.64,
+            "hold_start": 4.65,
+            "hold_complete": 5.64
+          },
+          "peak": {
+            "force_n": 0.6171038746833801,
+            "time_s": 3.98,
+            "sample_id": 61438,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.12679527699947357,
+              -0.015209726057946682,
+              -0.29052186012268066
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27573931217193604
+            ],
+            "applied_torque_b_nm": [
+              -7.372935897365096e-07,
+              5.996497520754929e-07,
+              -2.6173666012319075e-10
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 4934,
+          "trace_step_stop": 5075,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_h090",
+      "selection": "worst_paired_force_difference",
+      "seed": 60005,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 6.34,
+            "support_confirmed": 6.72,
+            "supervisor_lock": 6.74,
+            "unload_start": 6.75,
+            "unload_complete": 7.15,
+            "zero_output": 7.15,
+            "hold_start": 7.16,
+            "hold_complete": 8.15
+          },
+          "peak": {
+            "force_n": 0.9817695617675781,
+            "time_s": 6.34,
+            "sample_id": 3806,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.9818490743637085,
+            "raw_stage_action": 0.9636980891227722,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.021406058222055435,
+              -0.059570737183094025,
+              -0.27804234623908997
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2695436179637909
+            ],
+            "applied_torque_b_nm": [
+              1.4309363223219407e-06,
+              3.449186465331877e-07,
+              -1.722757581035239e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 793,
+          "trace_step_stop": 997,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 5.06,
+            "support_confirmed": 5.29,
+            "supervisor_lock": 5.33,
+            "unload_start": 5.34,
+            "unload_complete": 5.74,
+            "zero_output": 5.74,
+            "hold_start": 5.75,
+            "hold_complete": 6.74
+          },
+          "peak": {
+            "force_n": 0.5262231230735779,
+            "time_s": 5.07,
+            "sample_id": 26055,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.015398651361465454,
+              -0.0631813034415245,
+              -0.20285314321517944
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2745024263858795
+            ],
+            "applied_torque_b_nm": [
+              6.071343250368955e-07,
+              -5.370998792386672e-07,
+              2.6721238555182936e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 717,
+          "trace_step_stop": 886,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 6.98,
+            "support_confirmed": 7.21,
+            "supervisor_lock": 7.24,
+            "unload_start": 7.25,
+            "unload_complete": 7.65,
+            "zero_output": 7.65,
+            "hold_start": 7.66,
+            "hold_complete": 8.65
+          },
+          "peak": {
+            "force_n": 0.7475041151046753,
+            "time_s": 6.98,
+            "sample_id": 44870,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              0.06089437007904053,
+              -0.06151027977466583,
+              -0.34318819642066956
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27378225326538086
+            ],
+            "applied_torque_b_nm": [
+              -1.5793239072081633e-06,
+              3.961382617490017e-07,
+              2.3294605355772546e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 717,
+          "trace_step_stop": 934,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_h090",
+      "selection": "least_candidate_deadline_margin",
+      "seed": 60020,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 7.33,
+            "support_confirmed": 7.59,
+            "supervisor_lock": 7.61,
+            "unload_start": 7.62,
+            "unload_complete": 8.02,
+            "zero_output": 8.02,
+            "hold_start": 8.03,
+            "hold_complete": 9.02
+          },
+          "peak": {
+            "force_n": 0.8693915605545044,
+            "time_s": 7.34,
+            "sample_id": 14406,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 0.7851365208625793,
+            "raw_stage_action": 0.7505764365196228,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.15689444541931152,
+              0.12580934166908264,
+              -0.14680366218090057
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.24625186622142792
+            ],
+            "applied_torque_b_nm": [
+              -4.732848992716754e-06,
+              -2.7941307507717283e-06,
+              -5.892486498737526e-10
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 3418,
+          "trace_step_stop": 3644,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 5.58,
+            "support_confirmed": 5.87,
+            "supervisor_lock": 5.89,
+            "unload_start": 5.9,
+            "unload_complete": 6.3,
+            "zero_output": 6.3,
+            "hold_start": 6.31,
+            "hold_complete": 7.3
+          },
+          "peak": {
+            "force_n": 0.5319057703018188,
+            "time_s": 5.59,
+            "sample_id": 34691,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.15319082140922546,
+              0.0979505255818367,
+              -0.29521405696868896
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27553319931030273
+            ],
+            "applied_torque_b_nm": [
+              -2.855129537238099e-07,
+              -6.328316430881387e-07,
+              -5.2281516893515345e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 2863,
+          "trace_step_stop": 3046,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 5.8,
+            "support_confirmed": 6.09,
+            "supervisor_lock": 6.11,
+            "unload_start": 6.12,
+            "unload_complete": 6.52,
+            "zero_output": 6.52,
+            "hold_start": 6.53,
+            "hold_complete": 7.52
+          },
+          "peak": {
+            "force_n": 0.7029726505279541,
+            "time_s": 5.81,
+            "sample_id": 54801,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.15652388334274292,
+              0.09506954997777939,
+              -0.32901430130004883
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2737903594970703
+            ],
+            "applied_torque_b_nm": [
+              -1.987922644275386e-07,
+              -3.13226507842046e-07,
+              -6.994291368300765e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_h090/trace.jsonl.gz",
+          "trace_step_start": 3229,
+          "trace_step_stop": 3417,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "median_paired_force_difference",
+      "seed": 60047,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 4.71,
+            "support_confirmed": 4.99,
+            "supervisor_lock": 5.02,
+            "unload_start": 5.03,
+            "unload_complete": 5.43,
+            "zero_output": 5.43,
+            "hold_start": 5.44,
+            "hold_complete": 6.43
+          },
+          "peak": {
+            "force_n": 0.45739686489105225,
+            "time_s": 4.73,
+            "sample_id": 73357,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.027960199862718582,
+              -0.14188158512115479,
+              -0.20137321949005127
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.26973286271095276
+            ],
+            "applied_torque_b_nm": [
+              -1.0167722166443127e-06,
+              -9.357842714052822e-07,
+              2.899914086640365e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2662,
+          "trace_step_stop": 2823,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 4.01,
+            "support_confirmed": 4.21,
+            "supervisor_lock": 4.25,
+            "unload_start": 4.26,
+            "unload_complete": 4.66,
+            "zero_output": 4.66,
+            "hold_start": 4.67,
+            "hold_complete": 5.66
+          },
+          "peak": {
+            "force_n": 0.557834267616272,
+            "time_s": 4.02,
+            "sample_id": 94342,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.025314809754490852,
+              -0.14531610906124115,
+              -0.1898723989725113
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.25869297981262207
+            ],
+            "applied_torque_b_nm": [
+              -3.5689367905433755e-07,
+              -3.082357977746142e-07,
+              2.786192165871171e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2219,
+          "trace_step_stop": 2361,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 4.36,
+            "support_confirmed": 4.6,
+            "supervisor_lock": 4.64,
+            "unload_start": 4.65,
+            "unload_complete": 5.05,
+            "zero_output": 5.05,
+            "hold_start": 5.06,
+            "hold_complete": 6.05
+          },
+          "peak": {
+            "force_n": 0.7189435958862305,
+            "time_s": 4.37,
+            "sample_id": 114645,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.019917694851756096,
+              -0.1489698886871338,
+              -0.2470400333404541
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27407437562942505
+            ],
+            "applied_torque_b_nm": [
+              -1.081625896404148e-06,
+              -8.577587777836015e-07,
+              4.3507033531398065e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2661,
+          "trace_step_stop": 2813,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "worst_paired_force_difference",
+      "seed": 60048,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 5.06,
+            "support_confirmed": 5.34,
+            "supervisor_lock": 5.38,
+            "unload_start": 5.39,
+            "unload_complete": 5.79,
+            "zero_output": 5.79,
+            "hold_start": 5.8,
+            "hold_complete": 6.79
+          },
+          "peak": {
+            "force_n": 0.8187347054481506,
+            "time_s": 5.08,
+            "sample_id": 74036,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 0.9872360825538635,
+            "raw_stage_action": 0.974472165107727,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.07815277576446533,
+              -0.12869112193584442,
+              -0.24268577992916107
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2677207887172699
+            ],
+            "applied_torque_b_nm": [
+              -1.2859210301030544e-06,
+              -4.505478301553012e-08,
+              -5.540614633758878e-10
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2823,
+          "trace_step_stop": 2993,
+          "success": true,
+          "reason": "success"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 3.97,
+            "support_confirmed": 4.18,
+            "supervisor_lock": 4.2,
+            "unload_start": 4.21,
+            "unload_complete": 4.61,
+            "zero_output": 4.61,
+            "hold_start": 4.62,
+            "hold_complete": 5.61
+          },
+          "peak": {
+            "force_n": 0.4582497179508209,
+            "time_s": 3.98,
+            "sample_id": 94906,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.03346918150782585,
+              -0.10356000810861588,
+              -0.23788239061832428
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2600504159927368
+            ],
+            "applied_torque_b_nm": [
+              2.1248151824693196e-06,
+              5.186956286706845e-07,
+              -1.8776599830516716e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2361,
+          "trace_step_stop": 2502,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 5.61,
+            "support_confirmed": 5.95,
+            "supervisor_lock": 5.97,
+            "unload_start": 5.98,
+            "unload_complete": 6.38,
+            "zero_output": 6.38,
+            "hold_start": 6.39,
+            "hold_complete": 7.38
+          },
+          "peak": {
+            "force_n": 0.7488377094268799,
+            "time_s": 5.63,
+            "sample_id": 115379,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.08597352355718613,
+              -0.12396319210529327,
+              -0.28048568964004517
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.27447980642318726
+            ],
+            "applied_torque_b_nm": [
+              -1.4854069831926608e-06,
+              7.437600402226963e-07,
+              -5.700183880463783e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 2813,
+          "trace_step_stop": 2998,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    },
+    {
+      "profile": "combined_centered_tilt5",
+      "selection": "least_candidate_deadline_margin",
+      "seed": 60039,
+      "traces": {
+        "candidate": {
+          "events_s": {
+            "touch": 8.8,
+            "support_confirmed": 9.14,
+            "supervisor_lock": 9.18,
+            "unload_start": 9.19,
+            "unload_complete": 9.59,
+            "zero_output": 9.59,
+            "hold_start": 9.6,
+            "hold_complete": null
+          },
+          "peak": {
+            "force_n": 0.9559966921806335,
+            "time_s": 8.8,
+            "sample_id": 67932,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.08809374272823334,
+              0.03912969306111336,
+              -0.2626579999923706
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2745901048183441
+            ],
+            "applied_torque_b_nm": [
+              -2.3663058072997956e-06,
+              -1.033309104059299e-06,
+              -6.872507896105162e-08
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/candidate/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1204,
+          "trace_step_stop": 1454,
+          "success": false,
+          "reason": "deadline"
+        },
+        "fixed-stage": {
+          "events_s": {
+            "touch": 5.95,
+            "support_confirmed": 6.16,
+            "supervisor_lock": 6.2,
+            "unload_start": 6.21,
+            "unload_complete": 6.61,
+            "zero_output": 6.61,
+            "hold_start": 6.62,
+            "hold_complete": 7.61
+          },
+          "peak": {
+            "force_n": 0.6941928267478943,
+            "time_s": 5.98,
+            "sample_id": 89662,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": true,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.05618009343743324,
+              0.047185465693473816,
+              -0.20286066830158234
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2551268935203552
+            ],
+            "applied_torque_b_nm": [
+              -0.0003391283971723169,
+              0.00030403054552152753,
+              4.3474927224451676e-05
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/fixed-stage/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1000,
+          "trace_step_stop": 1191,
+          "success": true,
+          "reason": "success"
+        },
+        "rules": {
+          "events_s": {
+            "touch": 6.38,
+            "support_confirmed": 6.62,
+            "supervisor_lock": 6.64,
+            "unload_start": 6.65,
+            "unload_complete": 7.05,
+            "zero_output": 7.05,
+            "hold_start": 7.06,
+            "hold_complete": 8.05
+          },
+          "peak": {
+            "force_n": 0.37002652883529663,
+            "time_s": 6.4,
+            "sample_id": 108984,
+            "phase": "support",
+            "after_verdict": false,
+            "detected_contact": true,
+            "safe_contact": false,
+            "stage": 1.0,
+            "raw_stage_action": 1.0,
+            "actual_authority": true,
+            "next_authority": true,
+            "applied_terminal": false,
+            "aborted": false,
+            "scale": 1.0,
+            "applied_supervisor_state": "FLYING",
+            "post_sample_supervisor_state": "FLYING",
+            "qualified_support": false,
+            "estimated_dwell_s": 0.0,
+            "abort_reason": 0,
+            "applied_reference_enu_mps": [
+              -0.05152514576911926,
+              0.05123226344585419,
+              -0.25499722361564636
+            ],
+            "reference_authoritative": true,
+            "applied_force_b_n": [
+              0.0,
+              0.0,
+              0.2746894061565399
+            ],
+            "applied_torque_b_nm": [
+              2.168400669688708e-06,
+              -1.5121831893338822e-06,
+              -1.4823533511787446e-09
+            ]
+          },
+          "trace_path": "/home/wlsea1/quadcopter_waypoint-stage-confirmation/outputs/landing_v2/stage_confirmation_v1/evaluation/rules/combined_centered_tilt5/trace.jsonl.gz",
+          "trace_step_start": 1195,
+          "trace_step_stop": 1397,
+          "success": true,
+          "reason": "success"
+        }
+      }
+    }
+  ]
+}

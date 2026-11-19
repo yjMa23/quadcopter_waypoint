@@ -36,8 +36,21 @@ def scalar_samples(steps):
             for step in steps for sample in step["physics"]]
 
 
-def peak_sample(samples, indices, verdict_s, phase=None):
-    """Return the first maximum sample and its applied control evidence, or None for no data."""
+def supervisor_at(samples, index, lock):
+    """Recover the supervisor state after a solved sample from causal dwell and lock indices."""
+    if index < 0:
+        return "FLYING"  # Reset starts before the first solved interval.
+    if lock is not None and index >= lock:
+        # The lock sample enters UNLOADING, then 40 subsequent samples advance its timer.
+        return "RETAIN" if index - lock >= 40 else "UNLOADING"
+    dwell = samples[index].get("estimated_dwell_s")
+    if dwell is None:
+        return None
+    return "SUPPORT" if dwell > 0. else "FLYING"
+
+
+def peak_sample(samples, indices, verdict_s, phase=None, *, lock=None):
+    """Return the earliest force maximum and its applied control evidence, if available."""
     index = max(indices, key=lambda i: samples[i]["force"], default=None)
     if index is None:
         return None
@@ -48,6 +61,8 @@ def peak_sample(samples, indices, verdict_s, phase=None):
         safe_contact=row["safe"], stage=row["stage"], raw_stage_action=row["stage_action"],
         actual_authority=row["actual_authority"], next_authority=row["next_authority"],
         applied_terminal=row["applied_terminal"], aborted=row["aborted"], scale=row["scale"],
+        applied_supervisor_state=supervisor_at(samples, index - 1, lock),
+        post_sample_supervisor_state=supervisor_at(samples, index, lock),
         qualified_support=row.get("qualified_support"), estimated_dwell_s=row.get("estimated_dwell_s"),
         abort_reason=row.get("abort_reason"),
         applied_reference_enu_mps=row["applied_reference"],
@@ -93,7 +108,7 @@ def phase_evidence(samples, terminal):
         raise ValueError("Solved samples do not form the frozen phase partition")
 
     measured = force_available(samples, terminal)
-    phase_peaks = {key: peak_sample(samples, span, verdict_s, key) if measured else None
+    phase_peaks = {key: peak_sample(samples, span, verdict_s, key, lock=lock) if measured else None
                    for key, span in groups.items()}
     # Preserve the through-public-step peak definition, even after a verdict.
     canonical = max((peak for peak in phase_peaks.values() if peak is not None),
@@ -103,7 +118,7 @@ def phase_evidence(samples, terminal):
     window = None
     if touch is not None and measured:
         span = range(touch, min(touch + 11, len(samples)))
-        peak = peak_sample(samples, span, verdict_s)
+        peak = peak_sample(samples, span, verdict_s, lock=lock)
         window = dict(force_n=peak["force_n"], peak_time_s=peak["time_s"],
                       samples=len(span), full_window=len(span) == 11,
                       end_s=old.time_of(span[-1]))
@@ -593,12 +608,14 @@ def representative_plot(path, examples):
             ax.set_xlim(0, 10)
             ax.grid(alpha=.18)
             ax.spines[["top", "right"]].set_visible(False)
-    for ax, title in zip(axes[0], ("Deck contact force", "Executed stage", "World up velocity reference (m/s)"),
+    for ax, title in zip(axes[0], ("Deck contact force", "Stage value (held after handover)",
+                                 "World up velocity reference (m/s)"),
                          strict=True):
         ax.set_title(title, fontsize=10)
     for ax in axes[-1]:
         ax.set_xlabel("Simulation time (s)")
-    axes[0][0].legend(loc="upper left", ncol=3, frameon=False, fontsize=8)
+    handles, names = axes[0][0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
     fig.savefig(path, dpi=150, facecolor="white")
     plt.close(fig)
 

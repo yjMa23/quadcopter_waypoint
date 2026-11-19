@@ -8,7 +8,7 @@ from analyze import paired_interval, pair_cell, phase_evidence
 def sample(index, force=0., **fields):
     """Return a scalar solved-sample fixture with initial airborne evidence."""
     return dict(sample_id=100 + index, force=force, contact=force > .02, safe=force > .02,
-                stage=.5, stage_action=0., true_support_s=0., next_authority=True,
+                stage=.5, stage_action=0., true_support_s=0., estimated_dwell_s=0., next_authority=True,
                 actual_authority=True, aborted=False, applied_terminal=False, scale=1.,
                 actual_unload_s=0., zero_output_retention_s=0., applied_reference=[0., 0., -.1],
                 applied_force_b_n=[0., 0., .2], applied_torque_b_nm=[0., 0., 0.],
@@ -100,3 +100,22 @@ def test_terminal_timing_survives_missing_force_and_late_detected_contact():
     assert result["durations_s"]["support"] is None
     assert result["phase_controls"]["approach"]["samples"] == 1
     assert result["phase_controls"]["unload"]["samples"] == 2
+
+
+def test_supervisor_at_peak_distinguishes_applied_and_post_sample_states():
+    """Reconstruct authority transitions from causal dwell and the original unload timer."""
+    rows = [sample(i) for i in range(44)]
+    rows[1] = sample(1, .6, estimated_dwell_s=.01)
+    rows[2] = sample(2, .2, estimated_dwell_s=.12, next_authority=False, true_support_s=.12)
+    for i in range(3, 44):
+        rows[i] = sample(i, .3, estimated_dwell_s=.12, next_authority=False,
+                         actual_authority=False, applied_terminal=True,
+                         actual_unload_s=(i - 2) * .01)
+    rows[42].update(force=.8)
+    rows[43].update(scale=0., applied_force_b_n=[0., 0., 0.])
+    result = phase_evidence(rows, dict(elapsed_s=.44, max_force_n=.8, success=False))
+    early = result["phase_peaks"]["support"]
+    assert early["applied_supervisor_state"] == "FLYING"
+    assert early["post_sample_supervisor_state"] == "SUPPORT"
+    assert result["peak"]["applied_supervisor_state"] == "UNLOADING"
+    assert result["peak"]["post_sample_supervisor_state"] == "RETAIN"
