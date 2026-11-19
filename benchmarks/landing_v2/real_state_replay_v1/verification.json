@@ -1,0 +1,77 @@
+{
+  "task": "real_state_replay_v1",
+  "base_commit": "7b633dc65ec20d74c32d81bb2656f9869fe482f1",
+  "tested_source_commit": "4f8c6bff797ad6b88c0949ef970be1a464614aa8",
+  "scope": {
+    "training": 0,
+    "teacher": 0,
+    "simulation_episodes": 0,
+    "env_step": 0,
+    "hardware": 0,
+    "actor_inference": 0
+  },
+  "status": {
+    "SOFTWARE": "PASS",
+    "REAL_REPLAY": "BLOCKED_DATA",
+    "KINEMATIC_VALIDATION": "NOT_EVALUATED",
+    "SUPPORT_VALIDATION": "NOT_EVALUATED",
+    "OBSERVATION_EVIDENCE": "KINEMATICS_ONLY",
+    "PX4_CLOSED_LOOP": "NOT_RUN",
+    "FINAL_METHOD": "NOT_COMPLETE"
+  },
+  "real_inputs_used": [],
+  "group_results": {
+    "test_offline_state_replay": {
+      "passed": 21,
+      "failed": 0
+    },
+    "test_geometry": {
+      "passed": 5,
+      "failed": 0
+    },
+    "test_state_sources": {
+      "passed": 5,
+      "failed": 0
+    },
+    "test_support_load": {
+      "passed": 22,
+      "failed": 0
+    }
+  },
+  "tests_command": "env CUDA_VISIBLE_DEVICES= PYTHONNOUSERSITE=1 PYTHONPATH=source/quadcopter_waypoint:/home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -m pytest -q --junitxml=outputs/landing_v2/real_state_replay_v1/targeted.xml tests/landing_v2/test_offline_state_replay.py tests/landing_v2/test_geometry.py tests/landing_v2/test_state_sources.py tests/landing_v2/test_support_load.py",
+  "replay_commands": [
+    "env CUDA_VISIBLE_DEVICES= PYTHONNOUSERSITE=1 /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/landing/offline_state_replay_v1.py tests/landing_v2/fixtures/offline_replay_v1/manifest.json --output-dir outputs/landing_v2/real_state_replay_v1/verified.RBbRYV/first",
+    "env CUDA_VISIBLE_DEVICES= PYTHONNOUSERSITE=1 /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python scripts/landing/offline_state_replay_v1.py tests/landing_v2/fixtures/offline_replay_v1/manifest.json --output-dir outputs/landing_v2/real_state_replay_v1/verified.RBbRYV/second"
+  ],
+  "output_comparison": "Byte-identical on all five artifacts",
+  "artifacts_sha256": {
+    "synthetic/diagnostics.jsonl": "c23eacd333c4da2e593efb067fa1c7221cd0fa1209f0e60e675d7a4a3265ace3",
+    "synthetic/field_sources.json": "07efe6f392b84c2df81438dec47af086c2c04cf5a5b9f46717326989b68641c3",
+    "synthetic/fingerprints.json": "cfe8c89bd7cd98d9da69d112169c55fa0483386e0723a48b85a2d5c6000185dd",
+    "synthetic/summary.json": "f0bcd76f9ac72bea4bcb9e559b701b1c7ab42972d7862c0d2f27bc4472892923",
+    "synthetic/timeline.png": "ad8e3e2bcb1cc362b6d468476508a0b2748d710e39725c18676052f6530b3c79"
+  },
+  "frozen_fixture": {
+    "tests/landing_v2/fixtures/offline_replay_v1/manifest.json": "399f7654e1e52a6ec97f9b8f465921b5553b33065745b973ccfe687a179cf46a",
+    "tests/landing_v2/fixtures/offline_replay_v1/synthetic.jsonl": "bd7be8edf105131b4518e484bc62dcc17c2ffbdd0d7b3fb7e92666e543ca866b"
+  },
+  "inventory_sha256": {
+    "inventory.json": "119141c36da2416ed5a7e503b8acfe60b23085f3eea7175f4bd5b12055e4b36f",
+    "inventory.jsonl.gz": "bd470e8f301edfd2baef0a953a84440c27b89c944d9ecff916bb45499833489f",
+    "goal.md": "38492ceaff28c8d66d05d5eb69bdea638e0df4f65f80b264c0af251ef26207d4"
+  },
+  "review": {
+    "independent_passes": 1,
+    "base": "7b633dc65",
+    "reviewed": "cc8dd47",
+    "regressions": [
+      "unknown mass pose-only",
+      "three contradictory actuator interval cases",
+      "independent reference timing",
+      "uncalibrated force evidence",
+      "empty calibration capture",
+      "invalid timeout transition",
+      "nonfinite derived acceleration"
+    ]
+  }
+}

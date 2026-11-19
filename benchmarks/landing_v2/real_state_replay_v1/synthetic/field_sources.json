@@ -1,0 +1,317 @@
+{
+  "fields": [
+    {
+      "component": 0,
+      "field": "e_d",
+      "frame": "D",
+      "index": 0,
+      "source": "body/deck common epoch, calibrated foot/target positions, geometry -> encoder",
+      "unit": "m"
+    },
+    {
+      "component": 1,
+      "field": "e_d",
+      "frame": "D",
+      "index": 1,
+      "source": "body/deck common epoch, calibrated foot/target positions, geometry -> encoder",
+      "unit": "m"
+    },
+    {
+      "component": 2,
+      "field": "e_d",
+      "frame": "D",
+      "index": 2,
+      "source": "body/deck common epoch, calibrated foot/target positions, geometry -> encoder",
+      "unit": "m"
+    },
+    {
+      "component": 0,
+      "field": "u_d",
+      "frame": "D",
+      "index": 3,
+      "source": "body/deck common epoch, both omega cross r terms, physical point velocities -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 1,
+      "field": "u_d",
+      "frame": "D",
+      "index": 4,
+      "source": "body/deck common epoch, both omega cross r terms, physical point velocities -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 2,
+      "field": "u_d",
+      "frame": "D",
+      "index": 5,
+      "source": "body/deck common epoch, both omega cross r terms, physical point velocities -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 0,
+      "field": "relative_rot",
+      "frame": "D",
+      "index": 6,
+      "source": "body/deck common epoch, relative quaternion as shortest rotation vector -> encoder",
+      "unit": "rad"
+    },
+    {
+      "component": 1,
+      "field": "relative_rot",
+      "frame": "D",
+      "index": 7,
+      "source": "body/deck common epoch, relative quaternion as shortest rotation vector -> encoder",
+      "unit": "rad"
+    },
+    {
+      "component": 2,
+      "field": "relative_rot",
+      "frame": "D",
+      "index": 8,
+      "source": "body/deck common epoch, relative quaternion as shortest rotation vector -> encoder",
+      "unit": "rad"
+    },
+    {
+      "component": 0,
+      "field": "deck_normal_w",
+      "frame": "W",
+      "index": 9,
+      "source": "deck up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 1,
+      "field": "deck_normal_w",
+      "frame": "W",
+      "index": 10,
+      "source": "deck up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 2,
+      "field": "deck_normal_w",
+      "frame": "W",
+      "index": 11,
+      "source": "deck up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 0,
+      "field": "relative_omega_d",
+      "frame": "D",
+      "index": 12,
+      "source": "body minus deck angular velocity in D at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 1,
+      "field": "relative_omega_d",
+      "frame": "D",
+      "index": 13,
+      "source": "body minus deck angular velocity in D at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 2,
+      "field": "relative_omega_d",
+      "frame": "D",
+      "index": 14,
+      "source": "body minus deck angular velocity in D at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 0,
+      "field": "body_v_w",
+      "frame": "W",
+      "index": 15,
+      "source": "velocity at canonical body reference point at the common epoch -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 1,
+      "field": "body_v_w",
+      "frame": "W",
+      "index": 16,
+      "source": "velocity at canonical body reference point at the common epoch -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 2,
+      "field": "body_v_w",
+      "frame": "W",
+      "index": 17,
+      "source": "velocity at canonical body reference point at the common epoch -> encoder",
+      "unit": "m/s"
+    },
+    {
+      "component": 0,
+      "field": "body_omega_b",
+      "frame": "B",
+      "index": 18,
+      "source": "body angular velocity expressed in FLU at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 1,
+      "field": "body_omega_b",
+      "frame": "B",
+      "index": 19,
+      "source": "body angular velocity expressed in FLU at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 2,
+      "field": "body_omega_b",
+      "frame": "B",
+      "index": 20,
+      "source": "body angular velocity expressed in FLU at the common epoch -> encoder",
+      "unit": "rad/s"
+    },
+    {
+      "component": 0,
+      "field": "body_up_w",
+      "frame": "W",
+      "index": 21,
+      "source": "body up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 1,
+      "field": "body_up_w",
+      "frame": "W",
+      "index": 22,
+      "source": "body up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 2,
+      "field": "body_up_w",
+      "frame": "W",
+      "index": 23,
+      "source": "body up in ENU at the common epoch -> encoder",
+      "unit": "1"
+    },
+    {
+      "component": 0,
+      "field": "previous_v_w",
+      "frame": "W",
+      "index": 24,
+      "source": "actual applied ENU velocity reference in logged memory snapshot",
+      "unit": "m/s"
+    },
+    {
+      "component": 1,
+      "field": "previous_v_w",
+      "frame": "W",
+      "index": 25,
+      "source": "actual applied ENU velocity reference in logged memory snapshot",
+      "unit": "m/s"
+    },
+    {
+      "component": 2,
+      "field": "previous_v_w",
+      "frame": "W",
+      "index": 26,
+      "source": "actual applied ENU velocity reference in logged memory snapshot",
+      "unit": "m/s"
+    },
+    {
+      "component": 0,
+      "field": "previous_a_w",
+      "frame": "W",
+      "index": 27,
+      "source": "actual applied ENU acceleration reference memory in logged snapshot",
+      "unit": "m/s2"
+    },
+    {
+      "component": 1,
+      "field": "previous_a_w",
+      "frame": "W",
+      "index": 28,
+      "source": "actual applied ENU acceleration reference memory in logged snapshot",
+      "unit": "m/s2"
+    },
+    {
+      "component": 2,
+      "field": "previous_a_w",
+      "frame": "W",
+      "index": 29,
+      "source": "actual applied ENU acceleration reference memory in logged snapshot",
+      "unit": "m/s2"
+    },
+    {
+      "component": 0,
+      "field": "stage",
+      "frame": "none",
+      "index": 30,
+      "source": "actual limited internal stage in logged memory snapshot",
+      "unit": "1"
+    },
+    {
+      "component": 0,
+      "field": "supervisor",
+      "frame": "none",
+      "index": 31,
+      "source": "actual estimated state-machine memory in logged snapshot, FLYING/SUPPORT/UNLOADING/RETAIN",
+      "unit": "one_hot"
+    },
+    {
+      "component": 1,
+      "field": "supervisor",
+      "frame": "none",
+      "index": 32,
+      "source": "actual estimated state-machine memory in logged snapshot, FLYING/SUPPORT/UNLOADING/RETAIN",
+      "unit": "one_hot"
+    },
+    {
+      "component": 2,
+      "field": "supervisor",
+      "frame": "none",
+      "index": 33,
+      "source": "actual estimated state-machine memory in logged snapshot, FLYING/SUPPORT/UNLOADING/RETAIN",
+      "unit": "one_hot"
+    },
+    {
+      "component": 3,
+      "field": "supervisor",
+      "frame": "none",
+      "index": 34,
+      "source": "actual estimated state-machine memory in logged snapshot, FLYING/SUPPORT/UNLOADING/RETAIN",
+      "unit": "one_hot"
+    },
+    {
+      "component": 0,
+      "field": "contact_estimate",
+      "frame": "none",
+      "index": 35,
+      "source": "frozen ObservationProvider with aligned fresh pose, IMU and executed force",
+      "unit": "1"
+    },
+    {
+      "component": 0,
+      "field": "age_s",
+      "frame": "none",
+      "index": 36,
+      "source": "decision time minus the earliest lower-bound sample time of the paired poses",
+      "unit": "s"
+    },
+    {
+      "component": 0,
+      "field": "valid",
+      "frame": "none",
+      "index": 37,
+      "source": "aligned available pose and frozen 120 ms freshness, independent of load availability",
+      "unit": "bool"
+    },
+    {
+      "component": 0,
+      "field": "remaining_s",
+      "frame": "none",
+      "index": 38,
+      "source": "planned task start on logger clock plus frozen 10 s deadline minus decision time",
+      "unit": "s"
+    }
+  ],
+  "schema_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd"
+}

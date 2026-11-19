@@ -1,0 +1,291 @@
+{
+  "data_kind": "SYNTHETIC",
+  "evaluated_decisions": 23,
+  "evaluation_scope": "SYNTHETIC",
+  "final_method": "NOT_COMPLETE",
+  "full39d_decisions": 0,
+  "kinematic_validation": "NOT_EVALUATED",
+  "observation_evidence": "KINEMATICS_ONLY",
+  "px4_closed_loop": "NOT_RUN",
+  "real_replay": "BLOCKED_DATA",
+  "reasons": {
+    "load_imu_unaligned": 4,
+    "missing_initial_memory": 23
+  },
+  "reference_metadata": {
+    "attitude_uncertainty_rad": 0,
+    "definition": "imposed contact and sustained load",
+    "evidence": "independent analytic fixture",
+    "position_uncertainty_m": 0,
+    "resolution_ns": 1000000,
+    "velocity_uncertainty_mps": 0
+  },
+  "segments": {
+    "a": {
+      "alignment": {
+        "denominator": 23,
+        "failed": 0,
+        "longest_observed_failure_ns": 0,
+        "rate": 1.0,
+        "valid": 23
+      },
+      "decisions": 23,
+      "load": {
+        "denominator": 23,
+        "failed": 4,
+        "longest_observed_failure_ns": 30000000,
+        "rate": 0.8260869565217391,
+        "valid": 19
+      },
+      "pose": {
+        "denominator": 23,
+        "failed": 0,
+        "longest_observed_failure_ns": 0,
+        "rate": 1.0,
+        "valid": 23
+      },
+      "scores": {
+        "event_edge_counts": {
+          "contact_estimate": 1,
+          "qualified_support": 1
+        },
+        "false_positives": "UNAVAILABLE",
+        "first_touch": {
+          "delay_interval_ns": [
+            0,
+            2000000
+          ],
+          "detected_ns": 30000000,
+          "reference_interval_ns": [
+            28000000,
+            30000000
+          ],
+          "status": "WITHIN_REFERENCE_INTERVAL"
+        },
+        "handover": {
+          "delay_interval_ns": [
+            100000000,
+            102000000
+          ],
+          "detected_ns": 150000000,
+          "reference_interval_ns": [
+            48000000,
+            50000000
+          ],
+          "status": "LATE"
+        },
+        "qualified_support": {
+          "delay_interval_ns": [
+            -20000000,
+            -18000000
+          ],
+          "detected_ns": 30000000,
+          "reference_interval_ns": [
+            48000000,
+            50000000
+          ],
+          "status": "EARLY"
+        },
+        "relative_errors": {
+          "attitude_rad": {
+            "max": 0.0,
+            "median": 0.0,
+            "missing_reasons": {},
+            "n": 1,
+            "p95": 0.0,
+            "reference_count": 1,
+            "status": "AVAILABLE"
+          },
+          "position_m": {
+            "max": 0.0,
+            "median": 0.0,
+            "missing_reasons": {},
+            "n": 1,
+            "p95": 0.0,
+            "reference_count": 1,
+            "status": "AVAILABLE"
+          },
+          "velocity_mps": {
+            "max": 0.0,
+            "median": 0.0,
+            "missing_reasons": {},
+            "n": 1,
+            "p95": 0.0,
+            "reference_count": 1,
+            "status": "AVAILABLE"
+          }
+        },
+        "relative_reference_count": 1
+      },
+      "split": "evaluation"
+    },
+    "b": {
+      "alignment": {
+        "denominator": 1,
+        "failed": 0,
+        "longest_observed_failure_ns": 0,
+        "rate": 1.0,
+        "valid": 1
+      },
+      "decisions": 1,
+      "load": {
+        "denominator": 1,
+        "failed": 1,
+        "longest_observed_failure_ns": 0,
+        "rate": 0.0,
+        "valid": 0
+      },
+      "pose": {
+        "denominator": 1,
+        "failed": 0,
+        "longest_observed_failure_ns": 0,
+        "rate": 1.0,
+        "valid": 1
+      },
+      "scores": {
+        "event_edge_counts": {
+          "contact_estimate": 0,
+          "qualified_support": 0
+        },
+        "false_positives": "UNAVAILABLE",
+        "first_touch": {
+          "delay_interval_ns": null,
+          "detected_ns": null,
+          "reference_interval_ns": null,
+          "status": "UNAVAILABLE"
+        },
+        "handover": {
+          "delay_interval_ns": null,
+          "detected_ns": null,
+          "reference_interval_ns": null,
+          "status": "UNAVAILABLE"
+        },
+        "qualified_support": {
+          "delay_interval_ns": null,
+          "detected_ns": null,
+          "reference_interval_ns": null,
+          "status": "UNAVAILABLE"
+        },
+        "relative_errors": {
+          "attitude_rad": {
+            "max": null,
+            "median": null,
+            "missing_reasons": {},
+            "n": 0,
+            "p95": null,
+            "reference_count": 0,
+            "status": "UNAVAILABLE"
+          },
+          "position_m": {
+            "max": null,
+            "median": null,
+            "missing_reasons": {},
+            "n": 0,
+            "p95": null,
+            "reference_count": 0,
+            "status": "UNAVAILABLE"
+          },
+          "velocity_mps": {
+            "max": null,
+            "median": null,
+            "missing_reasons": {},
+            "n": 0,
+            "p95": null,
+            "reference_count": 0,
+            "status": "UNAVAILABLE"
+          }
+        },
+        "relative_reference_count": 0
+      },
+      "split": "calibration"
+    }
+  },
+  "sources": {
+    "actuator": {
+      "age_ns": {
+        "max": 40000000,
+        "median": 0.0,
+        "n": 23,
+        "p95": 28999999.999999985,
+        "status": "AVAILABLE"
+      },
+      "decisions": 23,
+      "latency_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      }
+    },
+    "body": {
+      "age_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      },
+      "decisions": 23,
+      "latency_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      }
+    },
+    "deck": {
+      "age_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      },
+      "decisions": 23,
+      "latency_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      }
+    },
+    "imu": {
+      "age_ns": {
+        "max": 40000000,
+        "median": 0.0,
+        "n": 23,
+        "p95": 28999999.999999985,
+        "status": "AVAILABLE"
+      },
+      "decisions": 23,
+      "latency_ns": {
+        "max": 0,
+        "median": 0.0,
+        "n": 23,
+        "p95": 0.0,
+        "status": "AVAILABLE"
+      }
+    },
+    "memory": {
+      "age_ns": {
+        "max": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "status": "UNAVAILABLE"
+      },
+      "decisions": 23,
+      "latency_ns": {
+        "max": null,
+        "median": null,
+        "n": 0,
+        "p95": null,
+        "status": "UNAVAILABLE"
+      }
+    }
+  },
+  "support_validation": "NOT_EVALUATED"
+}
