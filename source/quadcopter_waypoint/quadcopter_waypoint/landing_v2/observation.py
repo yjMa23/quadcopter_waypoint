@@ -187,7 +187,7 @@ class ObservationProvider:
             self.contact_flag.clone() & valid,
             age,
             valid,
-            self.residual.clone(), proxy.clone(), lower, load_valid,
+            self.residual.clone(), None if proxy is None else proxy.clone(), lower, load_valid,
             self.stamp.clone(), qualified,
         )
 

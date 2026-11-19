@@ -181,8 +181,6 @@ def _validate_config(cfg):
             raise ValueError("Unknown segment split")
         if captures.setdefault(capture, split) != split:
             raise ValueError("One capture cannot span multiple splits")
-    if cfg["kind"] == "REAL" and len(captures) == 1 and "evaluation" in captures.values():
-        raise ValueError("A lone real capture must be exploratory")
 
 
 @dataclass(frozen=True)
@@ -303,6 +301,8 @@ class _SegmentReplay:
         self.encoder = ObservationEncoder(vehicle)
         self.supervisor = Supervisor(1, "cpu")
         self.samples = {name: {} for name in SOURCES}
+        self.actuator_intervals = []
+        self.actuator_conflicts = []
         self.latest = {}
         self.bad = {}
         self.reasons = set()
@@ -318,6 +318,8 @@ class _SegmentReplay:
         if sample.start - sample.uncertainty < self.origin:
             self.reasons.add(f"{source}_before_reset")
             return
+        if source == "actuator":
+            self._check_actuator_overlap(sample)
         last = self.latest.get(source)
         if last is not None and stamp <= last.stamp:
             self.reasons.add(f"{source}_{'duplicate' if stamp == last.stamp else 'out_of_order'}")
@@ -336,13 +338,26 @@ class _SegmentReplay:
             else:
                 value = _vector(row["force_b_n"])
                 _text(row["execution_id"], "actual execution ID")
-                if last and stamp < last.end:
-                    raise ValueError("Overlapping actual force intervals")
         except (ValueError, TypeError):
             self.bad[source] = stamp
             self.reasons.add(f"{source}_invalid_payload")
             return
         self.samples[source][stamp] = sample, value
+
+    def _check_actuator_overlap(self, sample):
+        """Track ambiguity even when the newly arrived actuator event is late or malformed."""
+        for other in self.actuator_intervals:
+            lo, hi = max(other.start, sample.start), min(other.end, sample.end)
+            if sample.start == other.start and sample.end == other.end and all(
+                sample.row[key] == other.row[key] for key in ("force_b_n", "execution_id")
+            ):
+                return  # An exact retransmission supplies no new evidence.
+            interior = other.start < lo < other.end or sample.start < lo < sample.end
+            # Adjacent interval endpoints are allowed. A point record inside another
+            # interval or contradictory events with the same start remain ambiguous.
+            if lo < hi or (lo == hi and (interior or sample.start == other.start)):
+                self.actuator_conflicts.append((lo, hi))
+        self.actuator_intervals.append(sample)
 
     def _pair(self, now):
         """Find the newest causal common pose epoch, retaining earlier pairs at their own age."""
@@ -387,16 +402,32 @@ class _SegmentReplay:
         if any(_relative_uncertainty(s, imu) > self.cfg["alignment_bound_ns"] for s, _ in pair):
             self.reasons.add("load_imu_clock_uncertain")
             return None
-        for t, (actuator, force) in reversed(self.samples["actuator"].items()):
+        actuator_items = self.samples["actuator"]
+        if actuator_items:
+            actuator_clock = next(iter(actuator_items.values()))[0]
+            bound = _relative_uncertainty(imu, actuator_clock)
+            if any(lo <= imu.end + bound and imu.start - bound <= hi
+                   for lo, hi in self.actuator_conflicts):
+                self.reasons.add("load_actuator_ambiguous")
+                return None
+        for t, (actuator, force) in reversed(actuator_items.items()):
             if self.bad.get("actuator", -1) <= imu.stamp and t <= self.bad.get("actuator", -1):
                 continue
             uncertainty = _relative_uncertainty(imu, actuator)
             if actuator.start + uncertainty <= imu.start and imu.end <= actuator.end - uncertainty:
                 accel = _accelerations(imu.row, force, state, self.cfg)
+                delta = accel[0] - accel[1]
+                # Leave arithmetic headroom for the provider's quaternion projection and scaling.
+                scaled = delta * self.cfg["model"]["mass_kg"]
+                if not all(bool(x.abs().max() <= 1e150) for x in (*accel, delta, scaled)):
+                    self.reasons.add("load_nonfinite_derived_acceleration")
+                    return None
                 # Fresh IMU or late arrival cannot refresh the supporting actuator measurement.
                 oldest = min(s.start - s.uncertainty for s in (imu, actuator, *(p[0] for p in pair)))
                 if now - oldest > LOAD_NS:
                     self.reasons.add("load_stale")
+                if not self.cfg["force_model"]["calibrated"]:
+                    self.reasons.add("load_model_uncalibrated")
                 return imu, actuator, accel, oldest
         self.reasons.add("load_actuator_coverage_missing")
         return None
@@ -420,8 +451,11 @@ class _SegmentReplay:
             self.packet_key = key
         result = self.provider.update(packet, (now - self.origin) / NS)
         # Integer ranges keep epoch rounding from changing admission at 30/120 ms.
+        if result.sample_time_s.item() != (pose_lower - self.origin) / NS:
+            raise ValueError("Provider did not admit the aligned pose epoch")
         pose_valid = now - pose_lower <= POSE_NS
-        load_valid = pose_valid and load is not None and now - load[3] <= LOAD_NS
+        load_valid = (pose_valid and load is not None and now - load[3] <= LOAD_NS
+                      and result.load_valid.item() and self.cfg["force_model"]["calibrated"])
         return replace(result, valid=FALSE.new_tensor([pose_valid]),
                        contact_estimate=result.contact_estimate & load_valid,
                        load_valid=FALSE.new_tensor([load_valid]),
@@ -452,19 +486,21 @@ class _SegmentReplay:
                     dt = elapsed
             elif self.supervisor.state.item() >= Supervisor.UNLOADING:
                 dt = elapsed
-            elif not before.load_valid.item() and current.load_valid.item():
+            elif not before.load_valid.item():
                 self.supervisor.step(UNKNOWN, elapsed / NS)
-            elif not qual:
-                dt = elapsed
-            elif self.support_anchor is not None:
-                anchor_now, anchor_epoch, anchor_expiry = self.support_anchor
-                bound = self.cfg["continuity_gap_ns"]
-                if now - anchor_now > bound or epoch - anchor_epoch > bound or now > anchor_expiry:
-                    self.supervisor.step(replace(current, qualified_support=FALSE), 0)
-                    self.support_anchor = None
-                elif epoch > anchor_epoch:
-                    # Intermediate decisions on held evidence neither earn time nor move this anchor.
-                    dt = min(now - anchor_now, epoch - anchor_epoch)
+            elif current.load_valid.item():
+                # A validity or qualification loss first observed now accrues no prior time.
+                if not before.qualified_support.item():
+                    self.supervisor.step(before, elapsed / NS)
+                elif qual and self.support_anchor is not None:
+                    anchor_now, anchor_epoch, anchor_expiry = self.support_anchor
+                    bound = self.cfg["continuity_gap_ns"]
+                    if now - anchor_now > bound or epoch - anchor_epoch > bound or now > anchor_expiry:
+                        self.supervisor.step(replace(current, qualified_support=FALSE), 0)
+                        self.support_anchor = None
+                    elif epoch > anchor_epoch:
+                        # Held evidence neither earns dwell nor moves the anchor.
+                        dt = min(now - anchor_now, epoch - anchor_epoch)
         if not qual:
             self.support_anchor = None
         elif self.support_anchor is None or epoch > self.support_anchor[1]:
@@ -531,6 +567,7 @@ class _SegmentReplay:
             elapsed_ns=now - self.origin, decision_ns=now, fields=fields, observation=actor,
             evidence="FULL39D_RECORDED" if actor is not None else "KINEMATICS_ONLY",
             pose_epoch_ns=epoch, pose_valid=fields["valid"],
+            pose_clock_uncertainty_ns=max(p[0].uncertainty for p in pair) if pair else None,
             alignment_failed=bool(self.reasons & {"pose_missing_source", "pose_unaligned", "pose_invalid_source"}),
             e_dot_d=estimate.contact.e_dot_d[0].tolist() if fields["valid"] else None,
             points_w={name: getattr(estimate.contact, name)[0].tolist()
@@ -552,6 +589,8 @@ class _SegmentReplay:
         self.reasons.clear()
         # Keep recent source history for asynchronous joins. A cached pose retains its old epoch;
         # any active force interval is retained until its end can no longer cover a usable IMU.
+        self.actuator_intervals = [s for s in self.actuator_intervals if s.end >= now - POSE_NS]
+        self.actuator_conflicts = [(lo, hi) for lo, hi in self.actuator_conflicts if hi >= now - POSE_NS]
         for samples in self.samples.values():
             for t, (s, _) in list(samples.items()):
                 if s.end < now - POSE_NS:
@@ -633,13 +672,13 @@ def _event_comparison(t, reference, decisions):
                 status="EARLY" if t < a else "LATE" if t > b else "WITHIN_REFERENCE_INTERVAL")
 
 
-def _score(rows, references):
+def _score(rows, references, alignment_bound_ns, reference_cfg):
     """Compute event intervals and same-epoch errors in a branch with no estimation feedback."""
     detected, transitions, previous = {}, Counter(), {}
     estimates = {}
     for row in rows:
         if row["pose_valid"]:
-            estimates.setdefault(row["pose_epoch_ns"], row["fields"])
+            estimates.setdefault(row["pose_epoch_ns"], row)
         for key in ("contact_estimate", "qualified_support", "handover"):
             state = row[key] if key != "qualified_support" or row["load_valid"] else None
             if state:
@@ -649,10 +688,24 @@ def _score(rows, references):
             previous[key] = state
     times = [row["decision_ns"] for row in rows]
     errors = defaultdict(list)
+    missing = defaultdict(Counter)
+    keys = ("position_m", "velocity_mps", "attitude_rad")
     for t, values in references.items():
-        if type(t) is not int or t not in estimates:
+        if type(t) is not int:
             continue
-        est = estimates[t]
+        row = estimates.get(t)
+        if row is None:
+            reason = "no_valid_pose_at_reference_epoch"
+        elif row["pose_clock_uncertainty_ns"] + reference_cfg["resolution_ns"] > alignment_bound_ns:
+            reason = "reference_clock_uncertain"
+        else:
+            reason = None
+        if reason:
+            for key, value in zip(keys, values):
+                if value is not None:
+                    missing[key][reason] += 1
+            continue
+        est = row["fields"]
         e, u, q = values
         if e is not None:
             errors["position_m"].append((_vector(est["e_d"]) - e).norm().item())
@@ -669,10 +722,9 @@ def _score(rows, references):
         false_positives="UNAVAILABLE",  # Event intervals supply no exhaustive negative labels.
         relative_reference_count=sum(type(key) is int for key in references),
         relative_errors={
-            key: dict(_distribution(errors[key]),
-                      reference_count=sum(type(t) is int and value[i] is not None
-                                          for t, value in references.items()))
-            for i, key in enumerate(("position_m", "velocity_mps", "attitude_rad"))
+            key: dict(_distribution(errors[key]), missing_reasons=dict(missing[key]),
+                      reference_count=len(errors[key]) + sum(missing[key].values()))
+            for key in keys
         },
     )
 
@@ -716,7 +768,7 @@ def replay(cfg, records):
             split=config["split"], decisions=len(out),
             pose=_availability(out, "pose_valid"), load=_availability(out, "load_valid"),
             alignment=_availability(out, "alignment_failed", valid=False),
-            scores=_score(out, references),
+            scores=_score(out, references, cfg["alignment_bound_ns"], cfg["reference"]),
         )
 
     evaluated = [row for row in rows if row["split"] != "calibration"]
@@ -728,11 +780,15 @@ def replay(cfg, records):
                                   age_ns=_distribution([s["age_ns"] for s in source_rows]),
                                   latency_ns=_distribution([s["latency_ns"] for s in source_rows]))
     synthetic = cfg["kind"] == "SYNTHETIC"
-    real = "BLOCKED_DATA" if synthetic else (
-        "ANALYZED" if any(r["pose_valid"] for r in evaluated) else "BLOCKED_CONTRACT"
-    )
+    eligible = any(r["pose_valid"] for r in evaluated)
+    real = "BLOCKED_DATA" if synthetic else ("ANALYZED" if eligible else "BLOCKED_CONTRACT")
+    available_splits = {segment["split"] for segment in segments.values() if segment["pose"]["valid"]}
+    scope = "SYNTHETIC" if synthetic else "UNAVAILABLE"
+    if not synthetic and eligible:
+        scope = ("INDEPENDENT_EVALUATION" if {"evaluation", "calibration"} <= available_splits
+                 else "EXPLORATORY")
     return rows, dict(
-        data_kind=cfg["kind"], real_replay=real,
+        data_kind=cfg["kind"], real_replay=real, evaluation_scope=scope,
         kinematic_validation="NOT_EVALUATED" if synthetic else "UNRESOLVED",
         support_validation="NOT_EVALUATED" if synthetic else "UNRESOLVED",
         observation_evidence="FULL39D_RECORDED" if full and full == len(evaluated) else "KINEMATICS_ONLY",

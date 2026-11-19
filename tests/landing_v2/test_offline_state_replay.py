@@ -1,6 +1,7 @@
 """Analytic and adversarial acceptance cases for the simulator-free replay."""
 
 import copy
+import json
 import math
 
 import pytest
@@ -128,12 +129,13 @@ def test_dwell_uses_elapsed_distinct_evidence_and_resets():
     assert rows[3]["support_s"] == pytest.approx(.019)
 
 
-def test_out_of_order_missing_nonfinite_and_large_clock():
+@pytest.mark.parametrize("bad_position", [None, float("nan")])
+def test_out_of_order_missing_nonfinite_and_large_clock(bad_position):
     """Late old data and malformed payloads cannot create valid observations."""
     cfg = manifest()
     rows = frames(0) + frames(10) + [
         event("body", 5, at_ms=12, **POSE),
-        event("deck", 13, **dict(DECK, p_m=[None, 0, 0])),
+        event("deck", 13, **dict(DECK, p_m=[bad_position, 0, 0])),
         event("decision", 12), event("decision", 13), event("decision", 200),
     ]
     first, _ = replay(cfg, rows)
@@ -242,5 +244,107 @@ def test_synthetic_cli_is_repeatable_and_does_not_overwrite(tmp_path):
         "diagnostics.jsonl", "summary.json", "field_sources.json", "fingerprints.json", "timeline.png",
     }
     assert all(p.read_bytes() == (second / p.name).read_bytes() for p in first.iterdir())
+    summary = json.loads((first / "summary.json").read_text())
+    evaluation = summary["segments"]["a"]
+    assert summary["data_kind"] == "SYNTHETIC" and summary["full39d_decisions"] == 0
+    assert evaluation["pose"]["valid"] == evaluation["pose"]["denominator"] == 23
+    assert evaluation["load"]["valid"] == 19
+    assert evaluation["load"]["longest_observed_failure_ns"] == 30 * MS
+    scores = evaluation["scores"]
+    assert scores["first_touch"]["detected_ns"] == 30 * MS
+    assert scores["qualified_support"]["delay_interval_ns"] == [-20 * MS, -18 * MS]
+    assert scores["handover"]["detected_ns"] == 150 * MS
+    assert len(json.loads((first / "field_sources.json").read_text())["fields"]) == 39
     refusal = subprocess.run(base + ["--output-dir", str(first)], cwd=tmp_path, capture_output=True)
     assert refusal.returncode != 0
+
+
+def test_pose_only_with_unknown_mass_has_no_fabricated_load():
+    """Kinematics remain available with an unknown mass and absent force or IMU data."""
+    cfg = manifest()
+    cfg["model"]["mass_kg"] = None
+    cfg.update(imu=None, force_model=None)
+    [row], _ = replay(cfg, frames(0, force=False))
+    assert row["pose_valid"] and not row["residual_computable"]
+    assert row["load_proxy_n"] is None and row["load_lower_n"] is None
+
+
+@pytest.mark.parametrize("intervals", [
+    [(11, 25, 25), (5, 22, 26)],
+    [(0, 30, 30), (10, 11, 31), (12, 20, 32)],
+    [(11, 25, 25), (11, 25, 26)],
+])
+def test_conflicting_execution_never_qualifies_load(intervals):
+    """An out-of-order or duplicated timestamp cannot hide a contradictory active interval."""
+    records = frames(15, force=False, decision=False)
+    for i, (start, end, arrival) in enumerate(intervals):
+        records.append(event("actuator", start, at_ms=arrival, end_ns=end * MS,
+                             force_b_n=[0, 0, 1.962 if i != 1 else 9], execution_id=str(i)))
+    t = intervals[-1][2]
+    records += [event("imu", 15, at_ms=t, start_ns=15 * MS, acc_i_mps2=[0, 0, 10.81], alpha_b_rps2=None),
+                event("decision", t)]
+    [row], _ = replay(manifest(), records)
+    assert row["pose_valid"] and not row["load_valid"] and not row["qualified_support"]
+    assert "load_actuator_ambiguous" in row["reasons"]
+
+
+def test_relative_reference_requires_logger_clock_alignment():
+    """Shared pose-clock offset cancels between body and deck but not against logger truth."""
+    cfg = manifest()
+    cfg["clocks"]["nav"] = dict(offset_ns=0, uncertainty_ns=20 * MS, evidence="bound only")
+    for key in ("body", "deck"):
+        cfg["sources"][key]["clock"] = "nav"
+    records = [event("body", 100, at_ms=120, **POSE), event("deck", 100, at_ms=120, **DECK),
+               event("decision", 120), dict(kind="reference", segment="a", event="relative_state",
+                                           time_ns=100 * MS, e_d_m=[0, 0, 0], u_d_mps=None,
+                                           relative_q_wxyz=None)]
+    [row], summary = replay(cfg, records)
+    assert row["pose_valid"]
+    score = summary["segments"]["a"]["scores"]["relative_errors"]["position_m"]
+    assert score["reference_count"] == 1 and score["n"] == 0
+    assert score["missing_reasons"] == {"reference_clock_uncertain": 1}
+
+
+def test_uncalibrated_force_preserves_residual_withholds_full39d():
+    """A numeric force residual is insufficient for support or actor evidence without calibration."""
+    cfg = manifest()
+    cfg["force_model"]["calibrated"] = False
+    [row], summary = replay(cfg, frames(0, memory=True))
+    assert row["pose_valid"] and row["residual_computable"] and row["load_proxy_n"] == pytest.approx(.2)
+    assert not row["load_valid"] and not row["qualified_support"]
+    assert summary["observation_evidence"] == "KINEMATICS_ONLY"
+
+
+def test_empty_calibration_manifest_does_not_count_as_real_evidence():
+    """A declared but empty calibration run leaves the actual evaluation exploratory."""
+    cfg = manifest()
+    cfg["kind"] = "REAL"
+    cfg["segments"]["a"]["split"] = "evaluation"
+    cfg["segments"]["b"] = dict(cfg["segments"]["a"], capture_id="empty", split="calibration")
+    _, summary = replay(cfg, frames(0))
+    assert summary["real_replay"] == "ANALYZED"
+    assert summary["evaluation_scope"] == "EXPLORATORY"
+
+
+def test_invalid_arrival_does_not_backdate_supervisor_timeout():
+    """An invalid observation starts invalid time at its decision, without backdating."""
+    records = frames(0) + [event("deck", 20, **dict(DECK, p_m=[None, 0, 0]))]
+    records += [event("decision", t) for t in range(20, 121, 20)]
+    records += [row for t in range(130, 251, 10) for row in frames(t)]
+    rows, _ = replay(manifest(), records)
+    assert not any(row["supervisor_aborted"] for row in rows)
+    assert [row["elapsed_ns"] for row in rows if row["handover"]] == [250 * MS]
+
+
+def test_nonfinite_derived_acceleration_degrades_to_pose_only():
+    """A finite payload that overflows conversion never borrows a prior residual."""
+    cfg = manifest()
+    cfg["model"]["mass_kg"] = 1e-209
+    records = frames(0) + frames(10)
+    records[2]["force_b_n"] = [0, 0, 0]
+    records[7]["force_b_n"] = [0, 0, 1e100]
+    rows, _ = replay(cfg, records)
+    last = rows[-1]
+    assert last["pose_valid"] and last["pose_epoch_ns"] == 10 * MS
+    assert not last["load_valid"] and last["residual_normal_mps2"] is None
+    assert "load_nonfinite_derived_acceleration" in last["reasons"]
