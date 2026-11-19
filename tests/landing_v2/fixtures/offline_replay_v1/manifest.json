@@ -1,0 +1,162 @@
+{
+  "format": "real_state_replay_v1",
+  "kind": "SYNTHETIC",
+  "logger_clock": "host",
+  "clocks": {
+    "host": {
+      "offset_ns": 0,
+      "uncertainty_ns": 0,
+      "evidence": "analytic clock"
+    }
+  },
+  "sources": {
+    "body": {
+      "clock": "host",
+      "device": "synthetic body",
+      "fields": "fixture mapping"
+    },
+    "deck": {
+      "clock": "host",
+      "device": "synthetic deck",
+      "fields": "fixture mapping"
+    },
+    "imu": {
+      "clock": "host",
+      "device": "synthetic imu",
+      "fields": "fixture mapping"
+    },
+    "actuator": {
+      "clock": "host",
+      "device": "synthetic actuator",
+      "fields": "fixture mapping"
+    },
+    "memory": {
+      "clock": "host",
+      "device": "synthetic memory",
+      "fields": "fixture mapping"
+    }
+  },
+  "body": {
+    "world": "ENU",
+    "local_axes": "FLU",
+    "quaternion_order": "wxyz",
+    "quaternion_direction": "local_to_world",
+    "twist_axes": "world",
+    "q_sr_wxyz": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "r_sr_m": [
+      0,
+      0,
+      0
+    ],
+    "evidence": "analytic"
+  },
+  "deck": {
+    "world": "ENU",
+    "local_axes": "FLU",
+    "quaternion_order": "wxyz",
+    "quaternion_direction": "local_to_world",
+    "twist_axes": "world",
+    "q_sr_wxyz": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "r_sr_m": [
+      0,
+      0,
+      0
+    ],
+    "evidence": "analytic"
+  },
+  "model": {
+    "r_bf_m": [
+      0,
+      0,
+      -0.06
+    ],
+    "r_dc_m": [
+      0,
+      0,
+      0
+    ],
+    "mass_kg": 0.2,
+    "gravity_w_mps2": [
+      0,
+      0,
+      -9.81
+    ],
+    "evidence": "analytic point mass"
+  },
+  "imu": {
+    "kind": "specific_force",
+    "q_bi_wxyz": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "r_bi_m": [
+      0,
+      0,
+      0
+    ],
+    "bias_i_mps2": [
+      0,
+      0,
+      0
+    ],
+    "evidence": "analytic IMU"
+  },
+  "force_model": {
+    "evidence": "analytic executed force",
+    "calibrated": true
+  },
+  "reference": {
+    "evidence": "independent analytic fixture",
+    "definition": "imposed contact and sustained load",
+    "resolution_ns": 1000000,
+    "position_uncertainty_m": 0,
+    "velocity_uncertainty_mps": 0,
+    "attitude_uncertainty_rad": 0
+  },
+  "alignment_bound_ns": 1000000,
+  "continuity_gap_ns": 25000000,
+  "segments": {
+    "a": {
+      "start_ns": 0,
+      "task_start_ns": 0,
+      "capture_id": "analytic-A",
+      "split": "evaluation",
+      "control_history_evidence": null
+    },
+    "b": {
+      "start_ns": 250000000,
+      "task_start_ns": 250000000,
+      "capture_id": "analytic-calibration",
+      "split": "calibration",
+      "control_history_evidence": null
+    }
+  },
+  "input": {
+    "path": "synthetic.jsonl",
+    "sha256": "bd7be8edf105131b4518e484bc62dcc17c2ffbdd0d7b3fb7e92666e543ca866b",
+    "provenance": "Analytic SI point mass and fixture; no physical simulation",
+    "nominal_rates_hz": {
+      "body": 100,
+      "deck": 100,
+      "imu": 100,
+      "actuator": 100,
+      "decision": 100
+    },
+    "sample_span_ns": [
+      0,
+      260000000
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "task": "real_state_replay_v1",
+  "base": "7b633dc65ec20d74c32d81bb2656f9869fe482f1",
+  "roots": [
+    "/home/wlsea1/quadcopter_waypoint",
+    "/home/wlsea1/quadcopter_waypoint-stage-confirmation"
+  ],
+  "scope": "Project files and named outputs with dependency/worktree internals excluded; docs name no accessible physical capture directory.",
+  "native": [],
+  "real_inputs": [],
+  "result": "BLOCKED_DATA",
+  "counts": {
+    "SIM_LEDGER": 336,
+    "SIM_TRACE": 271
+  },
+  "history_metadata": {
+    "SIM_TRACE": {
+      "classification": "SIMULATION",
+      "device": "Isaac Lab / PhysX simulated flight",
+      "fields": "Historical solved samples or actor traces; see original runner manifest",
+      "timing": "Simulated timestep / index; physical sample and arrival clock evidence absent",
+      "units_frames": "Historical simulation contract; no real sensor frames",
+      "calibration": "Simulation configuration",
+      "independent_reference": "Simulation-only truth when present",
+      "supports": [],
+      "missing": "Real capture, real clock, rig calibration and independent physical reference"
+    },
+    "SIM_LEDGER": {
+      "classification": "SIMULATION",
+      "device": "Isaac Lab / evaluation or training logger",
+      "fields": "Episode, update or aggregate data; no raw sensor mapping",
+      "timing": "Experiment indices, episode-relative stamps when present; no sample-arrival pairs",
+      "units_frames": "Historical simulation report-specific",
+      "calibration": null,
+      "independent_reference": null,
+      "supports": [],
+      "missing": "Raw physical sensors and provenance"
+    }
+  },
+  "history_index": "inventory.jsonl.gz",
+  "checkpoint": {
+    "path": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
+    "sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
+    "actor_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+    "rms_source": "Frozen stage-confirmation manifest",
+    "used_for_inference": false
+  }
+}
