@@ -37,10 +37,11 @@ def validate_cells(manifest, envelope):
 class Journal:
     """Append admission, call, return and terminal records before advancing the runner."""
 
-    def __init__(self, stream, task):
-        """Bind the line-buffered journal and read-only task evidence for the single row."""
+    def __init__(self, stream, task, attempts_cap=320):
+        """Bind the journal, single-row task evidence and session admission limit."""
         self.stream = stream
         self.task = task
+        self.attempts_cap = attempts_cap
         self.active = None
         self.invoked = self.returned = 0
         self.attempts = set()
@@ -59,11 +60,11 @@ class Journal:
         self.record("cell_start", label=self.label, **spec)
 
     def admit_episode(self, panel, profile, seed):
-        """Reserve a unique slot and fingerprint the realized reset and exogenous inputs."""
+        """Reserve the next slot within the session cap and fingerprint its realized scene."""
         from quadcopter_waypoint.landing_v2.checkpoint import digest
 
         key = panel, profile, seed
-        if (self.active is not None or key in self.attempts or len(self.attempts) >= 320
+        if (self.active is not None or key in self.attempts or len(self.attempts) >= self.attempts_cap
                 or panel != self.label or profile != self.spec["profile"]
                 or seed != self.spec["seeds"][self.index] or seed != int(self.task.scene_seed[0])):
             raise ValueError("Unexpected method-value admission")
@@ -116,8 +117,8 @@ class Journal:
         self.index += 1
 
 
-def verify_runtime(args, task, manifest):
-    """Check the actual CPU backend, reset qualification and frozen source before stepping."""
+def verify_runtime(args, task, manifest, manifest_path=BENCH / "manifest.json"):
+    """Return runtime evidence after checking the CPU backend and frozen manifest/source."""
     import isaaclab
 
     installed = Path(isaaclab.__file__).resolve().parent
@@ -128,7 +129,8 @@ def verify_runtime(args, task, manifest):
             or subprocess.check_output([*sdk, "status", "--porcelain"])
             or not args.headless or args.video or task.sim.has_gui()
             or args.device != "cpu" or task.device != "cpu" or task.num_envs != 1
-            or args.seed != 4000 or args.profile != "combined_warm"
+            or args.seed != manifest.get("launch_seed", 4000)
+            or args.profile != manifest.get("launch_profile", "combined_warm")
             or args.output_dir != Path(manifest["output"])
             or sys.executable != manifest["interpreter"]
             or task.cfg.state_source != "sensor_emulated"
@@ -140,14 +142,14 @@ def verify_runtime(args, task, manifest):
     subprocess.run(["git", "diff", "--quiet", manifest["qualified_source"], "--",
                     "source", "configs", "scripts/landing/_runtime.py"], check=True, cwd=ROOT)
     subprocess.run(["git", "diff", "--quiet", "HEAD", "--",
-                    "scripts/landing/method_value_v1.py", str(BENCH / "manifest.json")],
+                    "scripts/landing/method_value_v1.py", str(manifest_path)],
                    check=True, cwd=ROOT)
     for path, expected in {**manifest["config_sha256"], **manifest["evidence_sha256"]}.items():
         if sha256(ROOT / path) != expected:
             raise ValueError(f"Frozen evidence/config mismatch: {path}")
     return dict(source_commit=head, isaaclab_commit=sdk_commit, isaaclab=str(installed),
                 interpreter=sys.executable, interpreter_version=sys.version,
-                manifest_sha256=sha256(BENCH / "manifest.json"),
+                manifest_sha256=sha256(manifest_path),
                 argv=sys.argv, config=task.cfg.to_dict())
 
 

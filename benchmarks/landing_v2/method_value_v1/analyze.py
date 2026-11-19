@@ -107,11 +107,14 @@ def contact_snapshot(sample, index):
                 height_m=sample["error"][2], normal_mps=sample["velocity"][2],
                 normal_abs_mps=abs(sample["velocity"][2]), tangent_mps=math.hypot(*sample["velocity"][:2]),
                 angle_rad=sample["angle"], angular_rps=sample["angular_speed"],
-                force_n=sample["force"], load_proxy_n=sample["load_proxy_n"] if sample["load_valid"] else None)
+                force_n=sample.get("force"), load_proxy_n=sample["load_proxy_n"] if sample["load_valid"] else None)
 
 
-def audit_episode(row, initial, steps, seed, fixed_stage):
-    """Audit the original outcome and derive timing, authority and contact evidence from the trace."""
+def audit_episode(row, initial, steps, seed, fixed_stage, *, check_force=True):
+    """Audit a settled N1 episode and derive contact, control and timing evidence from its trace.
+
+    Pass check_force=False only to audit outcomes with unavailable force telemetry.
+    """
     if not (steps and row["scenario_seed"] == seed and row["terminated"] and not row["truncated"]
             and len(initial["observation"]) == 39
             and steps[0]["observation"][0] == initial["observation"]):
@@ -145,7 +148,7 @@ def audit_episode(row, initial, steps, seed, fixed_stage):
                              or contact["velocity_d_mps"] != row["first_contact_velocity_mps"]))):
         raise ValueError("First detected contact disagrees with the original episode row")
     if contact:
-        contact["peak_force_n"] = row["max_force_n"]
+        contact["peak_force_n"] = row["max_force_n"] if check_force else None
 
     support = first_index(samples, lambda s: s["true_support_s"] >= .12 - 1e-9)
     lock = first_index(samples, lambda s: not s["next_authority"] and not s["aborted"])
@@ -190,7 +193,7 @@ def audit_episode(row, initial, steps, seed, fixed_stage):
     restricted = sum(s["reference_limited"][0] for _, s in flight)
     if not math.isclose(restricted / len(samples), row["saturation_fraction"], abs_tol=1e-7):
         raise ValueError("Reference restriction counter mismatch")
-    if not math.isclose(max(s["force"] for s in samples), row["max_force_n"], abs_tol=1e-7):
+    if check_force and not math.isclose(max(s["force"] for s in samples), row["max_force_n"], abs_tol=1e-7):
         raise ValueError("Peak force counter mismatch")
     return dict(
         time_score_s=time_of(kept) if won else 10.,
