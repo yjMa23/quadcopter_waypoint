@@ -454,11 +454,12 @@ def verify_sync(sync, clock_s, index, native_ticks):
 class RecoveryLedger(Ledger):
     """Connect existing bounded public accounting to the 100 Hz audit stream."""
 
-    def __init__(self, stream, audit_stream, used, manifest):
-        """Bind native solver accounting and the bounded causal history for one Kit worker."""
+    def __init__(self, stream, audit_stream, used, manifest, *, sample_check=check_sample):
+        """Bind native accounting, causal history and the applicable sample qualification."""
         super().__init__(stream, used, manifest["budget"])
         self.audit_stream = audit_stream
         self.manifest = manifest
+        self.sample_check = sample_check
         self.pairs = {}
         self.subscription = None
         self.recent = deque(maxlen=3)
@@ -491,7 +492,7 @@ class RecoveryLedger(Ledger):
             self.recent.clear()
             self.resets += 1
         source = None if reset else self.recent[-min(2, len(self.recent))]
-        for key, value in check_sample(row, self.last_row, self.manifest["tolerance"], source=source).items():
+        for key, value in self.sample_check(row, self.last_row, self.manifest["tolerance"], source=source).items():
             self.residuals[key] = max(self.residuals.get(key, 0.), value)
         self.recent.append(row)
         self.last_row = row
@@ -513,13 +514,15 @@ class RecoveryLedger(Ledger):
             raise ValueError("Actual public observation differs from the saved solved or reset observation")
 
 
-def probe(env, journal, spec, policy):
-    """Exercise the frozen actor for exactly the first 0.20 s at the original policy cadence."""
+def probe(env, journal, spec, policy, *, profile_settings=None):
+    """Exercise the frozen actor for the first 0.20 s using the registered profile settings."""
     import torch
 
     task = env.unwrapped
     profile, seed = spec["profile"], spec["seed"]
-    task.set_profile(profile, [seed], **profile_options(journal.manifest, spec))
+    if profile_settings is None:
+        profile_settings = profile_options(journal.manifest, spec)
+    task.set_profile(profile, [seed], **profile_settings)
     obs, _ = env.reset(seed=seed)
     journal.admit_episode(spec["slot"], profile, seed)
     with torch.no_grad():
@@ -543,16 +546,18 @@ def probe(env, journal, spec, policy):
                    transitions=journal.returned)
 
 
-def evaluate_slot(env, journal, spec, policy, output, *, evaluator_policy=None):
-    """Record one original evaluation, optionally supplying the actor for an experimental method ID."""
+def evaluate_slot(env, journal, spec, policy, output, *, evaluator_policy=None, profile_settings=None):
+    """Record one original evaluation with optional method dispatch and registered motion settings."""
     from quadcopter_waypoint.landing_v2.runner import evaluate
 
     destination = output / spec["slot"]
     if evaluator_policy is None:
         evaluator_policy = policy if spec["method"] == "u020" else "rules"
+    if profile_settings is None:
+        profile_settings = profile_options(journal.manifest, spec)
     result = evaluate(env, spec["profile"], evaluator_policy,
                       1, spec["seed"], destination, ledger=journal, panel=spec["slot"],
-                      profile_options=profile_options(journal.manifest, spec))
+                      profile_options=profile_settings)
     trace = destination / "trace.jsonl.gz"
     with gzip.open(trace, "rt") as stream:
         metrics = episode_metrics([json.loads(line) for line in stream], journal.terminal)
@@ -733,8 +738,9 @@ def trace_rows(output, terminal):
     return list(lines(trace))
 
 
-def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BENCH / "manifest.json"):
-    """Reconcile a worker's admission, raw solves, public transitions and causal evidence."""
+def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BENCH / "manifest.json",
+             sample_check=check_sample):
+    """Reconcile a worker's admission, raw solves, public transitions and matching sample checks."""
     launch = read_json(output / "launch.json")
     if (launch["slots"] != planned or launch["prior"] != dict(prior)
             or launch["manifest_sha256"] != sha256(manifest_path)):
@@ -839,7 +845,7 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
         if row["global_sample_id"] != callback_cursor or row["native_worker_ordinal"] != callback_cursor:
             raise ValueError(f"{name}: native sample sequence differs")
         if replay:
-            values = check_sample(row, previous, manifest["tolerance"],
+            values = sample_check(row, previous, manifest["tolerance"],
                                   source=None if reset else recent[-min(2, len(recent))])
             for key, value in values.items():
                 residuals[slot][key] = max(residuals[slot].get(key, 0.), value)

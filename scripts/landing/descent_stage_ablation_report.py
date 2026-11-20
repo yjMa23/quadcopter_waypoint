@@ -206,7 +206,7 @@ def summarize_phase(phase, slots, results):
     return dict(base_seed_count=len(family_rows), pairing=pairing, methods=totals, families=family_rows)
 
 
-def attempt_ledger(runs):
+def attempt_ledger(runs, *, slot_kinds=("development", "independent", "technical")):
     """Derive per-attempt costs and terminal state from each worker's append-only event journal."""
     from descent_stage_ablation_v1 import ledger_prefix
 
@@ -216,7 +216,7 @@ def attempt_ledger(runs):
         path = directory / "events.jsonl"
         ledger = {}
         init = 0
-        events, read_error = ledger_prefix(path)
+        events, read_error = ledger_prefix(path, slot_kinds=slot_kinds)
         errors = [] if read_error is None else [dict(event="ledger_read_error", error=read_error)]
         for event in events:
             kind = event["event"]

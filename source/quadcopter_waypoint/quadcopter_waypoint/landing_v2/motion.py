@@ -13,6 +13,19 @@ from quadcopter_waypoint.utils.physical_deck_attitude_math import (
 CONFIG_ROOT = Path(__file__).resolve().parents[4] / "configs/landing_v2"
 
 
+def initial_root_offset(seed, easy, target_xy_m):
+    """Return the legacy seeded root offset in deck FLU metres, from top centre."""
+    rng = np.random.default_rng(seed + 901)
+    radius = rng.uniform(0, 0.02 if easy else 0.30)
+    theta = rng.uniform(-np.pi, np.pi)
+    clearance = 0.25 if easy else rng.uniform(0.4, 1.0)
+    return [
+        radius * np.cos(theta) + target_xy_m[0],
+        radius * np.sin(theta) + target_xy_m[1],
+        clearance + 0.035,
+    ]
+
+
 class DeckTrajectory:
     """Seeded constant translation plus sinusoidal heave/XYZ attitude, sampled without writes."""
 

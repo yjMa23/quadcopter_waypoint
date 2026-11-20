@@ -1,0 +1,365 @@
+{
+  "status": "SOURCE_PROVENANCE_VERIFIED",
+  "source_class": "Public computed hydrodynamic data",
+  "repository": "https://github.com/cybergalactic/MSS",
+  "commit": "e466aea78a264a3c93567c11862441940aeb6b7f",
+  "immutable_files": [
+    {
+      "upstream_path": "HYDRO/vessels_capytaine/otter/otter_80kg.mat",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/otter/otter_80kg.mat",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/otter/otter_80kg.mat",
+      "archive_path": "source/otter_80kg.mat",
+      "sha256": "778e7e7a9965c8f6e832fd2aa34b34d862bcf6ccd7d3ab5ca9c748d0a4c7833a",
+      "bytes": 381365
+    },
+    {
+      "upstream_path": "HYDRO/vessels_capytaine/Capytaine-Vessels.md",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/Capytaine-Vessels.md",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/HYDRO/vessels_capytaine/Capytaine-Vessels.md",
+      "archive_path": "source/Capytaine-Vessels.md",
+      "sha256": "af993694326115be4b491044563d203dbc0ff7e885e6955e24afc8051435ffbe",
+      "bytes": 6109
+    },
+    {
+      "upstream_path": "LIBRARY/environment/waveInitialization.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveInitialization.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveInitialization.m",
+      "archive_path": "source/waveInitialization.m",
+      "sha256": "7a9cf441aff4dda13da7a24cbf07a77a2a37255224809281f31b08265bc78fde",
+      "bytes": 11854
+    },
+    {
+      "upstream_path": "LIBRARY/environment/waveMotionRAO.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveMotionRAO.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveMotionRAO.m",
+      "archive_path": "source/waveMotionRAO.m",
+      "sha256": "35e18d946af777e6ddd371b648180321fd732f9749a1a0929ce062c144e24f1b",
+      "bytes": 6359
+    },
+    {
+      "upstream_path": "CRAFT/USV/SIMotter.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/CRAFT/USV/SIMotter.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/CRAFT/USV/SIMotter.m",
+      "archive_path": "source/SIMotter.m",
+      "sha256": "a8a62ebdd3bc94af0224bd12b7329bcb77b52cfbc0a6724d35ce294cf4b2f14a",
+      "bytes": 30797
+    },
+    {
+      "upstream_path": "LICENSE",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LICENSE",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LICENSE",
+      "archive_path": "source/LICENSE",
+      "sha256": "922bb433450a9e39368009c29db7b07857520b8e3aad20797f5dc082df6dcce1",
+      "bytes": 1071
+    },
+    {
+      "upstream_path": "LIBRARY/environment/waveDirectionalSpectrum.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveDirectionalSpectrum.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveDirectionalSpectrum.m",
+      "archive_path": "source/waveDirectionalSpectrum.m",
+      "sha256": "02dde1e5e5386c114a9127ef53f0b018f29202de977d1df5038247ba4f7c31e2",
+      "bytes": 6858
+    },
+    {
+      "upstream_path": "LIBRARY/environment/waveEncounterPhase.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveEncounterPhase.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveEncounterPhase.m",
+      "archive_path": "source/waveEncounterPhase.m",
+      "sha256": "9a842662e76f11ec21d18fd91aaf152617991c0e60ba0f04dadd5d1208f3d720",
+      "bytes": 1583
+    },
+    {
+      "upstream_path": "LIBRARY/environment/waveSpectrum.m",
+      "upstream_url": "https://github.com/cybergalactic/MSS/blob/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveSpectrum.m",
+      "retrieval_url": "https://raw.githubusercontent.com/cybergalactic/MSS/e466aea78a264a3c93567c11862441940aeb6b7f/LIBRARY/environment/waveSpectrum.m",
+      "archive_path": "source/waveSpectrum.m",
+      "sha256": "0a83422b8ac69863cf27595228f348a5f78e0a619786f099bd3c21a6e0c5caee",
+      "bytes": 9132
+    }
+  ],
+  "motion_file_expected_sha256": "778e7e7a9965c8f6e832fd2aa34b34d862bcf6ccd7d3ab5ca9c748d0a4c7833a",
+  "license": {
+    "identifier": "MIT",
+    "copyright": "Copyright (c) 2004 Thor I. Fossen",
+    "license_archive": "source/LICENSE"
+  },
+  "vessel": {
+    "model": "Otter USV, twin-hull surface craft",
+    "source_case": "otter_80kg",
+    "computed_by": "Capytaine",
+    "nominal_mass_kg": 80.0,
+    "simotter_source_load_context": "SIMotter loads the same 80 kg file for wave forces and selects 25 kg of payload. The vessel catalogue identifies 55 kg hull and 80 kg loaded datasets. This experiment relies on the fixed 80 kg motion table.",
+    "source_gravity_mps2": 9.81,
+    "source_water_density_kg_per_m3": 1025.0,
+    "source_cg_relative_to_co_fsd_m": [
+      0.1375,
+      0.0,
+      -0.1039
+    ],
+    "hydrodynamic_reference": "CG"
+  },
+  "motion_rao": {
+    "matlab_fields": [
+      "vessel.motionRAO.w",
+      "vessel.motionRAO.amp",
+      "vessel.motionRAO.phase"
+    ],
+    "matlab_axes_per_dof": [
+      "angular frequency",
+      "relative propagation direction",
+      "forward speed"
+    ],
+    "matlab_shape_per_dof": [
+      76,
+      36,
+      1
+    ],
+    "dof_order": [
+      "surge",
+      "sway",
+      "heave",
+      "roll",
+      "pitch",
+      "yaw"
+    ],
+    "amplitude_units_by_dof": [
+      "m/m",
+      "m/m",
+      "m/m",
+      "rad/m",
+      "rad/m",
+      "rad/m"
+    ],
+    "source_phase_unit": "rad",
+    "frequencies_rad_s": [
+      0.2,
+      0.4,
+      0.6,
+      0.8,
+      1.0,
+      1.2,
+      1.5,
+      1.8,
+      2.0,
+      2.25,
+      2.5,
+      2.75,
+      3.0,
+      3.25,
+      3.5,
+      3.75,
+      4.0,
+      4.25,
+      4.5,
+      4.6,
+      4.7,
+      4.8,
+      4.9,
+      5.0,
+      5.1,
+      5.2,
+      5.3,
+      5.4,
+      5.5,
+      5.6,
+      5.7,
+      5.8,
+      5.9,
+      6.0,
+      6.1,
+      6.2,
+      6.3,
+      6.4,
+      6.5,
+      6.6,
+      6.7,
+      6.8,
+      6.9,
+      7.0,
+      7.1,
+      7.2,
+      7.3,
+      7.4,
+      7.5,
+      7.55,
+      7.6,
+      7.65,
+      7.7,
+      7.75,
+      7.8,
+      7.85,
+      7.9,
+      7.95,
+      8.0,
+      8.05,
+      8.1,
+      8.15,
+      8.2,
+      8.25,
+      8.3,
+      8.35,
+      8.4,
+      8.45,
+      8.5,
+      8.6,
+      8.7,
+      8.8,
+      8.9,
+      9.0,
+      9.25,
+      9.5
+    ],
+    "headings_rad": [
+      0.0,
+      0.17453292519943275,
+      0.34906585039886595,
+      0.5235987755982987,
+      0.6981317007977319,
+      0.8726646259971647,
+      1.0471975511965979,
+      1.2217304763960306,
+      1.3962634015954636,
+      1.5707963267948966,
+      1.7453292519943295,
+      1.9198621771937625,
+      2.0943951023931957,
+      2.2689280275926285,
+      2.443460952792061,
+      2.6179938779914944,
+      2.792526803190927,
+      2.9670597283903604,
+      3.141592653589793,
+      3.316125578789226,
+      3.490658503988659,
+      3.665191429188092,
+      3.839724354387525,
+      4.014257279586958,
+      4.1887902047863905,
+      4.363323129985824,
+      4.537856055185257,
+      4.71238898038469,
+      4.886921905584122,
+      5.061454830783555,
+      5.235987755982988,
+      5.410520681182422,
+      5.585053606381854,
+      5.759586531581288,
+      5.934119456780721,
+      6.1086523819801535
+    ],
+    "forward_speed_grid_mps": [
+      0.0
+    ],
+    "model_frequency_unit": "rad/s",
+    "conversion_to_hz": "f = omega / (2*pi)",
+    "interpolation": "Linear in frequency and relative propagation direction on the real and imaginary parts of amp*exp(i*phase), equivalent to MSS sequential interpolation. The 2*pi column duplicates the zero column and the query direction wraps modulo 2*pi. Out-of-range frequencies are rejected."
+  },
+  "coordinates_and_phase": {
+    "source_body_and_mean_axes": "FSD/FRD, forward-starboard-down",
+    "source_global_heading_convention": "NED positive clockwise from north",
+    "project_world_axes": "ENU, east-north-up",
+    "project_body_axes": "FLU, forward-left-up",
+    "project_mean_yaw_deg": 0.0,
+    "source_ned_mean_heading_deg": 90.0,
+    "global_ned_to_enu": "[north,east,down] maps to [east,north,-down]",
+    "project_to_source_relative_propagation": "Project angles are propagation from body forward toward left. MSS directions are propagation from north toward east, subtracting heading, then wrapping modulo 2*pi. At this fixed mean heading, source relative propagation is -project angle modulo 2*pi. Source 0 means following seas and pi means head seas. A coming-from angle is the opposite direction (add pi in the same convention).",
+    "nominal_directions_deg": [
+      {
+        "project_flu_propagation": 0,
+        "source_ned_propagation": 90,
+        "source_fsd_relative_propagation": 0
+      },
+      {
+        "project_flu_propagation": 45,
+        "source_ned_propagation": 45,
+        "source_fsd_relative_propagation": 315
+      },
+      {
+        "project_flu_propagation": 90,
+        "source_ned_propagation": 0,
+        "source_fsd_relative_propagation": 270
+      }
+    ],
+    "source_translation_to_world_enu": "D=diag(1,-1,-1) maps CG translations from FSD mean axes into ENU at east heading. The time-dependent body attitude acts on fixed body offsets.",
+    "source_attitude_to_project_flu": "With source R=Rz(yaw)Ry(pitch)Rx(roll), D R D is project attitude. This is Rz(-yaw)Ry(-pitch)Rx(roll) at the fixed mean heading. World angular velocity is the vee of Rdot times R^T using project R.",
+    "incident_phase": "MSS uses cos(randomPhase + omega*t) for elevation at U=0.",
+    "response_phase": "MSS uses Re(amp_wave * H * exp(i*(randomPhase + omega*t))) with H=amp_rao*exp(i*phase_rao) and a shared randomPhase for all six DOFs. Rate multiplies the harmonic by i*omega. Time is seconds from reset.",
+    "independent_physical_wave_elevation_phase_origin": null,
+    "phase_scope": "The incident phase is a numerical convention from the pinned reference program. The source files provide no independent physical wave-elevation origin calibration. The hydrodynamic CG describes the motion point and cannot establish such a calibration."
+  },
+  "deck": {
+    "geometry_class": "Virtual diagnostic installation",
+    "contact_cuboid_size_m": [
+      0.5,
+      0.5,
+      0.04
+    ],
+    "body_flu_point_arms_from_cg_m": {
+      "cg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "top": [
+        0.0,
+        0.0,
+        0.3
+      ],
+      "com": [
+        0.0,
+        0.0,
+        0.27999999999999997
+      ],
+      "target": [
+        0.04,
+        -0.03,
+        0.3
+      ]
+    },
+    "deck_top_to_landing_target_flu_m": [
+      0.04,
+      -0.03,
+      0.0
+    ],
+    "position_rule": "p_P = p_CG + R r_CG,P",
+    "velocity_rule": "v_P = v_CG + omega_world cross (R r_CG,P)"
+  },
+  "project_wave_synthesis": {
+    "name": "MSS waveSpectrum(7) JONSWAP with DNV conversion factor",
+    "hs_m": 0.2,
+    "omega_peak_rad_s": 3.0,
+    "gamma": 3.3,
+    "forward_speed_mps": 0.0,
+    "mean_translation_mps": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "spreading": false,
+    "frequency_interval_count": 100,
+    "quantile_rule": "MSS 0.5%–99.5% spectral energy quantiles intersect RAO support",
+    "unclipped_quantiles_rad_s": [
+      2.134630589964082,
+      10.724502449849494
+    ],
+    "covered_band_rad_s": [
+      2.134630589964082,
+      9.5
+    ],
+    "quadrature": "100 equispaced midpoint intervals, no finite-band normalization",
+    "phase_rng": "NumPy Generator(PCG64), uniform [0, 2*pi)",
+    "mss_comparison": "Uses the source spectral density, quantile-band rule and harmonic convention. Fixed midpoint quadrature replaces MSS random frequencies within intervals. NumPy PCG64 supplies the archived project phase realizations.",
+    "nominal_variance_hs_over_4_squared_m2": 0.0025000000000000005,
+    "continuous_total_variance_m2": 0.0025060405061854076,
+    "continuous_band_variance_m2": 0.002473208603773217,
+    "continuous_out_of_band_variance_m2": 3.283190241219065e-05,
+    "discrete_variance_m2": 0.0024734756070195207
+  },
+  "known_scope": [
+    "Computed, first-order Capytaine response at zero forward speed for one 80 kg Otter case.",
+    "The pinned vessel catalogue requires validation against measurements for quantitative vessel predictions.",
+    "SIMotter is provenance for the case and typical wave settings. It applies force RAOs and is separate from this prescribed motion-RAO realization.",
+    "Measured motion, target-vessel geometry and hydrodynamics, and forward-speed response remain unqualified.",
+    "The virtual cuboid omits hull contact, vessel maneuvering, air wake, coupled wind/wave/current forces and motion feedback from the aircraft."
+  ]
+}

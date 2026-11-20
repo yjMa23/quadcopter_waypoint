@@ -395,14 +395,14 @@ def branch_proof(directory, settled):
     return proof
 
 
-def ledger_prefix(path):
-    """Read complete event rows up to any torn or missing record, retaining the exact error."""
+def ledger_prefix(path, *, slot_kinds=(*PHASES, "technical")):
+    """Read complete events through the first read or schema error for the registered slot kinds."""
     rows = []
     try:
         for row in lines(path):
             if not isinstance(row, dict) or not isinstance(row.get("event"), str):
                 raise ValueError("Invalid event record")
-            if row["event"] == "admit" and row.get("kind") not in (*PHASES, "technical"):
+            if row["event"] == "admit" and row.get("kind") not in slot_kinds:
                 raise ValueError("Invalid slot admission record")
             rows.append(row)
     except EVIDENCE_ERRORS as error:
@@ -412,7 +412,8 @@ def ledger_prefix(path):
 
 def stopped_phase(phase, directory, planned, errors):
     """Count observable work and retain verified trace terminals from before a technical stop."""
-    events, bad_row = ledger_prefix(directory / "events.jsonl")
+    events, bad_row = ledger_prefix(directory / "events.jsonl",
+                                    slot_kinds={spec["kind"] for spec in planned})
     spent = Counter(totals(events))
     if not spent["attempts"] and (directory / "launch.json").is_file():
         # The parent reserved the first attempt before allowing the child to construct Kit.

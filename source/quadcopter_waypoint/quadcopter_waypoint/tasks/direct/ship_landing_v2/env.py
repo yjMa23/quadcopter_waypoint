@@ -3,7 +3,6 @@
 
 """Composition-based hierarchical landing; ordinary DirectRLEnv owns every physics solve."""
 
-import numpy as np
 import omni.physx
 import torch
 import yaml
@@ -18,8 +17,9 @@ from quadcopter_waypoint.landing_v2.contracts import (
     TASK_ID,
     OBS_SCHEMA,
 )
-from quadcopter_waypoint.landing_v2.motion import CONFIG_ROOT
+from quadcopter_waypoint.landing_v2.motion import CONFIG_ROOT, initial_root_offset
 from quadcopter_waypoint.landing_v2.sea_deck_motion import make_trajectory
+from quadcopter_waypoint.landing_v2.vessel_deck_table import vessel_reset_pose
 from quadcopter_waypoint.landing_v2.observation import (
     ObservationProvider,
     ObservationEncoder,
@@ -62,6 +62,7 @@ class ShipLandingV2(DirectRLEnv):
         self.trajectory = make_trajectory(
             self.num_envs, self.device, cfg.profile, sea_waves=cfg.sea_waves, sea_config=cfg.sea_config
         )
+        self.vessel_initial_template = None
         xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
         self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
         self.driver = DeckDriver(self.deck, self.trajectory)
@@ -706,24 +707,18 @@ class ShipLandingV2(DirectRLEnv):
             self.reference = None
         deck = self.driver.read_state()
         state = self.robot.data.default_root_state[ids].clone()
-        for k, (i, seed) in enumerate(zip(ids.tolist(), seeds)):
-            rng = np.random.default_rng(seed + 901)
+        if self.vessel_initial_template is not None:
+            pose = torch.cat((deck.p_w[ids], deck.q_w[ids]), dim=1)
+            state[:] = vessel_reset_pose(pose, self.vessel_initial_template)
+        else:
             easy = self.trajectory.cfg["easy"]
-            radius = rng.uniform(0, 0.02 if easy else 0.30)
-            theta = rng.uniform(-np.pi, np.pi)
-            clearance = 0.25 if easy else rng.uniform(0.4, 1.0)
-            offset = state.new_tensor(
-                [
-                    radius * np.cos(theta) + self.vehicle.r_dc_m[0],
-                    radius * np.sin(theta) + self.vehicle.r_dc_m[1],
-                    clearance + 0.035,
-                ]
-            )
-            state[k, :3] = (
-                deck.p_w[i] + quat_apply(deck.q_w[i : i + 1], offset[None])[0]
-            )
-            state[k, 3:7] = state.new_tensor([1, 0, 0, 0])
-            state[k, 7:] = 0
+            for k, (i, seed) in enumerate(zip(ids.tolist(), seeds)):
+                offset = state.new_tensor(initial_root_offset(seed, easy, self.vehicle.r_dc_m[:2]))
+                state[k, :3] = (
+                    deck.p_w[i] + quat_apply(deck.q_w[i : i + 1], offset[None])[0]
+                )
+                state[k, 3:7] = state.new_tensor([1, 0, 0, 0])
+                state[k, 7:] = 0
         self.robot.write_root_pose_to_sim(state[:, :7], ids)
         # Keep the six zero twist components in sync with the reset packet's root-link cache.
         self.robot.write_root_link_velocity_to_sim(state[:, 7:], ids)
@@ -789,11 +784,20 @@ class ShipLandingV2(DirectRLEnv):
         """Request a sampling interruption after the next public step, without declaring task failure."""
         self.external_cut[env_ids] = True
 
-    def set_profile(self, profile, scenario_seeds, *, sea_waves=None, sea_config=None):
-        """Install a profile and optional frozen wave records; the caller must reset before stepping."""
-        self.trajectory = make_trajectory(
-            self.num_envs, self.device, profile, sea_waves=sea_waves, sea_config=sea_config
-        )
+    def set_profile(self, profile, scenario_seeds, *, sea_waves=None, sea_config=None,
+                    vessel_trajectory=None, vessel_initial_template=None):
+        """Install a profile, optional archived motion and reset template before the next reset."""
+        if vessel_trajectory is None and vessel_initial_template is None:
+            self.trajectory = make_trajectory(
+                self.num_envs, self.device, profile, sea_waves=sea_waves, sea_config=sea_config
+            )
+        elif (vessel_trajectory is not None and vessel_initial_template is not None
+              and self.num_envs == 1 and len(scenario_seeds) == 1
+              and sea_waves is None and sea_config is None):
+            self.trajectory = vessel_trajectory
+        else:
+            raise ValueError("Vessel profile requires one trajectory and one relative reset template")
+        self.vessel_initial_template = vessel_initial_template
         self.cfg.profile = profile
         self.cfg.scenario_seeds = list(scenario_seeds)
         self.cfg.sea_waves = sea_waves

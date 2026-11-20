@@ -292,12 +292,16 @@ class Ledger:
         """Save raw initial state and prevent unmatched second episodes before policy entry."""
         if (panel, profile, seed) != tuple(self.active[k] for k in ("slot", "profile", "seed")):
             raise ValueError("Unexpected public runner slot")
-        self.initial = initial_state(self.task, self.active, self.manifest)
+        self.initial = self.capture_initial_state()
         pair = (profile, seed)
         fingerprint = self.initial["fingerprint"]
         self.record("initial", **self.initial)
         if self.pairs.setdefault(pair, fingerprint) != fingerprint:
             raise ValueError(f"Reset/scenario pairing mismatch for {pair}")
+
+    def capture_initial_state(self):
+        """Return the realized reset fingerprint for the active historical profile."""
+        return initial_state(self.task, self.active, self.manifest)
 
     def finish_episode(self, panel, profile, seed, success):
         """Capture the original end row while the task still owns terminal diagnostics."""
@@ -307,8 +311,8 @@ class Ledger:
         self.terminal = row
 
 
-def initial_state(task, spec, manifest):
-    """Fingerprint realized motion, native reset state, causal observation and input settings."""
+def initial_state(task, spec, manifest, *, trajectory=None):
+    """Fingerprint the native reset and causal observation alongside its motion registration."""
     from quadcopter_waypoint.landing_v2.checkpoint import digest
 
     state = task.get_debug_state()
@@ -322,15 +326,16 @@ def initial_state(task, spec, manifest):
             or any(initial["deck_twist"]) or sensor["reset_age_s"] or len(obs) != 39
             or not all(map(math.isfinite, obs)) or obs[-1] != 10.0):
         raise ValueError("First-frame/native reset contract mismatch")
-    if profile in manifest["profiles"].values():
-        trajectory = dict(profile=task.trajectory.cfg, wave=manifest["waves"][str(seed)],
-                          response=manifest["sea_state"], statistics=task.trajectory.statistics(0))
-        if trajectory["statistics"] != manifest["motion_stats"][profile][str(seed)]:
-            raise ValueError("The realized motion differs from its frozen metrics")
-    else:
-        trajectory = {k: getattr(task.trajectory, k)[0].tolist()
-                      for k in ("origin", "velocity", "amplitude", "omega", "phase")}
-        trajectory["profile"] = task.trajectory.cfg
+    if trajectory is None:
+        if profile in manifest["profiles"].values():
+            trajectory = dict(profile=task.trajectory.cfg, wave=manifest["waves"][str(seed)],
+                              response=manifest["sea_state"], statistics=task.trajectory.statistics(0))
+            if trajectory["statistics"] != manifest["motion_stats"][profile][str(seed)]:
+                raise ValueError("The realized motion differs from its frozen metrics")
+        else:
+            trajectory = {k: getattr(task.trajectory, k)[0].tolist()
+                          for k in ("origin", "velocity", "amplitude", "omega", "phase")}
+            trajectory["profile"] = task.trajectory.cfg
     fields = dict(initial=initial, trajectory=trajectory, sensor=sensor, observation=obs)
     return dict(**fields, fingerprint=digest(fields))
 

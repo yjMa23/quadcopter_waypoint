@@ -1,0 +1,51 @@
+# Otter 运动来源诊断复算
+
+在隔离工作树根目录运行。复算使用归档文件，无需启动 Kit 或重新下载。
+
+```bash
+cd /home/wlsea1/quadcopter_waypoint-vessel-motion-source-v1
+vessel_python=/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python
+vessel_bench=benchmarks/landing_v2/vessel_motion_source_v1
+export OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1 MPLBACKEND=Agg
+export PYTHONPATH=/home/wlsea1/quadcopter_waypoint/.deps/physics-rate/site-packages:source/quadcopter_waypoint
+export ISAACLAB_ROOT=/home/wlsea1/aa-workspace/IsaacLab
+```
+
+## 从归档复算
+
+```bash
+vessel_check=$(mktemp -d)
+"$vessel_python" scripts/landing/vessel_motion_registration.py prepare --output-dir "$vessel_check"
+"$vessel_python" scripts/landing/vessel_motion_source_checks.py --static-translation-z-m 0 --output-dir "$vessel_check"
+"$vessel_python" scripts/landing/vessel_motion_source_v1.py rebuild --report-dir "$vessel_check"
+"$vessel_python" scripts/landing/vessel_motion_diagnostic_report.py --output-dir "$vessel_check"
+for artifact in scenarios.json slots.csv numerical_validation.json vessel_motion.png \
+  qualification.json attempt_ledger.json summary.json formal_comparison.png; do
+  cmp "$vessel_bench/$artifact" "$vessel_check/$artifact" || exit 1
+done
+diff -qr "$vessel_bench/inputs" "$vessel_check/inputs"
+```
+
+## 定向测试
+
+```bash
+"$vessel_python" -m pytest -q tests/landing_v2 \
+  --ignore=tests/landing_v2/test_training.py \
+  --ignore=tests/landing_v2/test_support_load_ppo.py \
+  tests/test_deck_kinematic_motion.py tests/test_sea_state_motion.py \
+  tests/test_sea_state_profiles.py tests/test_sea_state_task_contract.py
+```
+
+## 已登记的物理执行
+
+以下命令记录原运行入口。执行前先提交源码，在 `freeze` 后提交登记文件。已启动的阶段以原始账本为准，并拒绝重复启动。
+
+```bash
+"$vessel_python" scripts/landing/vessel_motion_registration.py freeze --source-commit "$(git rev-parse HEAD)"
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
+  "$vessel_python" scripts/landing/vessel_motion_source_v1.py run qualification
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
+  "$vessel_python" scripts/landing/vessel_motion_source_v1.py run formal
+```
+
+物理回放使用每次求解的原生采样、原始 runner trace、冻结登记和方法身份。复算命令核对输入散列、预算、先后时序以及严格配对指纹。
