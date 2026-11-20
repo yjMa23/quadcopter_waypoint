@@ -1,0 +1,6 @@
+{
+  "error": "ValueError('reset contact: episode 2 sample 0 (global 698)')",
+  "run_completed": false,
+  "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+  "worker": "anchors"
+}

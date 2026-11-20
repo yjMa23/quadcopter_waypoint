@@ -1,0 +1,359 @@
+{
+  "automatic_reset": {
+    "consumed": {
+      "arrival_time_s": 6.96,
+      "body": {
+        "omega_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p_w": [
+          -0.09997397661209106,
+          -0.024760983884334564,
+          1.1669161319732666
+        ],
+        "q_w": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "v_w": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "deck": {
+        "omega_w": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "p_w": [
+          -0.10953176021575928,
+          0.10062622278928757,
+          0.3758029043674469
+        ],
+        "q_w": [
+          0.9991572499275208,
+          0.0169095266610384,
+          -0.026132676750421524,
+          -0.026757173240184784
+        ],
+        "v_w": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "episode_id": 2,
+      "episode_sample_id": 0,
+      "imu_acc_w": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "packet_id": 698,
+      "predicted_acc_w": [
+        0.0,
+        0.0,
+        -9.8100004196167
+      ],
+      "sample_id": 696,
+      "sample_time_s": 6.96,
+      "valid": true
+    },
+    "episode_sample_id": 0,
+    "episode_time_s": 0.0,
+    "estimate": {
+      "age_s": 0.0,
+      "contact_estimate": false,
+      "e_d": [
+        0.015147235244512558,
+        -0.06802647560834885,
+        0.7582019567489624
+      ],
+      "sample_time_s": 6.96,
+      "u_d": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "valid": true
+    },
+    "evaluator": {
+      "elapsed_s": 0.0,
+      "failure": false,
+      "failure_code": 0,
+      "last_sample": 696,
+      "retention_s": 0.0,
+      "samples": 0,
+      "state": 0,
+      "success": false,
+      "support_confirmed": false,
+      "support_s": 0.0,
+      "terminal_events": {
+        "failure_event_count": 0,
+        "reason_code": 0,
+        "success_event_count": 0
+      },
+      "unload_s": 0.0
+    },
+    "global_sample_id": 698,
+    "global_time_s": 6.979999843984842,
+    "pending_packet_ids": [],
+    "raw_contact_force_n": 0.2771618664264679,
+    "truth": {
+      "e_d": [
+        0.015147235244512558,
+        -0.06802647560834885,
+        0.7582019567489624
+      ],
+      "e_dot_d": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "p_c_w": [
+        -0.0712212324142456,
+        0.0685122162103653,
+        0.37679988145828247
+      ],
+      "p_f_w": [
+        -0.09997397661209106,
+        -0.024760983884334564,
+        1.1319161653518677
+      ],
+      "u_d": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "v_c_w": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "v_f_w": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "checks": {
+    "calls_invoked": 174,
+    "calls_returned": 173,
+    "error": "ValueError('reset contact: episode 2 sample 0 (global 698)')",
+    "max_residuals": {
+      "IMU acceleration": 0.0,
+      "SDK body-link pose": 0.0,
+      "SDK body-link twist": 0.0,
+      "causal age": 4.614364446098307e-16,
+      "commanded interval twist": 2.995169888511673e-06,
+      "control reference expiry": 3.7470027081099033e-16,
+      "control reference time": 0.0,
+      "deck COM offset": 0.0,
+      "deck target pose": 4.164886278925413e-09,
+      "deck-top pose": 1.6066266983472133e-08,
+      "deck-top twist": 1.8613476870932288e-09,
+      "episode clock": 1.0391687510491465e-13,
+      "estimated e_d": 1.0868673994135492e-07,
+      "estimated packet timestamp": 0.0,
+      "estimated u_d": 3.65163849158634e-08,
+      "generated packet arrival": 0.0,
+      "generated packet sample time": 0.0,
+      "global clock advance": 2.2351741811588166e-10,
+      "native deck interval twist": 1.4516426471268898e-06,
+      "native point e_d": 1.0868673994135492e-07,
+      "native point e_dot_d": 3.988743657590277e-08,
+      "native point p_c_w": 1.512439923301301e-08,
+      "native point p_f_w": 6.06258125923631e-08,
+      "native point u_d": 3.65163849158634e-08,
+      "native point v_c_w": 1.909296068469679e-09,
+      "native point v_f_w": 7.378973543303857e-09,
+      "packet body omega_w": 0.0,
+      "packet body pose": 0.0,
+      "packet body v_w": 0.0,
+      "packet deck omega_w": 0.0,
+      "packet deck pose": 0.0,
+      "packet deck v_w": 0.0,
+      "policy observation": 4.577636740776825e-07,
+      "prior IMU velocity": 0.0,
+      "reset action": 0.0,
+      "reset authority memory": 0.0,
+      "reset body twist": 0.0,
+      "reset force_b_n": 0.0,
+      "reset torque_b_nm": 0.0,
+      "sample duration": 0.0,
+      "saved IMU velocity": 0.0,
+      "task clock": 0.0
+    },
+    "native_solves": 698,
+    "solved_prefix_passed": 696
+  },
+  "contact_data_at_reset": "Last solved PhysX contact cache read after reset, with no new solve",
+  "last_solved": {
+    "consumed": {
+      "arrival_time_s": 6.96,
+      "body": {
+        "omega_w": [
+          -0.05026143044233322,
+          -0.3438988924026489,
+          0.025297313928604126
+        ],
+        "p_w": [
+          0.10663596540689468,
+          -0.06765637546777725,
+          0.38543638586997986
+        ],
+        "q_w": [
+          0.9996946454048157,
+          -0.006213775835931301,
+          0.015484767034649849,
+          0.018231531605124474
+        ],
+        "v_w": [
+          0.017345404252409935,
+          -0.020491084083914757,
+          0.03431323543190956
+        ]
+      },
+      "deck": {
+        "omega_w": [
+          0.02133341133594513,
+          -0.02697615697979927,
+          0.03635438159108162
+        ],
+        "p_w": [
+          0.04270632937550545,
+          -0.03903554752469063,
+          0.3720225393772125
+        ],
+        "q_w": [
+          0.9986200928688049,
+          -0.007234353106468916,
+          0.015167661011219025,
+          -0.04975639656186104
+        ],
+        "v_w": [
+          0.021145228296518326,
+          -0.02065865322947502,
+          0.025354227051138878
+        ]
+      },
+      "episode_id": 1,
+      "episode_sample_id": 694,
+      "imu_acc_w": [
+        0.020704790949821472,
+        -0.039391592144966125,
+        0.059698522090911865
+      ],
+      "packet_id": 695,
+      "predicted_acc_w": [
+        0.0,
+        0.0,
+        -9.8100004196167
+      ],
+      "sample_id": 694,
+      "sample_time_s": 6.94,
+      "valid": true
+    },
+    "episode_sample_id": 696,
+    "episode_time_s": 6.959999999999896,
+    "estimate": {
+      "age_s": 0.019999999999999574,
+      "contact_estimate": true,
+      "e_d": [
+        0.026047397404909134,
+        0.007648100610822439,
+        -0.0199813824146986
+      ],
+      "sample_time_s": 6.94,
+      "u_d": [
+        0.007003884296864271,
+        -0.002395732095465064,
+        0.008514435030519962
+      ],
+      "valid": true
+    },
+    "evaluator": {
+      "elapsed_s": 6.959999999999896,
+      "failure": false,
+      "failure_code": 0,
+      "last_sample": 696,
+      "retention_s": 1.0000000000000007,
+      "samples": 696,
+      "state": 2,
+      "success": true,
+      "support_confirmed": true,
+      "support_s": 0.16,
+      "terminal_events": {
+        "failure_event_count": 0,
+        "reason_code": 0,
+        "success_event_count": 0
+      },
+      "unload_s": 0.4100000000000002
+    },
+    "global_sample_id": 698,
+    "global_time_s": 6.979999843984842,
+    "pending_packet_ids": [
+      696,
+      697
+    ],
+    "raw_contact_force_n": 0.2771618664264679,
+    "truth": {
+      "e_d": [
+        0.026047121733427048,
+        0.007647683843970299,
+        -0.019981661811470985
+      ],
+      "e_dot_d": [
+        0.006681361701339483,
+        -0.0038124225102365017,
+        0.007637514267116785
+      ],
+      "p_c_w": [
+        0.07996310293674469,
+        -0.07325370609760284,
+        0.3718218505382538
+      ],
+      "p_f_w": [
+        0.10601571947336197,
+        -0.06846944242715836,
+        0.35097530484199524
+      ],
+      "u_d": [
+        0.006909064017236233,
+        -0.0023935220669955015,
+        0.008477399125695229
+      ],
+      "v_c_w": [
+        0.022395798936486244,
+        -0.019300756976008415,
+        0.025026924908161163
+      ],
+      "v_f_w": [
+        0.029290707781910896,
+        -0.022259121760725975,
+        0.03333587944507599
+      ]
+    }
+  },
+  "observed_episode_events_s": {
+    "estimated_touch": 5.22,
+    "first_zero_output": 5.96,
+    "retention_success_latch": 6.96,
+    "supervisor_lock": 5.56,
+    "support_confirmed": 5.52,
+    "touch": 5.2
+  },
+  "slot": "anchor/combined_centered_h090/60000/u020",
+  "source_sha256": {
+    "events.jsonl": "b463e52862dbe558f870d15d2f01e8bb523d9f98eebddc750b2bc6cfd79ed6f1",
+    "samples.jsonl.gz": "d22a2512c14613f34f07d93d5a04fae36d046767ea9d89306ac3d4b2fe61ee34"
+  },
+  "status": "TECHNICAL_STOP_BEFORE_FINAL_PUBLIC_RETURN"
+}

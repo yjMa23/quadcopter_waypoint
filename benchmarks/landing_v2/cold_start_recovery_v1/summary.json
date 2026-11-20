@@ -1,0 +1,1260 @@
+{
+  "ANCHOR_BASELINE": "INCOMPLETE",
+  "ANCHOR_REPEATABILITY": "INCOMPLETE",
+  "COLD_START_QUALIFICATION": "PASS",
+  "ENGINEERING_VALUE": "UNRESOLVED",
+  "FINAL_METHOD": "NOT_COMPLETE",
+  "FROZEN_POLICY_DIAGNOSTIC": "NOT_RUN",
+  "GOAL_STATUS": "BLOCKED_QUALIFICATION",
+  "PX4_CLOSED_LOOP": "NOT_RUN",
+  "REAL_REPLAY": "BLOCKED_DATA",
+  "REAL_SEA_SCENARIO_QUALIFICATION": "BLOCKED_MODEL_DATA",
+  "SCENARIO_EVIDENCE": "ENGINEERING_SURROGATE_ONLY",
+  "budget_limits": {
+    "anchor": 8,
+    "attempts": 74,
+    "formal": 48,
+    "physical": 64000,
+    "repeat": 2,
+    "technical": 12,
+    "transitions": 15000
+  },
+  "cells": {
+    "0": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "matched_pairs": 0,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        },
+        "u020": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        }
+      },
+      "pairs": [],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir000"
+    },
+    "45": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "matched_pairs": 0,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        },
+        "u020": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        }
+      },
+      "pairs": [],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir045"
+    },
+    "90": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {
+        "62000": "incomplete",
+        "62001": "incomplete",
+        "62002": "incomplete",
+        "62003": "incomplete",
+        "62004": "incomplete",
+        "62005": "incomplete",
+        "62006": "incomplete",
+        "62007": "incomplete"
+      },
+      "matched_pairs": 0,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        },
+        "u020": {
+          "failure_stages": {},
+          "first_touches": 0,
+          "reasons": {},
+          "strict_pair_rows": 0,
+          "successes": 0,
+          "truth_supports": 0
+        }
+      },
+      "pairs": [],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir090"
+    }
+  },
+  "cross_round": {
+    "anchor": 1,
+    "attempts": 17,
+    "formal": 0,
+    "physical": 1682,
+    "repeat": 0,
+    "technical": 12,
+    "transitions": 417
+  },
+  "current_round": {
+    "anchor": 1,
+    "attempts": 13,
+    "formal": 0,
+    "physical": 948,
+    "repeat": 0,
+    "technical": 12,
+    "transitions": 234
+  },
+  "physics_by_phase": {
+    "initialization": 14,
+    "policy_step": 1668
+  },
+  "runs": {
+    "anchors": {
+      "artifact_sha256": {
+        "completion.json": "a8a9a4d0feb164d7f98fe50639728a8a637dcbe406d3c0ae040fe916ebb831f1",
+        "events.jsonl": "b463e52862dbe558f870d15d2f01e8bb523d9f98eebddc750b2bc6cfd79ed6f1",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "19610141ce3a5ba6deaa0a80a3403abd0446dc214ecc3bf4602e858e7f21b405",
+        "samples.jsonl.gz": "d22a2512c14613f34f07d93d5a04fae36d046767ea9d89306ac3d4b2fe61ee34"
+      },
+      "completion": {
+        "error": "ValueError('reset contact: episode 2 sample 0 (global 698)')",
+        "run_completed": false,
+        "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+        "worker": "anchors"
+      },
+      "delta": {
+        "anchor": 1,
+        "attempts": 1,
+        "physical": 698,
+        "transitions": 174
+      },
+      "errors": [
+        "ValueError('reset contact: episode 2 sample 0 (global 698)')"
+      ],
+      "finished_before_error": [],
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 696
+      },
+      "worker": "anchors"
+    },
+    "probe-02": {
+      "artifact_sha256": {
+        "completion.json": "e56d253fcbd123ed22f4eee146eb877a8cc91e2caadd332848f4ae6c12cf7999",
+        "events.jsonl": "a7ae659d13321233389a239bd6c01a34f851222cd0c682a1cfc36bb12f219853",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "b4b47f379d5bad8c2a879c87ed868327cb2ed592855740853ea5a767ecf10100",
+        "samples.jsonl.gz": "a603c0f5d2af329e988ae8530757aaf520add7cce2f016b54f9a73fa8a753acb"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 8,
+          "historical": 4,
+          "physical": 818,
+          "technical": 4,
+          "transitions": 203
+        },
+        "run_completed": true,
+        "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+        "worker": "probe-02"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "worker": "probe-02"
+    },
+    "probe-03": {
+      "artifact_sha256": {
+        "completion.json": "825158506ed7e02888d4ad5c651cabafa335c33eea87cc2e3a78063fd700aa9c",
+        "events.jsonl": "5d660d9e7f95b36b299481e0fc66b5af2a6a67847d87f9931caced8135763579",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "800f8c1659cc67f35e2ac8c3edc6a733ec454d05fa6638c8ae7f74e486b852b2",
+        "samples.jsonl.gz": "7e5551b60060b2464a6e7f17e2314891ee3b211aa0cf9bf8f80b7f75a9ce4ecd"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 10,
+          "historical": 4,
+          "physical": 860,
+          "technical": 6,
+          "transitions": 213
+        },
+        "run_completed": true,
+        "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+        "worker": "probe-03"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "worker": "probe-03"
+    },
+    "probe-04": {
+      "artifact_sha256": {
+        "completion.json": "c0f4bf83dea9274f2bf48dbdaf76061e36b24a35b3bcb95ed3d79cf41767db15",
+        "events.jsonl": "cd50728b7f9e72c659a56a0a38cf67201cfd16750e86ddb3cc3c802f03be2aec",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "f0f1203b445b797bde3d2cd8e175e15624f8a3e1dcd32eb5e463cd71a2ec0c44",
+        "samples.jsonl.gz": "cdead74090b43320c4f5113742a26653deab34435af845f226e30c92a832fecb"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 12,
+          "historical": 4,
+          "physical": 902,
+          "technical": 8,
+          "transitions": 223
+        },
+        "run_completed": true,
+        "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+        "worker": "probe-04"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "worker": "probe-04"
+    },
+    "probe-05": {
+      "artifact_sha256": {
+        "completion.json": "a447da383413f6ba2ec60aeb8c0f0c334671e5fcbc915f76954ff096e33bae9c",
+        "events.jsonl": "41192b0ae7ce3cefdca3704214e4188ddec04e8e18e4b121e1ac01c767cbd3b8",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "46d0528e373fd24169b8544c5b5b95525cc887ed4b8f5e1a2277ae3cca64da89",
+        "samples.jsonl.gz": "8c9ce1a9c91c28acada07ed828e77c51524a589a97a8015c4ffb8ac63df3da9d"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 16,
+          "historical": 4,
+          "physical": 984,
+          "technical": 12,
+          "transitions": 243
+        },
+        "run_completed": true,
+        "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+        "worker": "probe-05"
+      },
+      "delta": {
+        "attempts": 4,
+        "physical": 82,
+        "technical": 4,
+        "transitions": 20
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 80
+      },
+      "worker": "probe-05"
+    },
+    "superseded-probe-01": {
+      "artifact_failure": "Kit terminated Python before finalizing the gzip write; warm 45-degree rows are incomplete",
+      "artifact_sha256": {
+        "completion.json": "7409868ba7d064acbbf415046753461f462639f775ca020a3ae9c126a326792c",
+        "events.jsonl": "3262aaa92a872ed8915123cbbd092c385b22101f464e4f57ce63ac8a3419c621",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "31ea4fdcf1853800e7c56b5c7de37443fc944e3dcd5feb7a0a03ee5b313cd09f",
+        "samples.jsonl.gz": "1ac189e94933ac70584a7fa9665ce3a1e57c3e4f5d5be665a9021b6b066d7f6c"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 6,
+          "historical": 4,
+          "physical": 776,
+          "technical": 2,
+          "transitions": 193
+        },
+        "run_completed": true,
+        "source": "cdedc893be7505e8117324b550aab2df1808bf2e",
+        "worker": "probe-01"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "invalid_slots": [
+        "technical/sea_deck_gap_dir045/62000/warm"
+      ],
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "worker": "probe-01"
+    }
+  },
+  "source": "b7fa456e07152f0db3c2e459363ed374bbae49f4",
+  "technical_errors": {
+    "anchors": [
+      "ValueError('reset contact: episode 2 sample 0 (global 698)')"
+    ]
+  }
+}

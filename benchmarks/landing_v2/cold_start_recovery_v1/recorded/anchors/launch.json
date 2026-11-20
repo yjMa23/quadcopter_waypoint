@@ -1,0 +1,87 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "anchors",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "60000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/outputs/landing_v2/cold_start_recovery_v1/anchors"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057",
+  "prior": {
+    "attempts": 16,
+    "historical": 4,
+    "physical": 984,
+    "technical": 12,
+    "transitions": 243
+  },
+  "slots": [
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "seed": 60000,
+      "slot": "anchor/combined_centered_h090/60000/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "seed": 60001,
+      "slot": "anchor/combined_centered_h090/60001/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_h090",
+      "seed": 60000,
+      "slot": "anchor/combined_centered_h090/60000/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_h090",
+      "seed": 60001,
+      "slot": "anchor/combined_centered_h090/60001/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "seed": 60039,
+      "slot": "anchor/combined_centered_tilt5/60039/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "seed": 60049,
+      "slot": "anchor/combined_centered_tilt5/60049/u020"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_tilt5",
+      "seed": 60039,
+      "slot": "anchor/combined_centered_tilt5/60039/rules"
+    },
+    {
+      "kind": "anchor",
+      "method": "rules",
+      "profile": "combined_centered_tilt5",
+      "seed": 60049,
+      "slot": "anchor/combined_centered_tilt5/60049/rules"
+    }
+  ]
+}

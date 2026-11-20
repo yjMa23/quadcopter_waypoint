@@ -1,0 +1,67 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "probe-05",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "60039",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/outputs/landing_v2/cold_start_recovery_v1/probe-05"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057",
+  "prior": {
+    "attempts": 12,
+    "historical": 4,
+    "physical": 902,
+    "technical": 8,
+    "transitions": 223
+  },
+  "slots": [
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "role": "cold",
+      "seed": 60039,
+      "slot": "technical/combined_centered_tilt5/60039/cold"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "role": "warm",
+      "seed": 62000,
+      "slot": "technical/sea_deck_gap_dir000/62000/warm"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "role": "same_profile_warm",
+      "seed": 62000,
+      "slot": "technical/sea_deck_gap_dir000/62000/same_profile_warm"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "role": "warm",
+      "seed": 62000,
+      "slot": "technical/sea_deck_gap_dir045/62000/warm"
+    }
+  ]
+}

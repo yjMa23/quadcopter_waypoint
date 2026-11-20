@@ -1,0 +1,49 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "probe-04",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "60000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1/outputs/landing_v2/cold_start_recovery_v1/probe-04"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-cold-start-recovery-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057",
+  "prior": {
+    "attempts": 10,
+    "historical": 4,
+    "physical": 860,
+    "technical": 6,
+    "transitions": 213
+  },
+  "slots": [
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "role": "cold",
+      "seed": 60000,
+      "slot": "technical/combined_centered_h090/60000/cold"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "role": "warm",
+      "seed": 60039,
+      "slot": "technical/combined_centered_tilt5/60039/warm"
+    }
+  ]
+}
