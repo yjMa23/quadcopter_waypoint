@@ -34,6 +34,7 @@ from quadcopter_waypoint.landing_v2.backends.isaac import (
     VelocitySurrogate,
     read_body_state,
     read_truth,
+    snapshot_contact_audit,
 )
 from quadcopter_waypoint.landing_v2.geometry import contact_state
 from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply
@@ -144,6 +145,7 @@ class ShipLandingV2(DirectRLEnv):
         self._audit_packet_id = 0
         self._audit_consumed = None
         self._audit_public_reset = False
+        self._audit_last_solved_contact = None
 
     def _setup_scene(self):
         """Author baseline-equivalent collisions and filtered sensors, without historical task instances."""
@@ -247,9 +249,14 @@ class ShipLandingV2(DirectRLEnv):
         _, analytic_twist = self.trajectory.sample(self.driver.clock)
         contact = (self.truth.contact_state if reset_kind is None
                    else contact_state(packet.body, packet.deck, self.vehicle))
-        deck_force = self.deck_sensor.data.force_matrix_w.reshape(1, -1, 3).norm(dim=-1).sum()
-        ground_force = self.ground_sensor.data.force_matrix_w.reshape(1, -1, 3).norm(dim=-1).sum()
-        threshold = self.eval_cfg["contact_force_n"]
+        contact_source = dict(global_sample_id=self.sim.current_time_step_index,
+                              episode_id=self._audit_episode_id, episode_sample_id=episode_sample_id)
+        force_audit = snapshot_contact_audit(
+            self.deck_sensor, self.ground_sensor, contact_source, threshold=self.eval_cfg["contact_force_n"],
+            reset=reset_kind is not None, last_solved=self._audit_last_solved_contact,
+        )
+        if reset_kind is None:
+            self._audit_last_solved_contact = force_audit["contact_readback"]
         if observation is None:
             observation = self._get_observations()["policy"]
         supervisor = {k: v for k, v in vars(self.supervisor).items() if isinstance(v, torch.Tensor)}
@@ -292,10 +299,9 @@ class ShipLandingV2(DirectRLEnv):
             force_b_n=self.force[:, 0], torque_b_nm=self.torque[:, 0],
             prior_imu_velocity_w=prior_imu_velocity, previous_velocity_w=self.previous_velocity,
             memory=self.memory, supervisor=supervisor, evaluator=evaluator,
-            contact=bool(deck_force > threshold), ground_contact=bool(ground_force > threshold),
-            raw_contact_force_n=float(deck_force),
             applied_authority=bool(self.applied_authority[0]),
             applied_terminal=bool(self.applied_terminal[0]), applied_scale=float(self.applied_scale[0]),
+            **force_audit,
         )))
 
     def _consume(self, sample_id):

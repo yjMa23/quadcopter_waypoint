@@ -104,7 +104,8 @@ def check_sample(row, previous, tolerance, *, source=None):
 
     Pass the previous row and exact delayed source row for every solve. At reset the row is its own
     source and no interval velocity is formed. A provided previous reset/solve may confirm that a
-    reset did not advance either global clock.
+    reset did not advance either global clock. Contact audit v2 verifies the cleared reset cache
+    and the last solve's provenance independently.
     """
     index = row["episode_sample_id"]
     reset = row["kind"] == "reset"
@@ -128,6 +129,10 @@ def check_sample(row, previous, tolerance, *, source=None):
     close("task clock", row["task_time_s"], row["sample_id"] * DT_S, "reset_s")
     require(math.isfinite(row["global_time_s"]), "global clock")
     require(row["policy_boundary"] == (index % 4 == 0), "policy boundary")
+    contact_version = row.get("contact_audit_version", 1)
+    require(contact_version in (1, 2)
+            and (previous is None or previous.get("contact_audit_version", 1) == contact_version),
+            "contact audit schema")
     if not reset:
         require(previous is not None and row["episode_id"] == previous["episode_id"]
                 and index == previous["episode_sample_id"] + 1, "episode sample sequence")
@@ -222,9 +227,27 @@ def check_sample(row, previous, tolerance, *, source=None):
         require(row["reference"] is None and row["reference_packet_id"] is None, "reset control reference")
         for key in ("action", "force_b_n", "torque_b_nm"):
             close("reset " + key, row[key], np.zeros_like(row[key]), "observation")
-        require(not row["contact"] and not row["ground_contact"] and not estimate["contact_estimate"], "reset contact")
-        require(row["raw_contact_force_n"] == 0.0, "reset native force")
+        require(not estimate["contact_estimate"], "reset contact")
+        if contact_version == 1:
+            # Keep archival replay tied to the original gate and observed failure.
+            require(not row["contact"] and not row["ground_contact"], "reset contact")
+            require(row["raw_contact_force_n"] == 0.0, "reset native force")
+        else:
+            require(row["contact_readback_fresh"] is False
+                    and all(row[key] is None for key in ("contact", "ground_contact", "raw_contact_force_n")),
+                    "reset contact readback freshness")
+            require(row["contact_cache_n"] == [[0., 0.], [0., 0.]], "reset contact cache")
+            prior = None if previous is None else previous["contact_readback"]
+            require(row["contact_readback"] == prior, "reset previous contact source")
     else:
+        if contact_version == 2:
+            readback = row["contact_readback"]
+            require(row["contact_readback_fresh"] is True and row["contact_cache_n"] is None
+                    and all(readback[key] == row[key] for key in ("global_sample_id", "episode_id", "episode_sample_id")),
+                    "solved contact readback provenance")
+            deck_n, ground_n = readback["force_n"]
+            require(all(math.isfinite(value) and value >= 0 for value in (deck_n, ground_n))
+                    and row["raw_contact_force_n"] == deck_n, "solved contact force")
         require(row["reference_packet_id"] == previous["consumed"]["packet_id"], "control reference provenance")
         command = row["reference"]["command"]
         close("control reference time", command["time_s"], row["task_time_s"], "reset_s")

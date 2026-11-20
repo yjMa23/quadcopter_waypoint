@@ -116,6 +116,27 @@ def read_body_state(robot):
     )
 
 
+def snapshot_contact_audit(deck_sensor, ground_sensor, source, *, threshold, reset=False, last_solved=None):
+    """Copy contact forces in N from one reset or a solve already read by the truth consumer."""
+    # The public .data getter can refresh cache storage from an older PhysX solve.
+    # Read the same storage inspected by read_truth or cleared by the SDK reset.
+    caches = (deck_sensor._data, ground_sensor._data)
+    if reset:
+        cache_n = [[float(cache.force_matrix_w[0].norm(dim=-1).sum()),
+                    float(cache.force_matrix_w_history[0].norm(dim=-1).amax())]
+                   for cache in caches]
+        prior = None if last_solved is None else dict(last_solved, force_n=last_solved["force_n"].copy())
+        return dict(contact_audit_version=2, contact=None, ground_contact=None, raw_contact_force_n=None,
+                    contact_cache_n=cache_n, contact_readback=prior, contact_readback_fresh=False)
+
+    deck_force, ground_force = (cache.force_matrix_w[0].norm(dim=-1).sum() for cache in caches)
+    # Compare at the sensor dtype, matching read_truth at the exact force threshold.
+    return dict(contact_audit_version=2, contact=bool(deck_force > threshold),
+                ground_contact=bool(ground_force > threshold), raw_contact_force_n=float(deck_force),
+                contact_cache_n=None, contact_readback=dict(source, force_n=[float(deck_force), float(ground_force)]),
+                contact_readback_fresh=True)
+
+
 def read_truth(robot, driver, deck_sensor, ground_sensor, model, origins, cfg, dt, *, diagnostics=None):
     """Return solved truth at dt seconds, optionally recording fatal, footprint and ENU tracking evidence."""
     from ..contracts import TruthSnapshot
