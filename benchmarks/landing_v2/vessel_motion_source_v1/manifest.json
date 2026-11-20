@@ -2,10 +2,17 @@
   "action_dt_s": 0.04,
   "baseline": "08a38eaca4841f4db125974d19fdd81671f0ea11",
   "bindings": {
-    "benchmarks/landing_v2/vessel_motion_source_v1/directed.txt": "ef5262d2047fca583da13ef74c944060474df7f9a6fdb752ad35bf954c9a6c59",
+    "benchmarks/landing_v2/vessel_motion_source_v1/directed.txt": "b61cac752674128455f830706d43b9cec41950030f16929dd3b7daf5469f3c96",
+    "benchmarks/landing_v2/vessel_motion_source_v1/initial_manifest.json": "16b36b3bd6a9cbe02069233082bdcf1342d5565a7022232c3210333b501740cd",
     "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a",
     "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0",
     "benchmarks/landing_v2/vessel_motion_source_v1/numerical_validation.json": "0fd05abddc1de5f8a6adf9222de5a45a371ec77ae69f237d0c8ec1e13b9fed77",
+    "benchmarks/landing_v2/vessel_motion_source_v1/qualification_export_stop.json": "bef3d2248100341583b16cde3e06fd3d97f62c1b1bec3524ce2e6b947d0ec37d",
+    "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification-export-stop/completion.json": "a400451345a1f4f927bfa1da887c59ae985e9ba3b12689f763bb93aa60917ba6",
+    "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification-export-stop/events.jsonl": "06cf2d8d7153bb1e70160be23a8d3a68f90b2bc4c8f6592631a1ec0c553435d6",
+    "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification-export-stop/exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+    "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification-export-stop/launch.json": "8c116456e2850f5e6f7ab06b7c38eb26fbbfa00f362588dfedd90554f7f9a70b",
+    "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification-export-stop/samples.jsonl.gz": "5be96ffdf9e0b4333fb57ad38f132373dc1cccc94bee0597baba937dbe289dec",
     "benchmarks/landing_v2/vessel_motion_source_v1/scenarios.json": "935d3d6cc0b215d9e945b6f533ed4e81a9c33d37c8b93497489870b0e898f41e",
     "benchmarks/landing_v2/vessel_motion_source_v1/slots.csv": "0b8871213d298c04c8470e15b1626d2b603794bd1144aa57c8d61b5cf2461117",
     "benchmarks/landing_v2/vessel_motion_source_v1/source/Capytaine-Vessels.md": "af993694326115be4b491044563d203dbc0ff7e885e6955e24afc8051435ffbe",
@@ -210,6 +217,16 @@
   "on_policy_failure": "Keep the valid terminal outcome. Never substitute or rerun a slot.",
   "on_technical_failure": "Stop remaining physics; preserve and reconcile the prefix. No implicit retries.",
   "protocol": "LANDING_V2_VESSEL_MOTION_SOURCE_V1",
+  "qualification_export_stop": {
+    "charges": {
+      "attempts": 2,
+      "physical": 42,
+      "technical": 2,
+      "transitions": 10
+    },
+    "initial_manifest_sha256": "16b36b3bd6a9cbe02069233082bdcf1342d5565a7022232c3210333b501740cd",
+    "repair": "Seal native gzip before Kit shutdown, then rerun the same two technical probes once."
+  },
   "required_hold_s": 1.0,
   "runtime_hashes": {
     "action_version": "foot-relative-physical-velocity-stage-v2",
@@ -1545,7 +1562,7 @@
       }
     ]
   },
-  "source_commit": "41573bca383979c53635ce7b8f57cb61a9d9ac6d",
+  "source_commit": "b3c2777490b3829677a10cc50d36f5915bc1c722",
   "source_sha256": {
     "benchmarks/sea_state/profiles.yaml": "386481795fe5eb66dae9b51792fa0f160a3aa28e3327ad915b0cc2f2ab87c8db",
     "configs/landing_v2/control.yaml": "376d0497a11ad26a15bef408e0ab365068bedf49d93b1aa03b63b3e728f64aef",
@@ -1580,9 +1597,9 @@
     "scripts/landing/train.py": "213615a737e45bd0c1e77857bbe2a372491ad46b726041a6a9f241493bff68e8",
     "scripts/landing/train_bc.py": "11f36fff2631974ea47d12a9ebb8ed7539f6fae1f5f4db7295aba1d9b6792bd6",
     "scripts/landing/vessel_motion_diagnostic_report.py": "057b8fbd0395c6c0db2ee16d56e5e3388f761267c30c0c061df125ee46493dd0",
-    "scripts/landing/vessel_motion_registration.py": "c768fcd550cafb51e787076cc20c656a3c155c4e437e10b1d8d3398617e64829",
+    "scripts/landing/vessel_motion_registration.py": "7e1e98fb043f2551974a73e973efc11f305795dc38d27bc94bd28c4134692c78",
     "scripts/landing/vessel_motion_source_checks.py": "284d5ca01a94d527ac3fd0347c5bd76f7dd913cd0017bd60622a30e427e9adbe",
-    "scripts/landing/vessel_motion_source_v1.py": "36f5351710c3364a86901221d0c41043e20f132185ec5b547dd0d42e6d0ded73",
+    "scripts/landing/vessel_motion_source_v1.py": "3b255b8d0864ae12420f446ece8fd0387b8047d9de5070b0ab57a6a6b2dc3555",
     "scripts/rl_games/README.md": "b367d3cf65e5064e1af126802661b22c8d70a48fb7197777a578bfa44c5e52d3",
     "scripts/rl_games/_isaaclab_launcher.py": "eebf56defd6128ae5ca96d994bceb816f650f7252f05e12d17b34a72da46209e",
     "scripts/rl_games/analyze_m2_d1_reward_gating.py": "d034b27974e2108984a726a489770fd164095d4774635275b459029d2374d0b0",
@@ -1773,10 +1790,10 @@
     "formal"
   ],
   "worst_case": {
-    "attempts": 38,
+    "attempts": 40,
     "formal": 36,
-    "physical": 36044,
-    "technical": 2,
-    "transitions": 9010
+    "physical": 36086,
+    "technical": 4,
+    "transitions": 9020
   }
 }
