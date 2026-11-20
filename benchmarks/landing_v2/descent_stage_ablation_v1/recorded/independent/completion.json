@@ -1,0 +1,12 @@
+{
+  "counts": {
+    "attempts": 42,
+    "development": 6,
+    "independent": 36,
+    "physical": 33264,
+    "transitions": 8315
+  },
+  "run_completed": true,
+  "source": "963e1ec1948de1aac11841eb1e87689f84f094ce",
+  "worker": "independent"
+}

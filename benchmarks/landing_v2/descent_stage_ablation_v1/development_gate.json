@@ -1,0 +1,281 @@
+{
+  "development": {
+    "artifact_sha256": {
+      "completion.json": "2fd3dcda663b4702ffcd2c0eef0d0f5c7a75e57312f9c5014e8fb0fbb9d8fcc4",
+      "events.jsonl": "ac537f8c5f934db69be5d1131cb83905ffbad2b8b92c729d83f97ffba5eb24ff",
+      "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+      "launch.json": "dd2de0c4eadb197c6a769f28edbb3ff4714453a0d5467129d2d0ef3ff373729a",
+      "samples.jsonl.gz": "9f39f8af3c0da6b75ea0b91104d6dfc38c5afa29bd3cae5d9271f0e1cde958a6"
+    },
+    "completion": {
+      "counts": {
+        "attempts": 6,
+        "development": 6,
+        "physical": 4778,
+        "transitions": 1194
+      },
+      "run_completed": true,
+      "source": "963e1ec1948de1aac11841eb1e87689f84f094ce",
+      "worker": "development"
+    },
+    "delta": {
+      "attempts": 6,
+      "development": 6,
+      "physical": 4778,
+      "transitions": 1194
+    },
+    "directory": "benchmarks/landing_v2/descent_stage_ablation_v1/recorded/development",
+    "errors": [],
+    "initialization": {
+      "physical_samples": 2,
+      "sdk_steps": 2,
+      "sdk_time_s": 0.019999999552965164,
+      "sync": {
+        "after": {
+          "body_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.49705708026885986,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "body_twist_w": [
+            [
+              0.0,
+              0.0,
+              -0.19619998335838318,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "deck_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.30000001192092896,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "deck_twist_w": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "ground_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.004999999888241291,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "ground_twist_w": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "joint_positions": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "joint_velocities": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "sdk_steps": 2,
+          "sdk_time_s": 0.019999999552965164,
+          "task_steps": 0
+        },
+        "before": {
+          "body_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.49705708026885986,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "body_twist_w": [
+            [
+              0.0,
+              0.0,
+              -0.19619998335838318,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "deck_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.30000001192092896,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "deck_twist_w": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "ground_pose_xyzw": [
+            [
+              0.0,
+              0.0,
+              0.004999999888241291,
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ],
+          "ground_twist_w": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "joint_positions": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "joint_velocities": [
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          ],
+          "sdk_steps": 2,
+          "sdk_time_s": 0.019999999552965164,
+          "task_steps": 0
+        }
+      }
+    },
+    "mapping_replay": {
+      "development/sea_deck_gap_dir000/62000/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 411,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.4232601486252605e-08,
+          "final_acceleration_mps2": 5.066394805908203e-07,
+          "raw_world_velocity_mps": 5.148580212166465e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      },
+      "development/sea_deck_gap_dir000/62003/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 558,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.567830215654098e-08,
+          "final_acceleration_mps2": 5.374223128740141e-07,
+          "raw_world_velocity_mps": 4.453866409015461e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      },
+      "development/sea_deck_gap_dir045/62000/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 400,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.521175363450311e-08,
+          "final_acceleration_mps2": 5.687121262809569e-07,
+          "raw_world_velocity_mps": 5.104637548769553e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      },
+      "development/sea_deck_gap_dir045/62003/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 604,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.5154267840600255e-08,
+          "final_acceleration_mps2": 6.34757739703673e-07,
+          "raw_world_velocity_mps": 5.3681408818118115e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      },
+      "development/sea_deck_gap_dir090/62000/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 410,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.395928617142772e-08,
+          "final_acceleration_mps2": 5.145262207406631e-07,
+          "raw_world_velocity_mps": 5.269096381432803e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      },
+      "development/sea_deck_gap_dir090/62003/u020_descent_decoupled": {
+        "descent_decoupled": true,
+        "eligible_negative_samples": 605,
+        "max_reconstruction_error": {
+          "applied_world_velocity_mps": 1.576187336205237e-08,
+          "final_acceleration_mps2": 7.43558615567963e-07,
+          "raw_world_velocity_mps": 5.165714067612015e-08,
+          "stage": 2.9802322387695312e-08
+        }
+      }
+    },
+    "physical_by_phase": {
+      "initialization": 2,
+      "policy_step": 4776
+    },
+    "returned": 1194,
+    "status": "PASS",
+    "worker": "development"
+  },
+  "manifest_sha256": "ad578d516f80477b5e080d0be1ac08b28cb6891ab5efc6fa6760608e1def204a",
+  "new_charges": {
+    "attempts": 6,
+    "development": 6,
+    "physical": 4778,
+    "transitions": 1194
+  }
+}

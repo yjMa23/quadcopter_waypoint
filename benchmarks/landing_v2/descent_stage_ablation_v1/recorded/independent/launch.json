@@ -1,0 +1,283 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1/scripts/landing/descent_stage_ablation_v1.py",
+    "--ablation-worker",
+    "independent",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "63000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1/benchmarks/landing_v2/descent_stage_ablation_v1/recorded/independent"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1",
+  "development_gate_sha256": "3d9e8d93ec200966140719ad5e64e15256f35dc56556e29b3515ae9fb403ce00",
+  "manifest_sha256": "ad578d516f80477b5e080d0be1ac08b28cb6891ab5efc6fa6760608e1def204a",
+  "parent_pid": 370528,
+  "prior": {
+    "attempts": 6,
+    "development": 6,
+    "physical": 4778,
+    "transitions": 1194
+  },
+  "slots": [
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir000/63000/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir000/63000/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir000/63000/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir045/63000/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir045/63000/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir045/63000/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir090/63000/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir090/63000/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63000,
+      "slot": "independent/sea_deck_gap_dir090/63000/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir000/63001/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir000/63001/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir000/63001/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir045/63001/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir045/63001/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir045/63001/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir090/63001/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir090/63001/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63001,
+      "slot": "independent/sea_deck_gap_dir090/63001/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir000/63002/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir000/63002/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir000/63002/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir045/63002/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir045/63002/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir045/63002/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir090/63002/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir090/63002/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63002,
+      "slot": "independent/sea_deck_gap_dir090/63002/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir000/63003/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir000/63003/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir000/63003/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir045/63003/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir045/63003/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir045/63003/rules"
+    },
+    {
+      "kind": "independent",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir090/63003/u020"
+    },
+    {
+      "kind": "independent",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir090/63003/u020_descent_decoupled"
+    },
+    {
+      "kind": "independent",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 63003,
+      "slot": "independent/sea_deck_gap_dir090/63003/rules"
+    }
+  ]
+}

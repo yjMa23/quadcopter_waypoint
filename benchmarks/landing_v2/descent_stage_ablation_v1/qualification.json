@@ -1,0 +1,885 @@
+{
+  "budget": {
+    "attempts": 44,
+    "development": 6,
+    "independent": 36,
+    "physical": 46000,
+    "technical": 2,
+    "transitions": 11000
+  },
+  "contact_audit_version": 2,
+  "historical_charges": {
+    "attempts": 86,
+    "physical": 47594,
+    "transitions": 11890
+  },
+  "initialization": {
+    "deadline_s": 10.0,
+    "dt_s": 0.01,
+    "flush_added_solves": 0,
+    "policy_dt_s": 0.04,
+    "public_reset_solves": 0,
+    "raw_solves_per_worker": 2
+  },
+  "lifetime": {
+    "attempts": 128,
+    "physical": 80858,
+    "transitions": 20205
+  },
+  "manifest_sha256": "ad578d516f80477b5e080d0be1ac08b28cb6891ab5efc6fa6760608e1def204a",
+  "new_charges": {
+    "attempts": 42,
+    "development": 6,
+    "independent": 36,
+    "physical": 33264,
+    "transitions": 8315
+  },
+  "runs": {
+    "development": {
+      "artifact_sha256": {
+        "completion.json": "2fd3dcda663b4702ffcd2c0eef0d0f5c7a75e57312f9c5014e8fb0fbb9d8fcc4",
+        "events.jsonl": "ac537f8c5f934db69be5d1131cb83905ffbad2b8b92c729d83f97ffba5eb24ff",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "dd2de0c4eadb197c6a769f28edbb3ff4714453a0d5467129d2d0ef3ff373729a",
+        "samples.jsonl.gz": "9f39f8af3c0da6b75ea0b91104d6dfc38c5afa29bd3cae5d9271f0e1cde958a6"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 6,
+          "development": 6,
+          "physical": 4778,
+          "transitions": 1194
+        },
+        "run_completed": true,
+        "source": "963e1ec1948de1aac11841eb1e87689f84f094ce",
+        "worker": "development"
+      },
+      "delta": {
+        "attempts": 6,
+        "development": 6,
+        "physical": 4778,
+        "transitions": 1194
+      },
+      "directory": "benchmarks/landing_v2/descent_stage_ablation_v1/recorded/development",
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "mapping_replay": {
+        "development/sea_deck_gap_dir000/62000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 411,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.4232601486252605e-08,
+            "final_acceleration_mps2": 5.066394805908203e-07,
+            "raw_world_velocity_mps": 5.148580212166465e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "development/sea_deck_gap_dir000/62003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 558,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.567830215654098e-08,
+            "final_acceleration_mps2": 5.374223128740141e-07,
+            "raw_world_velocity_mps": 4.453866409015461e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "development/sea_deck_gap_dir045/62000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 400,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.521175363450311e-08,
+            "final_acceleration_mps2": 5.687121262809569e-07,
+            "raw_world_velocity_mps": 5.104637548769553e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "development/sea_deck_gap_dir045/62003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 604,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5154267840600255e-08,
+            "final_acceleration_mps2": 6.34757739703673e-07,
+            "raw_world_velocity_mps": 5.3681408818118115e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "development/sea_deck_gap_dir090/62000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 410,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.395928617142772e-08,
+            "final_acceleration_mps2": 5.145262207406631e-07,
+            "raw_world_velocity_mps": 5.269096381432803e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "development/sea_deck_gap_dir090/62003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 605,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.576187336205237e-08,
+            "final_acceleration_mps2": 7.43558615567963e-07,
+            "raw_world_velocity_mps": 5.165714067612015e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 4776
+      },
+      "returned": 1194,
+      "status": "PASS",
+      "worker": "development"
+    },
+    "independent": {
+      "artifact_sha256": {
+        "completion.json": "9ef1b3ff43948a6a67af3c77e84eb08c6de744627861946fee85bc5842449744",
+        "events.jsonl": "437ec07fe6c375e493149e0bcb9d86ec49a2ac1d658efe83fb071540f755c165",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "aee539180453721e8417c26a892832bede5c40d8e8c69ec528943f76382fa6a3",
+        "samples.jsonl.gz": "b866c1bd095d452081433acd196d3e1a5e88395008289ee8a11c8c0256f3538b"
+      },
+      "completion": {
+        "counts": {
+          "attempts": 42,
+          "development": 6,
+          "independent": 36,
+          "physical": 33264,
+          "transitions": 8315
+        },
+        "run_completed": true,
+        "source": "963e1ec1948de1aac11841eb1e87689f84f094ce",
+        "worker": "independent"
+      },
+      "delta": {
+        "attempts": 36,
+        "independent": 36,
+        "physical": 28486,
+        "transitions": 7121
+      },
+      "directory": "benchmarks/landing_v2/descent_stage_ablation_v1/recorded/independent",
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "mapping_replay": {
+        "independent/sea_deck_gap_dir000/63000/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5569218914102123e-08,
+            "final_acceleration_mps2": 6.567118813194384e-07,
+            "raw_world_velocity_mps": 4.158367844508959e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63000/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 730,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5568485556283207e-08,
+            "final_acceleration_mps2": 7.947113065398526e-07,
+            "raw_world_velocity_mps": 7.283280434311479e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 595,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.410193484208122e-08,
+            "final_acceleration_mps2": 5.205520441364797e-07,
+            "raw_world_velocity_mps": 6.106073663358913e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63001/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.59626378781752e-08,
+            "final_acceleration_mps2": 6.864828172581383e-07,
+            "raw_world_velocity_mps": 5.146156939472846e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63001/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 488,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5141705944632378e-08,
+            "final_acceleration_mps2": 7.711582910019388e-07,
+            "raw_world_velocity_mps": 5.079155490639309e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63001/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 503,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5283523946418853e-08,
+            "final_acceleration_mps2": 5.834207872368324e-07,
+            "raw_world_velocity_mps": 5.368879391065562e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63002/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.4833398009894694e-08,
+            "final_acceleration_mps2": 5.323677658708448e-07,
+            "raw_world_velocity_mps": 5.5223419614947034e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63002/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 678,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.4725139885207739e-08,
+            "final_acceleration_mps2": 8.086677052432378e-07,
+            "raw_world_velocity_mps": 5.131010252790169e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63002/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 489,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5401421193939058e-08,
+            "final_acceleration_mps2": 7.955619985011708e-07,
+            "raw_world_velocity_mps": 6.612107417147683e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63003/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 74,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5472205405764328e-08,
+            "final_acceleration_mps2": 5.146752641849162e-07,
+            "raw_world_velocity_mps": 3.7903492400293004e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63003/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 406,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5815590559409287e-08,
+            "final_acceleration_mps2": 7.004525244269644e-07,
+            "raw_world_velocity_mps": 6.141844571816435e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir000/63003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 388,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.519021247675667e-08,
+            "final_acceleration_mps2": 5.792891499822872e-07,
+            "raw_world_velocity_mps": 5.087236812362228e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63000/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5495651151109513e-08,
+            "final_acceleration_mps2": 8.116690590753706e-07,
+            "raw_world_velocity_mps": 4.2159342045211545e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63000/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 732,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5934154218300023e-08,
+            "final_acceleration_mps2": 5.990230214081294e-07,
+            "raw_world_velocity_mps": 5.313731760159257e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 594,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5641014428080524e-08,
+            "final_acceleration_mps2": 5.486913501329127e-07,
+            "raw_world_velocity_mps": 6.62762897618574e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63001/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5537068909221574e-08,
+            "final_acceleration_mps2": 4.917383193969727e-07,
+            "raw_world_velocity_mps": 4.829324318222916e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63001/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 467,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5281486964724422e-08,
+            "final_acceleration_mps2": 5.356467980277557e-07,
+            "raw_world_velocity_mps": 7.368617349623463e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63001/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 453,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5288854349204684e-08,
+            "final_acceleration_mps2": 5.716272397648936e-07,
+            "raw_world_velocity_mps": 4.0793249056481073e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63002/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5666955899273916e-08,
+            "final_acceleration_mps2": 5.215301523975313e-07,
+            "raw_world_velocity_mps": 5.503019862018732e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63002/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 676,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5590535917819892e-08,
+            "final_acceleration_mps2": 5.598588685984396e-07,
+            "raw_world_velocity_mps": 5.37130463440505e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63002/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 582,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5565135735862157e-08,
+            "final_acceleration_mps2": 6.547165654069431e-07,
+            "raw_world_velocity_mps": 5.676840553192619e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63003/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 74,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.599594301460172e-08,
+            "final_acceleration_mps2": 6.995635679629686e-07,
+            "raw_world_velocity_mps": 5.3221582113627264e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63003/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 392,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.515087905135104e-08,
+            "final_acceleration_mps2": 6.741506499707839e-07,
+            "raw_world_velocity_mps": 5.539540526289244e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir045/63003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 385,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.533987986634955e-08,
+            "final_acceleration_mps2": 5.410408530082123e-07,
+            "raw_world_velocity_mps": 4.9491843734372765e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63000/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5232878791682225e-08,
+            "final_acceleration_mps2": 7.506909067700462e-07,
+            "raw_world_velocity_mps": 4.8975281552454675e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63000/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 718,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.555407791453689e-08,
+            "final_acceleration_mps2": 6.596730823815733e-07,
+            "raw_world_velocity_mps": 5.123615837154816e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63000/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 622,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5051002055788132e-08,
+            "final_acceleration_mps2": 6.08227134435424e-07,
+            "raw_world_velocity_mps": 6.209076713892259e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63001/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5055577007316856e-08,
+            "final_acceleration_mps2": 5.473611839335035e-07,
+            "raw_world_velocity_mps": 6.192960416706583e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63001/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 453,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.49267690985333e-08,
+            "final_acceleration_mps2": 6.842409625562595e-07,
+            "raw_world_velocity_mps": 5.418384085853489e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63001/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 466,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5229923489012975e-08,
+            "final_acceleration_mps2": 5.243110177133303e-07,
+            "raw_world_velocity_mps": 4.8461881230199566e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63002/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 66,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5129907215971627e-08,
+            "final_acceleration_mps2": 5.695038680642028e-07,
+            "raw_world_velocity_mps": 5.686941584315264e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63002/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 677,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5495839222889884e-08,
+            "final_acceleration_mps2": 7.333248941421289e-07,
+            "raw_world_velocity_mps": 4.3436196833779306e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63002/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 617,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.546924616180334e-08,
+            "final_acceleration_mps2": 6.163536294678806e-07,
+            "raw_world_velocity_mps": 4.50204274971e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63003/rules": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 74,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.5579400880483263e-08,
+            "final_acceleration_mps2": 4.842877388000488e-07,
+            "raw_world_velocity_mps": 4.3515711867225804e-08,
+            "stage": 1.4305114759416426e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63003/u020": {
+          "descent_decoupled": false,
+          "eligible_negative_samples": 383,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.59682779221626e-08,
+            "final_acceleration_mps2": 5.451677385082121e-07,
+            "raw_world_velocity_mps": 4.761718436219198e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        },
+        "independent/sea_deck_gap_dir090/63003/u020_descent_decoupled": {
+          "descent_decoupled": true,
+          "eligible_negative_samples": 396,
+          "max_reconstruction_error": {
+            "applied_world_velocity_mps": 1.521639514390216e-08,
+            "final_acceleration_mps2": 5.937180471704551e-07,
+            "raw_world_velocity_mps": 5.618901369186524e-08,
+            "stage": 2.9802322387695312e-08
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 28484
+      },
+      "returned": 7121,
+      "status": "PASS",
+      "worker": "independent"
+    }
+  },
+  "status": "PASS"
+}

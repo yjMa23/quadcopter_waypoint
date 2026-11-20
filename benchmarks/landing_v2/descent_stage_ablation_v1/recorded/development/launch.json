@@ -1,0 +1,67 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1/scripts/landing/descent_stage_ablation_v1.py",
+    "--ablation-worker",
+    "development",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "62003",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1/benchmarks/landing_v2/descent_stage_ablation_v1/recorded/development"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-descent-stage-ablation-v1",
+  "manifest_sha256": "ad578d516f80477b5e080d0be1ac08b28cb6891ab5efc6fa6760608e1def204a",
+  "parent_pid": 370197,
+  "prior": {},
+  "slots": [
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62003,
+      "slot": "development/sea_deck_gap_dir000/62003/u020_descent_decoupled"
+    },
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62003,
+      "slot": "development/sea_deck_gap_dir045/62003/u020_descent_decoupled"
+    },
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62003,
+      "slot": "development/sea_deck_gap_dir090/62003/u020_descent_decoupled"
+    },
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62000,
+      "slot": "development/sea_deck_gap_dir000/62000/u020_descent_decoupled"
+    },
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62000,
+      "slot": "development/sea_deck_gap_dir045/62000/u020_descent_decoupled"
+    },
+    {
+      "kind": "development",
+      "method": "u020_descent_decoupled",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62000,
+      "slot": "development/sea_deck_gap_dir090/62000/u020_descent_decoupled"
+    }
+  ]
+}

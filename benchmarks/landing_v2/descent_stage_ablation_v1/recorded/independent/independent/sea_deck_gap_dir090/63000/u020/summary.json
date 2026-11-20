@@ -1,0 +1,20 @@
+{
+  "run_completed": true,
+  "num_envs": 1,
+  "simulator_transitions": 250,
+  "profile": "sea_deck_gap_dir090",
+  "episodes": 1,
+  "agent_success": 0,
+  "reasons": {
+    "deadline": 1
+  },
+  "mean_return": -32.486873626708984,
+  "scenario_seeds": [
+    63000
+  ],
+  "quota": [
+    1
+  ],
+  "qualification": "SIM_MODEL_ONLY",
+  "state_source": "sensor_emulated"
+}
