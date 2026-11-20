@@ -12,15 +12,17 @@ import re
 import subprocess
 import sys
 import traceback
+import zlib
 
 from _formal_export_recovery import recover_export_failure
+from _sea_deck_gap_analysis import episode_metrics
 from cold_start_recovery_v1 import (
     CONTACT_BENCH, EXPORT_RECEIPT, H090, RecoveryLedger, evidence, evaluate_slot,
     identity, inherited, lines, read_json, reservation, trace_rows, verify_sync,
 )
 from sea_deck_gap_v1 import (
     ROOT, bootstrap, get_runtime, git, load_policy, policy_identity, save_json,
-    sha256, slot_of, source_hashes,
+    sha256, slot_of, source_hashes, totals,
 )
 
 BENCH = CONTACT_BENCH.with_name("descent_stage_ablation_v1")
@@ -40,6 +42,7 @@ METHOD_IDENTITIES = {
 PHASES = ("development", "independent")
 ANGLES = ("0", "45", "90")
 DEV_SEEDS = (62003, 62000)
+EVIDENCE_ERRORS = (OSError, EOFError, ValueError, KeyError, TypeError, IndexError, zlib.error)
 
 
 def file_binding(path):
@@ -392,6 +395,60 @@ def branch_proof(directory, settled):
     return proof
 
 
+def ledger_prefix(path):
+    """Read complete event rows up to any torn or missing record, retaining the exact error."""
+    rows = []
+    try:
+        for row in lines(path):
+            if not isinstance(row, dict) or not isinstance(row.get("event"), str):
+                raise ValueError("Invalid event record")
+            if row["event"] == "admit" and row.get("kind") not in (*PHASES, "technical"):
+                raise ValueError("Invalid slot admission record")
+            rows.append(row)
+    except EVIDENCE_ERRORS as error:
+        return rows, f"Ledger stopped after {len(rows)} complete events: {error}"
+    return rows, None
+
+
+def stopped_phase(phase, directory, planned, errors):
+    """Count observable work and retain verified trace terminals from before a technical stop."""
+    events, bad_row = ledger_prefix(directory / "events.jsonl")
+    spent = Counter(totals(events))
+    if not spent["attempts"] and (directory / "launch.json").is_file():
+        # The parent reserved the first attempt before allowing the child to construct Kit.
+        spent.update(("attempts", planned[0]["kind"]))
+    errors = [*errors] + ([bad_row] if bad_row else [])
+    returned = Counter(row.get("slot") for row in events if row["event"] == "return")
+    physical = Counter(row.get("slot") for row in events if row["event"] == "physical")
+    expected = {spec["slot"]: spec for spec in planned}
+    finished = {}
+    for terminal in (row for row in events if row["event"] == "terminal"):
+        slot = terminal.get("slot")
+        try:
+            if (slot not in expected or any(terminal[k] != value for k, value in expected[slot].items())
+                    or terminal["transitions"] != returned[slot]
+                    or terminal["physical_samples"] != physical[slot]
+                    or episode_metrics(trace_rows(directory, terminal), terminal["row"]) != terminal["metrics"]):
+                raise ValueError("Trace terminal, registered slot or per-slot counts differ")
+            finished[slot] = {k: terminal[k] for k in (
+                "row", "metrics", "trace", "trace_sha256", "transitions", "physical_samples",
+            )}
+        except EVIDENCE_ERRORS as error:
+            errors.append(f"Could not recover trace terminal {slot}: {error}")
+    exit_path = directory / "exit.json"
+    try:
+        exit_status = read_json(exit_path) if exit_path.is_file() else {}
+    except EVIDENCE_ERRORS as error:
+        errors.append(f"Unreadable worker exit: {error}")
+        exit_status = {}
+    hashes = {path.name: sha256(path) for path in directory.iterdir() if path.is_file()}
+    return dict(worker=phase, delta=dict(spent), errors=errors, returned=sum(returned.values()),
+                physical_by_phase=dict(Counter(row.get("phase", "unknown") for row in events
+                                               if row["event"] == "physical")),
+                observed_counts_only=bool(bad_row or exit_status.get("returncode") != 0),
+                artifact_sha256=hashes, exit=exit_status, trace_terminals_before_stop=finished)
+
+
 def collect(manifest, *, replay=False):
     """Reconcile new attempts and raw counts, optionally replaying every native causal check."""
     counts, settled, runs = Counter(), {}, {}
@@ -400,13 +457,17 @@ def collect(manifest, *, replay=False):
         if not directory.exists():
             break
         slots = manifest["schedule"][phase]
-        if phase == PHASES[1]:
-            launch = read_json(directory / "launch.json")
-            if launch["development_gate_sha256"] != sha256(DEVELOPMENT_GATE):
-                raise ValueError("Archived independent launch no longer binds the development gate")
-        counts, completed, _, run = evidence(
-            phase, directory, slots, counts, manifest, replay=replay, manifest_path=REGISTRATION,
-        )
+        prior = counts
+        try:
+            if phase == PHASES[1]:
+                launch = read_json(directory / "launch.json")
+                if launch["development_gate_sha256"] != sha256(DEVELOPMENT_GATE):
+                    raise ValueError("Archived independent launch no longer binds the development gate")
+            counts, completed, _, run = evidence(
+                phase, directory, slots, prior, manifest, replay=replay, manifest_path=REGISTRATION,
+            )
+        except EVIDENCE_ERRORS as error:
+            completed, run = {}, {"errors": [f"Phase reconciliation stopped: {error}"]}
         if not run["errors"]:
             methods = [row for row in lines(directory / "events.jsonl") if row["event"] == "method"]
             expected = [dict(slot, event="method", identity=manifest["methods"][slot["method"]]) for slot in slots]
@@ -422,8 +483,11 @@ def collect(manifest, *, replay=False):
             if not run["errors"]:
                 try:
                     run["mapping_replay"] = branch_proof(directory, completed)
-                except (KeyError, ValueError) as error:
+                except EVIDENCE_ERRORS as error:
                     run["errors"].append(f"Recorded mapping verification failed: {error}")
+        if run["errors"]:
+            run = stopped_phase(phase, directory, slots, run["errors"])
+            counts = Counter(prior) + Counter(run["delta"])
         runs[phase] = dict(run, directory=str(directory.relative_to(ROOT)),
                            status="TECHNICAL_STOP" if run["errors"] else "PASS")
         if run["errors"]:
@@ -432,25 +496,35 @@ def collect(manifest, *, replay=False):
     return counts, settled, runs
 
 
-def report_qualification(manifest, *, replay, destination=BENCH, publish_gate=False):
+def development_gate(run):
+    """Construct the immutable independent admission from settled development evidence."""
+    return dict(development=run, new_charges=run["delta"], manifest_sha256=sha256(REGISTRATION))
+
+
+def report_qualification(manifest, *, replay, destination=BENCH, publish_gate=False, gate_error=None):
     """Publish phase and historical qualification receipts with reported charges and artifact hashes."""
     counts, _, runs = collect(manifest, replay=replay)
-    status = "TECHNICAL_STOP" if any(run["errors"] for run in runs.values()) else (
+    if PHASES[0] in runs and runs[PHASES[0]]["status"] == "PASS":
+        gate = development_gate(runs[PHASES[0]])
+        try:
+            if DEVELOPMENT_GATE.is_file():
+                if read_json(DEVELOPMENT_GATE) != gate:
+                    raise ValueError("Persisted gate differs from settled development evidence")
+            elif publish_gate:
+                save_json(DEVELOPMENT_GATE, gate)
+            else:
+                raise ValueError("Persisted development gate is missing")
+        except EVIDENCE_ERRORS as error:
+            gate_error = gate_error or f"Development gate verification failed: {error}"
+    status = "TECHNICAL_STOP" if gate_error or any(run["errors"] for run in runs.values()) else (
         "PASS" if len(runs) == len(PHASES) else "PENDING")
     report = dict(status=status, initialization=manifest["initialization"], contact_audit_version=2,
                   runs=runs, new_charges=dict(counts),
                   historical_charges=manifest["historical_charges"],
                   lifetime={k: counts[k] + value for k, value in manifest["historical_charges"].items()},
                   budget=BUDGET, manifest_sha256=sha256(REGISTRATION))
-    if PHASES[0] in runs and runs[PHASES[0]]["status"] == "PASS":
-        development = runs[PHASES[0]]
-        gate = dict(development=development, new_charges=development["delta"],
-                    manifest_sha256=report["manifest_sha256"])
-        if DEVELOPMENT_GATE.exists():
-            if read_json(DEVELOPMENT_GATE) != gate:
-                raise ValueError("Archived development gate changed")
-        elif publish_gate:
-            save_json(DEVELOPMENT_GATE, gate)
+    if gate_error:
+        report["gate_error"] = gate_error
     destination.mkdir(parents=True, exist_ok=True)
     save_json(destination / "qualification.json", report)
     return report
@@ -468,6 +542,16 @@ def run(phase):
         required = list(PHASES[:PHASES.index(phase)])
         if list(runs) != required or any(run["errors"] for run in runs.values()):
             raise ValueError("An independent phase requires a settled development phase and no prior technical stop")
+        gate = {}
+        if phase == PHASES[1]:
+            try:
+                if read_json(DEVELOPMENT_GATE) != development_gate(runs[PHASES[0]]):
+                    raise ValueError("The development gate differs from replayed prior evidence")
+                gate["development_gate_sha256"] = sha256(DEVELOPMENT_GATE)
+            except EVIDENCE_ERRORS as error:
+                message = f"Independent admission refused: {error}"
+                report_qualification(manifest, replay=False, gate_error=message)
+                raise ValueError(message) from error
         remaining = PHASES[PHASES.index(phase):]
         reservation(counts, [slot for key in remaining for slot in manifest["schedule"][key]],
                     len(remaining), BUDGET)
@@ -476,7 +560,6 @@ def run(phase):
         command = [sys.executable, str(Path(__file__).resolve()), "--ablation-worker", phase, "--headless",
                    "--device", "cpu", "--num-envs", "1", "--profile", H090, "--seed", str(slots[0]["seed"]),
                    "--output-dir", str(output)]
-        gate = {} if phase == PHASES[0] else {"development_gate_sha256": sha256(DEVELOPMENT_GATE)}
         save_json(output / "launch.json", dict(command=command, parent_pid=os.getpid(), cwd=str(ROOT),
                                                slots=slots, prior=dict(counts), manifest_sha256=sha256(REGISTRATION),
                                                **gate))
@@ -491,7 +574,8 @@ def run(phase):
             except OSError as error:
                 exit_status = dict(returncode=None, error=str(error))
         save_json(output / "exit.json", exit_status)
-        receipt = report_qualification(manifest, replay=False, publish_gate=True)
+        receipt = report_qualification(manifest, replay=phase == PHASES[0],
+                                       publish_gate=phase == PHASES[0])
         print(json.dumps(dict(phase=phase, receipt=receipt["runs"][phase], kit_log=str(log_path))), flush=True)
         if receipt["status"] == "TECHNICAL_STOP":
             raise SystemExit(1)

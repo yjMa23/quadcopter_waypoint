@@ -208,37 +208,45 @@ def summarize_phase(phase, slots, results):
 
 def attempt_ledger(runs):
     """Derive per-attempt costs and terminal state from each worker's append-only event journal."""
+    from descent_stage_ablation_v1 import ledger_prefix
+
     workers = {}
     for name, run in runs.items():
         directory = ROOT / run["directory"]
         path = directory / "events.jsonl"
         ledger = {}
         init = 0
-        errors = []
-        if path.exists() or path.with_suffix(".jsonl.gz").exists():
-            for event in lines(path):
-                kind = event["event"]
-                slot = event.get("slot")
-                if kind == "admit":
-                    if slot in ledger:
-                        raise ValueError(f"Duplicate recorded slot admission {slot}")
-                    ledger[slot] = dict(admission=event, invoked=0, returned=0, native_solves=0)
-                elif kind in {"invoke", "return", "physical"}:
-                    if slot is not None:
+        events, read_error = ledger_prefix(path)
+        errors = [] if read_error is None else [dict(event="ledger_read_error", error=read_error)]
+        for event in events:
+            kind = event["event"]
+            slot = event.get("slot")
+            if kind == "admit":
+                if slot in ledger:
+                    errors.append(dict(event="duplicate_admission", slot=slot))
+                ledger.setdefault(slot, dict(admission=event, invoked=0, returned=0, native_solves=0))
+            elif kind in {"invoke", "return", "physical", "terminal"}:
+                if slot in ledger:
+                    if kind == "terminal":
+                        ledger[slot]["recorded_terminal_reason"] = event.get("row", {}).get("reason")
+                    else:
                         key = {"invoke": "invoked", "return": "returned", "physical": "native_solves"}[kind]
                         ledger[slot][key] += 1
-                    elif kind == "physical":
-                        init += 1
-                elif kind == "terminal":
-                    ledger[slot]["recorded_terminal_reason"] = event["row"]["reason"]
-                elif kind in {"technical_error", "technical_stop", "worker_error", "checkpoint_error", "error"}:
-                    errors.append(event)
+                elif slot is None and kind == "physical":
+                    init += 1
+                else:
+                    errors.append(dict(event="unassigned_event", record=event))
+            elif kind in {"technical_error", "technical_stop", "worker_error", "checkpoint_error", "error"}:
+                errors.append(event)
         charges = run["delta"]
-        if (sum(row["invoked"] for row in ledger.values()) != charges.get("transitions", 0)
-                or sum(row["native_solves"] for row in ledger.values()) + init != charges.get("physical", 0)):
+        if run["status"] == "PASS" and (
+                errors or sum(row["invoked"] for row in ledger.values()) != charges.get("transitions", 0)
+                or sum(row["native_solves"] for row in ledger.values()) + init != charges.get("physical", 0)
+        ):
             raise ValueError(f"Native journal counts disagree with reconciled {name} charges")
         worker_attempts = dict(startup_or_unassigned_solves=init, attempts=list(ledger.values()),
-                               charged_before_first_admission=charges.get("attempts", 0) - len(ledger),
+                               charged_before_first_admission=charges.get("attempts", 0)
+                               - sum(event["event"] == "admit" for event in events),
                                journal_technical_events=errors)
         workers[name] = worker_attempts
     return workers
@@ -347,7 +355,7 @@ def main():
     phases = {phase: summarize_phase(phase, slots, flights) for phase, slots in manifest["schedule"].items()}
     attempts = attempt_ledger(runs)
     current = {key: spent.get(key, 0) for key in manifest["budget"]}
-    current["returned"] = sum(row["returned"] for run in attempts.values() for row in run["attempts"])
+    current["returned"] = sum(run["returned"] for run in runs.values())
     cumulative = {key: historical[key] + current[key] for key in ("attempts", "transitions", "returned", "physical")}
     result = dict(
         SCENARIO_EVIDENCE="ENGINEERING_SURROGATE_ONLY", REAL_SEA_SCENARIO_QUALIFICATION="BLOCKED_MODEL_DATA",

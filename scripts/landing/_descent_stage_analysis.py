@@ -141,6 +141,8 @@ def _aligned(native_rows, public_rows):
                                         native["task_time_s"], abs_tol=1e-8)
                     or vector_error(native["action"], public["action"][0]) > CHECK_TOL
                     or native["contact"] != physics["contact"][0]
+                    or native["raw_contact_force_n"] != physics["force"][0]
+                    or native["estimate"]["contact_estimate"] != physics["estimated_contact"][0]
                     or native["applied_authority"] != physics["actual_authority"][0]
                     or vector_error(native["truth"]["e_d"], physics["error"][0]) > CHECK_TOL
                     or vector_error(native["truth"]["u_d"], physics["velocity"][0]) > CHECK_TOL

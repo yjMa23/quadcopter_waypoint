@@ -133,6 +133,9 @@ def rebuild():
                 row=_read(worker_path / slot / "episodes.json")[0],
                 trace=trace, trace_sha256=resume["artifact_sha256"][trace],
             )
+        elif any(_hash(worker_path / path) != digest for path, digest
+                 in old_summary["runs"][worker]["artifact_sha256"].items()):
+            raise ValueError("Resumed formal archive differs from the published artifact hashes")
         if set(initial) != set(terminal) or set(initial) & set(per_slot):
             raise ValueError("Missing or duplicate archived formal slot")
         for slot, native in native_episodes(native_path, set(terminal)):
