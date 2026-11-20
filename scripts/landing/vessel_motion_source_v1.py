@@ -1,7 +1,7 @@
 """Run registered vessel native qualification and frozen paired diagnostics."""
 
 import argparse
-from collections import Counter
+from collections import Counter, deque
 import fcntl
 import gzip
 import json
@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 import traceback
+import zlib
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -273,15 +274,76 @@ def worker():
             if env is not None:
                 env.close()
             journal.subscription = None
+            # Kit can exit the process during app.close, so seal the audit before handing it control.
+            audit.close()
             save_json(output / "completion.json", result)
             if app is not None:
                 app.close()
+
+
+def export_stop(manifest, inputs):
+    """Charge and independently validate the observable prefix of the original qualification."""
+    archived = RAW / "qualification-export-stop"
+    original = BENCH / "initial_manifest.json"
+    previous = read_json(original)
+    planned = previous["schedule"]["qualification"]
+    if planned != manifest["schedule"]["qualification"]:
+        raise ValueError("Qualification retry must reuse the original probes")
+    launch = read_json(archived / "launch.json")
+    original_gate = read_json(BENCH / "qualification_export_stop.json")
+    completion = read_json(archived / "completion.json")
+    events = list(lines(archived / "events.jsonl"))
+    admissions = [row["slot"] for row in events if row["event"] == "admit"]
+    technical_ends = {row["slot"]: row for row in events if row["event"] == "technical_end"}
+    spent = Counter(manifest["qualification_export_stop"]["charges"])
+    data = stopped_phase("qualification-export-stop", archived, planned, original_gate["qualification"]["errors"])
+    if (launch["manifest_sha256"] != sha256(original) or launch["slots"] != planned
+            or completion["source"] != previous["source_commit"] or not completion["run_completed"]
+            or completion["counts"] != dict(spent) or data["delta"] != dict(spent)
+            or read_json(archived / "exit.json")["returncode"] != 0
+            or admissions != [spec["slot"] for spec in planned]
+            or [item["checks"] for item in technical_ends.values()] != ["PASS", "PASS"]
+            or events[-1]["event"] != "session_end"):
+        raise ValueError("Archived first qualification charges or online checks differ")
+    decoder = zlib.decompressobj(wbits=31)
+    payload = decoder.decompress((archived / "samples.jsonl.gz").read_bytes())
+    complete_lines = payload.split(b"\n")[:-1]  # Discard the one incomplete final JSON record.
+    if decoder.eof or len(complete_lines) != 41:
+        raise ValueError("Archived gzip no longer matches the original export failure")
+    previous_row = None
+    recent = deque(maxlen=3)
+    prefixes = {}
+    residuals = {}
+    for line in complete_lines:
+        row = json.loads(line)
+        index, slot = row["episode_sample_id"], row["slot"]
+        if index == 0:
+            recent.clear()
+        prefix = prefixes.setdefault(slot, [])
+        if index != len(prefix):
+            raise ValueError("Unexpected gap in archived qualification samples")
+        source = recent[-min(2, len(recent))] if recent else None
+        observed = inputs.check(row, previous_row, manifest["tolerance"], source=source)
+        maxima = residuals.setdefault(slot, {})
+        for key, value in observed.items():
+            maxima[key] = max(maxima.get(key, 0.), value)
+        prefix.append(index)
+        previous_row = row
+        recent.append(row)
+    if list(map(len, prefixes.values())) != [21, 20] or residuals[admissions[0]] != technical_ends[admissions[0]]["residuals"]:
+        raise ValueError("Archived qualification prefix disagrees with the original cold check")
+    data.update(directory=str(archived.relative_to(ROOT)), status="TECHNICAL_STOP",
+                replayed_samples_by_slot={slot: len(indexes) - 1 for slot, indexes in prefixes.items()},
+                native_online_check="PASS", warm_samples_missing_from_archive=[20])
+    return spent, data
 
 
 def collect(manifest, *, replay=True):
     """Reconcile both phases, retaining the valid prefix and stopping at technical failure."""
     counts, settled, runs = Counter(), {}, {}
     inputs = VesselInputs(manifest)
+    if "qualification_export_stop" in manifest:
+        counts, runs["qualification-export-stop"] = export_stop(manifest, inputs)
     for phase in PHASES:
         directory = RAW / phase
         if not directory.exists():
@@ -343,7 +405,8 @@ def gate_for(runs):
     if run is None:
         return dict(status="PENDING", manifest_sha256=sha256(REGISTRATION))
     return dict(status=run["status"], manifest_sha256=sha256(REGISTRATION),
-                native_tolerance=read_json(REGISTRATION)["tolerance"], qualification=run)
+                native_tolerance=read_json(REGISTRATION)["tolerance"], qualification=run,
+                first_export_stop=runs.get("qualification-export-stop"))
 
 
 def run(phase):
@@ -357,11 +420,12 @@ def run(phase):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         prior, _, runs = collect(manifest)
         fields = {}
+        active = [name for name in runs if name in PHASES]
         if phase == "formal":
-            if list(runs) != ["qualification"] or gate_for(runs)["status"] != "PASS" or read_json(GATE) != gate_for(runs):
+            if active != ["qualification"] or gate_for(runs)["status"] != "PASS" or read_json(GATE) != gate_for(runs):
                 raise ValueError("Formal phase requires the replayed, passing native qualification")
             fields["qualification_sha256"] = sha256(GATE)
-        elif runs:
+        elif active:
             raise ValueError("Native qualification already attempted")
         pending = PHASES[PHASES.index(phase):]
         reservation(prior, [spec for key in pending for spec in manifest["schedule"][key]], len(pending), BUDGET)

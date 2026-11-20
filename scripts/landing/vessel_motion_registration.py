@@ -224,7 +224,8 @@ def prepare(destination):
 
 def freeze(registered_source):
     """Bind reviewed source, passed preconditions and exact ordered slots before Kit may start."""
-    if REGISTRATION.exists():
+    first_manifest = BENCH / "initial_manifest.json"
+    if REGISTRATION.exists() and (not first_manifest.is_file() or REGISTRATION.read_bytes() != first_manifest.read_bytes()):
         raise FileExistsError(REGISTRATION)
     if git("diff", "--name-only", registered_source, "--", "source", "configs", "scripts", "tests").strip():
         raise ValueError("Execution files differ from the registration's source commit")
@@ -253,6 +254,26 @@ def freeze(registered_source):
         if sha256(path) != artifact["sha256"]:
             raise ValueError(f"Source archive identity differs: {path}")
         bindings[path.relative_to(ROOT).as_posix()] = artifact["sha256"]
+    continuity = {}
+    worst_case = dict(attempts=38, technical=2, formal=36, transitions=9010, physical=36044)
+    if first_manifest.is_file():
+        first = read(first_manifest)
+        prior_gate = BENCH / "qualification_export_stop.json"
+        exported = BENCH / "recorded" / "qualification-export-stop"
+        stopped = read(prior_gate)
+        charges = dict(attempts=2, technical=2, transitions=10, physical=42)
+        if (stopped["status"] != "TECHNICAL_STOP" or stopped["manifest_sha256"] != sha256(first_manifest)
+                or stopped["qualification"]["delta"] != charges
+                or any(first[key] != value for key, value in registry.items())):
+            raise ValueError("Technical continuation must preserve the original formal and qualification inputs")
+        for path in (first_manifest, prior_gate, *sorted(exported.iterdir())):
+            bindings[path.relative_to(ROOT).as_posix()] = sha256(path)
+        continuity["qualification_export_stop"] = dict(
+            initial_manifest_sha256=sha256(first_manifest), charges=charges,
+            repair="Seal native gzip before Kit shutdown, then rerun the same two technical probes once.",
+        )
+        for key, spent in charges.items():
+            worst_case[key] += spent
     inherited = ("checkpoint", "runtime_hashes", "model", "dependencies", "interpreter",
                  "interpreter_version", "isaaclab_commit", "tolerance", "methods")
     save_json(REGISTRATION, dict(
@@ -262,7 +283,7 @@ def freeze(registered_source):
         contact_audit_version=2, budget=BUDGET, historical_charges=HISTORY_COUNTS,
         method_order=list(METHODS), worker_order=["qualification", "formal"],
         initialization=dict(raw_solves_per_worker=2, flush_added_solves=0, public_reset_solves=0),
-        worst_case=dict(attempts=38, technical=2, formal=36, transitions=9010, physical=36044),
+        worst_case=worst_case, **continuity,
         on_technical_failure="Stop remaining physics; preserve and reconcile the prefix. No implicit retries.",
         on_policy_failure="Keep the valid terminal outcome. Never substitute or rerun a slot.",
     ))
