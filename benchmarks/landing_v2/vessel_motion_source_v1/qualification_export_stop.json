@@ -1,0 +1,45 @@
+{
+  "manifest_sha256": "16b36b3bd6a9cbe02069233082bdcf1342d5565a7022232c3210333b501740cd",
+  "native_tolerance": {
+    "event_s": 0.01,
+    "native_pose": 1e-05,
+    "native_twist": 0.0002,
+    "observation": 1e-05,
+    "pose": 2e-06,
+    "public_end_steps": 1,
+    "reset_s": 1e-06,
+    "twist": 1e-06
+  },
+  "qualification": {
+    "artifact_sha256": {
+      "completion.json": "a400451345a1f4f927bfa1da887c59ae985e9ba3b12689f763bb93aa60917ba6",
+      "events.jsonl": "06cf2d8d7153bb1e70160be23a8d3a68f90b2bc4c8f6592631a1ec0c553435d6",
+      "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+      "launch.json": "8c116456e2850f5e6f7ab06b7c38eb26fbbfa00f362588dfedd90554f7f9a70b",
+      "samples.jsonl.gz": "5be96ffdf9e0b4333fb57ad38f132373dc1cccc94bee0597baba937dbe289dec"
+    },
+    "delta": {
+      "attempts": 2,
+      "physical": 42,
+      "technical": 2,
+      "transitions": 10
+    },
+    "directory": "benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification",
+    "errors": [
+      "Phase reconciliation stopped: Compressed file ended before the end-of-stream marker was reached"
+    ],
+    "exit": {
+      "returncode": 0
+    },
+    "observed_counts_only": false,
+    "physical_by_phase": {
+      "initialization": 2,
+      "policy_step": 40
+    },
+    "returned": 10,
+    "status": "TECHNICAL_STOP",
+    "trace_terminals_before_stop": {},
+    "worker": "qualification"
+  },
+  "status": "TECHNICAL_STOP"
+}
