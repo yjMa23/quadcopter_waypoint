@@ -1,0 +1,52 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "probe-04",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "60000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/outputs/landing_v2/cold_start_recovery_v2/probe-04",
+    "--contact-v2"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "82ed9b516d018758eac7aebbe5aad0be4ccf9a9e86a125adc3beb4b0b30a724e",
+  "parent_pid": 358878,
+  "prior": {
+    "anchor": 1,
+    "attempts": 23,
+    "historical": 4,
+    "physical": 1808,
+    "technical": 18,
+    "transitions": 447
+  },
+  "slots": [
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "role": "cold",
+      "seed": 60000,
+      "slot": "technical/combined_centered_h090/60000/cold"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "combined_centered_tilt5",
+      "role": "warm",
+      "seed": 60039,
+      "slot": "technical/combined_centered_tilt5/60039/warm"
+    }
+  ]
+}

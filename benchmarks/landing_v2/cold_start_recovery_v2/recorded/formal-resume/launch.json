@@ -1,0 +1,369 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "formal-resume",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "62000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/outputs/landing_v2/cold_start_recovery_v2/formal-resume",
+    "--contact-v2",
+    "--resume-formal-export"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1",
+  "gate_sha256": {
+    "anchors.json": "95915290c81b6ab797cbad287e65280f031c8c308bfb7362e70e62fb99491071",
+    "qualification.json": "6b0edf7e8bea12dfe4f44fa0e2f1884332a6bd9b88ad347cd1413b189117fed3"
+  },
+  "manifest_sha256": "427440e41a42b9c5f956bd4a6fba9b8f4a0667e21c605c84787c3fdaf1489c86",
+  "parent_pid": 362003,
+  "prior": {
+    "anchor": 9,
+    "attempts": 39,
+    "formal": 1,
+    "historical": 4,
+    "physical": 10124,
+    "repeat": 2,
+    "technical": 23,
+    "transitions": 2523
+  },
+  "slots": [
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir000/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir000/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir000/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir000/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir000/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir000/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir000/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir000/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir000/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir000/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir000/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir000/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir000/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir000/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir000",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir000/62007/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir045/62000/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir045/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir045/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir045/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir045/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir045/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir045/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir045/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir045/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir045/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir045/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir045/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir045/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir045/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir045/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir045",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir045/62007/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir090/62000/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62000,
+      "slot": "formal/sea_deck_gap_dir090/62000/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir090/62001/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62001,
+      "slot": "formal/sea_deck_gap_dir090/62001/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir090/62002/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62002,
+      "slot": "formal/sea_deck_gap_dir090/62002/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir090/62003/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62003,
+      "slot": "formal/sea_deck_gap_dir090/62003/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir090/62004/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62004,
+      "slot": "formal/sea_deck_gap_dir090/62004/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir090/62005/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62005,
+      "slot": "formal/sea_deck_gap_dir090/62005/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir090/62006/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62006,
+      "slot": "formal/sea_deck_gap_dir090/62006/rules"
+    },
+    {
+      "kind": "formal",
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir090/62007/u020"
+    },
+    {
+      "kind": "formal",
+      "method": "rules",
+      "profile": "sea_deck_gap_dir090",
+      "seed": 62007,
+      "slot": "formal/sea_deck_gap_dir090/62007/rules"
+    }
+  ]
+}

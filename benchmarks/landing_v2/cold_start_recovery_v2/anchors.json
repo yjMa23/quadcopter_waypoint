@@ -1,0 +1,156 @@
+{
+  "anchors": {
+    "anchor/combined_centered_h090/60000/rules": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 4.01,
+          "old": 4.010000228881836
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_h090/60000/u020": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 5.22,
+          "old": 5.230000019073486
+        },
+        "hold_complete": {
+          "new": 6.96,
+          "old": 6.91
+        },
+        "hold_start": {
+          "new": 5.97,
+          "old": 5.92
+        },
+        "supervisor_lock": {
+          "new": 5.55,
+          "old": 5.5
+        },
+        "support_confirmed": {
+          "new": 5.52,
+          "old": 5.47
+        },
+        "touch": {
+          "new": 5.2,
+          "old": 5.21
+        },
+        "unload_complete": {
+          "new": 5.96,
+          "old": 5.91
+        },
+        "unload_start": {
+          "new": 5.56,
+          "old": 5.51
+        },
+        "zero_output": {
+          "new": 5.96,
+          "old": 5.91
+        }
+      },
+      "history_outside_tolerance": [
+        "elapsed_s",
+        "events.hold_complete",
+        "events.hold_start",
+        "events.supervisor_lock",
+        "events.support_confirmed",
+        "events.unload_complete",
+        "events.unload_start",
+        "events.zero_output",
+        "terminal_remaining_s"
+      ],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_h090/60001/rules": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 3.85,
+          "old": 3.8499999046325684
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_h090/60001/u020": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 4.66,
+          "old": 4.659999847412109
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_tilt5/60039/rules": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 6.4,
+          "old": 6.400000095367432
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_tilt5/60039/u020": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 8.82,
+          "old": 8.819999694824219
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "deadline",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "deadline"
+    },
+    "anchor/combined_centered_tilt5/60049/rules": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 5.48,
+          "old": 5.480000019073486
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "success",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "success"
+    },
+    "anchor/combined_centered_tilt5/60049/u020": {
+      "event_differences_s": {
+        "estimated_touch": {
+          "new": 5.61,
+          "old": 5.610000133514404
+        }
+      },
+      "history_outside_tolerance": [],
+      "history_terminal": "fatal",
+      "status": "BASELINE_ESTABLISHED",
+      "terminal": "fatal"
+    }
+  },
+  "baseline": "BASELINE_ESTABLISHED",
+  "repeatability": "PASS",
+  "repeats": {
+    "repeat/combined_centered_h090/60000/u020": {
+      "base": "anchor/combined_centered_h090/60000/u020",
+      "errors": [],
+      "status": "PASS"
+    },
+    "repeat/combined_centered_tilt5/60039/u020": {
+      "base": "anchor/combined_centered_tilt5/60039/u020",
+      "errors": [],
+      "status": "PASS"
+    }
+  }
+}

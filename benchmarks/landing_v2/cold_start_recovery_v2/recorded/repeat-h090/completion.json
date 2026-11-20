@@ -1,0 +1,14 @@
+{
+  "counts": {
+    "anchor": 9,
+    "attempts": 37,
+    "historical": 4,
+    "physical": 8312,
+    "repeat": 1,
+    "technical": 23,
+    "transitions": 2071
+  },
+  "run_completed": true,
+  "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+  "worker": "repeat-h090"
+}

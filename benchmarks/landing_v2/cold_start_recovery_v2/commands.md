@@ -18,7 +18,7 @@ export ISAACLAB_ROOT=/home/wlsea1/aa-workspace/IsaacLab
 
 ```bash
 recovery_check=$(mktemp -d)
-"$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 rebuild \
+"$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 --resume-formal-export rebuild \
   --output-dir "$recovery_bench/recorded" --report-dir "$recovery_check"
 for artifact in qualification.json anchors.json summary.json startup.png diagnostic.png; do
   cmp "$recovery_bench/$artifact" "$recovery_check/$artifact" || exit 1
@@ -35,6 +35,15 @@ done
   --directed "$recovery_bench/directed.json" --authorization "$recovery_bench/authorization.json"
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
   "$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 run
+
+"$recovery_python" scripts/landing/sea_deck_gap_v1.py directed \
+  --record "$recovery_bench/directed_export_resume.json"
+"$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 prepare-formal-resume \
+  --directed "$recovery_bench/directed_export_resume.json"
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
+  "$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 --resume-formal-export run
 ```
 
 `events.jsonl` 保留准入、公开调用与返回、独立 post-solve 回调和终止行。`samples.jsonl.gz` 保存逐拍原生读回、SDK、接触审计、策略输入与控制。`trace.jsonl.gz` 保存原评估运行器的公开动作和接触指标。
+
+原首槽的技术停止与已完成回合保存在 `recorded/formal`。恢复登记从其原始终止行和逐拍记录重建 1 个完成槽位，`recorded/formal-resume` 保存其余 47 个槽位。 [原停止汇总](pre_export_resume/summary.json) · [等效证明与恢复登记](formal_export_resume.json)

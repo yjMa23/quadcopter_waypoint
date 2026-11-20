@@ -1,0 +1,15 @@
+{
+  "counts": {
+    "anchor": 9,
+    "attempts": 86,
+    "formal": 48,
+    "historical": 4,
+    "physical": 47594,
+    "repeat": 2,
+    "technical": 23,
+    "transitions": 11890
+  },
+  "run_completed": true,
+  "source": "b402d85a99970522f3855ac62803fd32cb3042f2",
+  "worker": "formal-resume"
+}

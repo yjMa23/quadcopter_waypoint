@@ -1,0 +1,4787 @@
+{
+  "ANCHOR_BASELINE": "BASELINE_ESTABLISHED",
+  "ANCHOR_REPEATABILITY": "PASS",
+  "COLD_START_QUALIFICATION": "PASS",
+  "ENGINEERING_VALUE": "UNRESOLVED",
+  "FINAL_METHOD": "NOT_COMPLETE",
+  "FROZEN_POLICY_DIAGNOSTIC": "COMPLETE",
+  "GOAL_STATUS": "COMPLETE",
+  "PX4_CLOSED_LOOP": "NOT_RUN",
+  "REAL_REPLAY": "BLOCKED_DATA",
+  "REAL_SEA_SCENARIO_QUALIFICATION": "BLOCKED_MODEL_DATA",
+  "SCENARIO_EVIDENCE": "ENGINEERING_SURROGATE_ONLY",
+  "budget_limits": {
+    "anchor": 9,
+    "attempts": 86,
+    "formal": 48,
+    "physical": 64000,
+    "repeat": 2,
+    "technical": 23,
+    "transitions": 15000
+  },
+  "cells": {
+    "0": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {},
+      "matched_pairs": 8,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 8,
+          "reasons": {
+            "success": 8
+          },
+          "strict_pair_rows": 8,
+          "successes": 8,
+          "truth_supports": 8
+        },
+        "u020": {
+          "failure_stages": {
+            "retention": 1
+          },
+          "first_touches": 8,
+          "reasons": {
+            "deadline": 1,
+            "success": 7
+          },
+          "strict_pair_rows": 8,
+          "successes": 7,
+          "truth_supports": 8
+        }
+      },
+      "pairs": [
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "d69c78c7df9f6212b037909832bbb6691be62fcb688d41c650c7086017873738",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.2200000286102295,
+              "events_s": {
+                "estimated_touch": 5.14,
+                "hold_complete": 6.78,
+                "hold_start": 5.79,
+                "qualified_support": 5.14,
+                "supervisor_lock": 5.37,
+                "support_confirmed": 5.34,
+                "touch": 5.12,
+                "unload_complete": 5.78,
+                "unload_start": 5.38,
+                "zero_output": 5.78
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8485718965530396,
+                "peak_time_s": 5.12,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 537,
+                "deck_target_lateral_rms_m": 0.04080041983833838,
+                "enu_reference_peak_mps": 0.28895989707754927,
+                "enu_reference_rms_mps": 0.06854490159069204,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 537,
+                "relative_foot_speed_rms_mps": 0.16830979910071922
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.9199999570846558,
+              "events_s": {
+                "estimated_touch": 6.33,
+                "hold_complete": 8.08,
+                "hold_start": 7.09,
+                "qualified_support": 6.33,
+                "supervisor_lock": 6.67,
+                "support_confirmed": 6.65,
+                "touch": 6.31,
+                "unload_complete": 7.08,
+                "unload_start": 6.68,
+                "zero_output": 7.08
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9067187309265137,
+                "peak_time_s": 6.31,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 667,
+                "deck_target_lateral_rms_m": 0.03781603702614927,
+                "enu_reference_peak_mps": 0.2970305259929622,
+                "enu_reference_rms_mps": 0.06895782830109808,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 667,
+                "relative_foot_speed_rms_mps": 0.1446123197095854
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62000
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "7b4d47fa84db00da3b6727648c697f9dbef7cbb40b0457ab88ca06ab561d048e",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.4800000190734863,
+              "events_s": {
+                "estimated_touch": 6.78,
+                "hold_complete": 8.52,
+                "hold_start": 7.53,
+                "qualified_support": 6.78,
+                "supervisor_lock": 7.11,
+                "support_confirmed": 7.09,
+                "touch": 6.76,
+                "unload_complete": 7.52,
+                "unload_start": 7.12,
+                "zero_output": 7.52
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9184573888778687,
+                "peak_time_s": 6.76,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 711,
+                "deck_target_lateral_rms_m": 0.07090024866143148,
+                "enu_reference_peak_mps": 0.32741686260793473,
+                "enu_reference_rms_mps": 0.0769586561666278,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 711,
+                "relative_foot_speed_rms_mps": 0.17038908120511184
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.2999999523162842,
+              "events_s": {
+                "estimated_touch": 7.04,
+                "hold_complete": 8.7,
+                "hold_start": 7.71,
+                "qualified_support": 7.05,
+                "supervisor_lock": 7.29,
+                "support_confirmed": 7.24,
+                "touch": 7.02,
+                "unload_complete": 7.7,
+                "unload_start": 7.3,
+                "zero_output": 7.7
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.7289925217628479,
+                "peak_time_s": 7.02,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 729,
+                "deck_target_lateral_rms_m": 0.06536568355198735,
+                "enu_reference_peak_mps": 0.2959879120364591,
+                "enu_reference_rms_mps": 0.06847233418315796,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 729,
+                "relative_foot_speed_rms_mps": 0.16620307273630214
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62001
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "18f2d5eadcc99eb22217dd60bfca0c203fc8ad8ac69250988a84c489bc43d979",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.359999895095825,
+              "events_s": {
+                "estimated_touch": 4.89,
+                "hold_complete": 6.64,
+                "hold_start": 5.65,
+                "qualified_support": 4.89,
+                "supervisor_lock": 5.23,
+                "support_confirmed": 5.21,
+                "touch": 4.87,
+                "unload_complete": 5.64,
+                "unload_start": 5.24,
+                "zero_output": 5.64
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9760221838951111,
+                "peak_time_s": 4.87,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 523,
+                "deck_target_lateral_rms_m": 0.022005438399774396,
+                "enu_reference_peak_mps": 0.31048342468833673,
+                "enu_reference_rms_mps": 0.0757767348883859,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 523,
+                "relative_foot_speed_rms_mps": 0.1754038180250057
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.2000000476837158,
+              "events_s": {
+                "estimated_touch": 7.2,
+                "hold_complete": 8.8,
+                "hold_start": 7.81,
+                "qualified_support": 7.2,
+                "supervisor_lock": 7.39,
+                "support_confirmed": 7.37,
+                "touch": 7.18,
+                "unload_complete": 7.8,
+                "unload_start": 7.4,
+                "zero_output": 7.8
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.1120065450668335,
+                "peak_time_s": 7.18,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 739,
+                "deck_target_lateral_rms_m": 0.03353617559212715,
+                "enu_reference_peak_mps": 0.2297223571215042,
+                "enu_reference_rms_mps": 0.04391407043272195,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 739,
+                "relative_foot_speed_rms_mps": 0.13402443451817742
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62002
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": "retention"
+          },
+          "fingerprint": "5f9387cf900e71ce08e155906a6445cec4ad032700b5a02f36fb7b99756088c3",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.2999999523162842,
+              "events_s": {
+                "estimated_touch": 7.05,
+                "hold_complete": 8.7,
+                "hold_start": 7.71,
+                "qualified_support": 7.05,
+                "supervisor_lock": 7.29,
+                "support_confirmed": 7.27,
+                "touch": 7.03,
+                "unload_complete": 7.7,
+                "unload_start": 7.3,
+                "zero_output": 7.7
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 57
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.4165007472038269,
+                "peak_time_s": 7.03,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 729,
+                "deck_target_lateral_rms_m": 0.09963719302611093,
+                "enu_reference_peak_mps": 0.30690326231050014,
+                "enu_reference_rms_mps": 0.07090014682284385,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 729,
+                "relative_foot_speed_rms_mps": 0.1750135135587927
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.687538997430238e-13,
+              "events_s": {
+                "estimated_touch": 8.52,
+                "hold_complete": null,
+                "hold_start": 9.14,
+                "qualified_support": 8.53,
+                "supervisor_lock": 8.72,
+                "support_confirmed": 8.68,
+                "touch": 8.5,
+                "unload_complete": 9.13,
+                "unload_start": 8.73,
+                "zero_output": 9.13
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 59
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.6461300253868103,
+                "peak_time_s": 8.51,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 872,
+                "deck_target_lateral_rms_m": 0.09123350869161477,
+                "enu_reference_peak_mps": 0.14702556838231598,
+                "enu_reference_rms_mps": 0.04635083507135796,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 872,
+                "relative_foot_speed_rms_mps": 0.15258518204704524
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "deadline"
+          },
+          "seed": 62003
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "ac55fe36afc017d932120e7f3fc316433c5d5ea0f8c601b5fe9a3be3d699988e",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.190000057220459,
+              "events_s": {
+                "estimated_touch": 5.15,
+                "hold_complete": 6.81,
+                "hold_start": 5.82,
+                "qualified_support": 5.16,
+                "supervisor_lock": 5.4,
+                "support_confirmed": 5.34,
+                "touch": 5.13,
+                "unload_complete": 5.81,
+                "unload_start": 5.41,
+                "zero_output": 5.81
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 45
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.4498252868652344,
+                "peak_time_s": 5.14,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 540,
+                "deck_target_lateral_rms_m": 0.11626739581766511,
+                "enu_reference_peak_mps": 0.2933088281966403,
+                "enu_reference_rms_mps": 0.07885489833218252,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 540,
+                "relative_foot_speed_rms_mps": 0.16399244514564293
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 2.4600000381469727,
+              "events_s": {
+                "estimated_touch": 5.87,
+                "hold_complete": 7.54,
+                "hold_start": 6.55,
+                "qualified_support": 5.87,
+                "supervisor_lock": 6.13,
+                "support_confirmed": 6.11,
+                "touch": 5.85,
+                "unload_complete": 6.54,
+                "unload_start": 6.14,
+                "zero_output": 6.54
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 51
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9139207601547241,
+                "peak_time_s": 5.85,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 613,
+                "deck_target_lateral_rms_m": 0.1183409683984048,
+                "enu_reference_peak_mps": 0.26664039348418495,
+                "enu_reference_rms_mps": 0.07238421430413894,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 613,
+                "relative_foot_speed_rms_mps": 0.14538456687584142
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62004
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "42feb17aee8b29f8bb00ad81bf7606278b6bbd9b86ff98ff77e9f7da14385d76",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.3200000524520874,
+              "events_s": {
+                "estimated_touch": 6.94,
+                "hold_complete": 8.68,
+                "hold_start": 7.69,
+                "qualified_support": 6.94,
+                "supervisor_lock": 7.27,
+                "support_confirmed": 7.25,
+                "touch": 6.92,
+                "unload_complete": 7.68,
+                "unload_start": 7.28,
+                "zero_output": 7.68
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 46
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9438410997390747,
+                "peak_time_s": 6.92,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 727,
+                "deck_target_lateral_rms_m": 0.08079336995981914,
+                "enu_reference_peak_mps": 0.3368840283814547,
+                "enu_reference_rms_mps": 0.07070287785487642,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 727,
+                "relative_foot_speed_rms_mps": 0.15466110895243107
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.7100000381469727,
+              "events_s": {
+                "estimated_touch": 6.61,
+                "hold_complete": 8.29,
+                "hold_start": 7.3,
+                "qualified_support": 6.62,
+                "supervisor_lock": 6.88,
+                "support_confirmed": 6.86,
+                "touch": 6.59,
+                "unload_complete": 7.29,
+                "unload_start": 6.89,
+                "zero_output": 7.29
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 49
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.6294405460357666,
+                "peak_time_s": 6.6,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 688,
+                "deck_target_lateral_rms_m": 0.09302030564608617,
+                "enu_reference_peak_mps": 0.29569630075075787,
+                "enu_reference_rms_mps": 0.06159412015148396,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 688,
+                "relative_foot_speed_rms_mps": 0.14833740013093416
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62005
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "3fa57fa052846d833b42bfc2b89c61d9cf96b18c69d5c0bf007d692968959ef2",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.9700000286102295,
+              "events_s": {
+                "estimated_touch": 6.27,
+                "hold_complete": 8.03,
+                "hold_start": 7.04,
+                "qualified_support": 6.27,
+                "supervisor_lock": 6.62,
+                "support_confirmed": 6.6,
+                "touch": 6.25,
+                "unload_complete": 7.03,
+                "unload_start": 6.63,
+                "zero_output": 7.03
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.24,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 28
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9604473114013672,
+                "peak_time_s": 6.25,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 662,
+                "deck_target_lateral_rms_m": 0.09956921981790309,
+                "enu_reference_peak_mps": 0.3413292374687343,
+                "enu_reference_rms_mps": 0.08491349693524346,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 662,
+                "relative_foot_speed_rms_mps": 0.17016349031225872
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.0299999713897705,
+              "events_s": {
+                "estimated_touch": 7.44,
+                "hold_complete": 8.97,
+                "hold_start": 7.98,
+                "qualified_support": 7.45,
+                "supervisor_lock": 7.56,
+                "support_confirmed": 7.54,
+                "touch": 7.42,
+                "unload_complete": 7.97,
+                "unload_start": 7.57,
+                "zero_output": 7.97
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.24,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 27
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.7128697037696838,
+                "peak_time_s": 7.42,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 756,
+                "deck_target_lateral_rms_m": 0.09751387079341117,
+                "enu_reference_peak_mps": 0.23290798580268202,
+                "enu_reference_rms_mps": 0.053642812265780604,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 756,
+                "relative_foot_speed_rms_mps": 0.14776340273877658
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62006
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "cb419e89c3f599ca6c0301555f728081a66dee00b84a55cb60eca5db1b1eb618",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.630000114440918,
+              "events_s": {
+                "estimated_touch": 4.54,
+                "hold_complete": 6.37,
+                "hold_start": 5.38,
+                "qualified_support": 4.54,
+                "supervisor_lock": 4.96,
+                "support_confirmed": 4.92,
+                "touch": 4.52,
+                "unload_complete": 5.37,
+                "unload_start": 4.97,
+                "zero_output": 5.37
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 10
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.0063087940216064,
+                "peak_time_s": 4.52,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 496,
+                "deck_target_lateral_rms_m": 0.08998353375580598,
+                "enu_reference_peak_mps": 0.32452569660182334,
+                "enu_reference_rms_mps": 0.08461256327845265,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 496,
+                "relative_foot_speed_rms_mps": 0.1527395093677466
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 3.25,
+              "events_s": {
+                "estimated_touch": 5.13,
+                "hold_complete": 6.75,
+                "hold_start": 5.76,
+                "qualified_support": 5.13,
+                "supervisor_lock": 5.34,
+                "support_confirmed": 5.32,
+                "touch": 5.11,
+                "unload_complete": 5.75,
+                "unload_start": 5.35,
+                "zero_output": 5.75
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 10
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9273179173469543,
+                "peak_time_s": 5.11,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 534,
+                "deck_target_lateral_rms_m": 0.09359960067011792,
+                "enu_reference_peak_mps": 0.2568992753893674,
+                "enu_reference_rms_mps": 0.05675137266717129,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 534,
+                "relative_foot_speed_rms_mps": 0.12577868123949035
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62007
+        }
+      ],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir000"
+    },
+    "45": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {},
+      "matched_pairs": 8,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 8,
+          "reasons": {
+            "success": 8
+          },
+          "strict_pair_rows": 8,
+          "successes": 8,
+          "truth_supports": 8
+        },
+        "u020": {
+          "failure_stages": {
+            "retention": 1
+          },
+          "first_touches": 8,
+          "reasons": {
+            "deadline": 1,
+            "success": 7
+          },
+          "strict_pair_rows": 8,
+          "successes": 7,
+          "truth_supports": 8
+        }
+      },
+      "pairs": [
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "8f3609d7e50e7f5050a48f5cbc7ec559ce1eb413dd3c72b79b7ffeb3de3ad85f",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.1500000953674316,
+              "events_s": {
+                "estimated_touch": 5.14,
+                "hold_complete": 6.85,
+                "hold_start": 5.86,
+                "qualified_support": 5.14,
+                "supervisor_lock": 5.44,
+                "support_confirmed": 5.42,
+                "touch": 5.12,
+                "unload_complete": 5.85,
+                "unload_start": 5.45,
+                "zero_output": 5.85
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9273649454116821,
+                "peak_time_s": 5.12,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 544,
+                "deck_target_lateral_rms_m": 0.041003417480061276,
+                "enu_reference_peak_mps": 0.3038418469932545,
+                "enu_reference_rms_mps": 0.07621675099064819,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 544,
+                "relative_foot_speed_rms_mps": 0.16758536529423226
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.940000057220459,
+              "events_s": {
+                "estimated_touch": 6.33,
+                "hold_complete": 8.06,
+                "hold_start": 7.07,
+                "qualified_support": 6.33,
+                "supervisor_lock": 6.65,
+                "support_confirmed": 6.63,
+                "touch": 6.31,
+                "unload_complete": 7.06,
+                "unload_start": 6.66,
+                "zero_output": 7.06
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8739774823188782,
+                "peak_time_s": 6.31,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 665,
+                "deck_target_lateral_rms_m": 0.03840980127454413,
+                "enu_reference_peak_mps": 0.27966006371795826,
+                "enu_reference_rms_mps": 0.06713636307160124,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 665,
+                "relative_foot_speed_rms_mps": 0.1447064766576892
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62000
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "5438f63827865dcdf588a9736e0dfbff6cb43000551194952900dbabd7b42ef2",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.5700000524520874,
+              "events_s": {
+                "estimated_touch": 6.77,
+                "hold_complete": 8.43,
+                "hold_start": 7.44,
+                "qualified_support": 6.78,
+                "supervisor_lock": 7.02,
+                "support_confirmed": 6.98,
+                "touch": 6.75,
+                "unload_complete": 7.43,
+                "unload_start": 7.03,
+                "zero_output": 7.43
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.6507304310798645,
+                "peak_time_s": 6.76,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 702,
+                "deck_target_lateral_rms_m": 0.07254357000729868,
+                "enu_reference_peak_mps": 0.30662755653376655,
+                "enu_reference_rms_mps": 0.06882002614860812,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 702,
+                "relative_foot_speed_rms_mps": 0.17095150581627216
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.190000057220459,
+              "events_s": {
+                "estimated_touch": 7.08,
+                "hold_complete": 8.81,
+                "hold_start": 7.82,
+                "qualified_support": 7.08,
+                "supervisor_lock": 7.4,
+                "support_confirmed": 7.38,
+                "touch": 7.06,
+                "unload_complete": 7.81,
+                "unload_start": 7.41,
+                "zero_output": 7.81
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8781644105911255,
+                "peak_time_s": 7.06,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 740,
+                "deck_target_lateral_rms_m": 0.06523079859418152,
+                "enu_reference_peak_mps": 0.30872829570328136,
+                "enu_reference_rms_mps": 0.07383295746480135,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 740,
+                "relative_foot_speed_rms_mps": 0.16494461749772374
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62001
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "24ffb6514be82d07d07f5d4d35535633e01f32623ea75840a6d99994478074e9",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.4600000381469727,
+              "events_s": {
+                "estimated_touch": 4.89,
+                "hold_complete": 6.54,
+                "hold_start": 5.55,
+                "qualified_support": 4.89,
+                "supervisor_lock": 5.13,
+                "support_confirmed": 5.09,
+                "touch": 4.87,
+                "unload_complete": 5.54,
+                "unload_start": 5.14,
+                "zero_output": 5.54
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8015645742416382,
+                "peak_time_s": 4.87,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 513,
+                "deck_target_lateral_rms_m": 0.02149572252859192,
+                "enu_reference_peak_mps": 0.27698942433577456,
+                "enu_reference_rms_mps": 0.0642874255887661,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 513,
+                "relative_foot_speed_rms_mps": 0.17605792874306153
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 2.390000104904175,
+              "events_s": {
+                "estimated_touch": 5.8,
+                "hold_complete": 7.61,
+                "hold_start": 6.62,
+                "qualified_support": 5.8,
+                "supervisor_lock": 6.2,
+                "support_confirmed": 6.18,
+                "touch": 5.78,
+                "unload_complete": 6.61,
+                "unload_start": 6.21,
+                "zero_output": 6.61
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9233806133270264,
+                "peak_time_s": 5.78,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 620,
+                "deck_target_lateral_rms_m": 0.03521021152167231,
+                "enu_reference_peak_mps": 0.3302593058463883,
+                "enu_reference_rms_mps": 0.08307685815524435,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 620,
+                "relative_foot_speed_rms_mps": 0.15519772775597906
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62002
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": "retention"
+          },
+          "fingerprint": "ed3a1a88673262195f12217ec860e4d3d1d5f7d58498ff31560d495d3e903385",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.149999976158142,
+              "events_s": {
+                "estimated_touch": 7.13,
+                "hold_complete": 8.85,
+                "hold_start": 7.86,
+                "qualified_support": 7.13,
+                "supervisor_lock": 7.44,
+                "support_confirmed": 7.42,
+                "touch": 7.1,
+                "unload_complete": 7.85,
+                "unload_start": 7.45,
+                "zero_output": 7.85
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 59
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8393480181694031,
+                "peak_time_s": 7.11,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 744,
+                "deck_target_lateral_rms_m": 0.10051276389625885,
+                "enu_reference_peak_mps": 0.3279941448736474,
+                "enu_reference_rms_mps": 0.07801805333539884,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 744,
+                "relative_foot_speed_rms_mps": 0.17403171837226775
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.687538997430238e-13,
+              "events_s": {
+                "estimated_touch": 8.25,
+                "hold_complete": null,
+                "hold_start": 9.06,
+                "qualified_support": 8.25,
+                "supervisor_lock": 8.64,
+                "support_confirmed": 8.59,
+                "touch": 8.23,
+                "unload_complete": 9.05,
+                "unload_start": 8.65,
+                "zero_output": 9.05
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 61
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.0037339925765991,
+                "peak_time_s": 8.23,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 864,
+                "deck_target_lateral_rms_m": 0.09254880544461978,
+                "enu_reference_peak_mps": 0.2962502738041159,
+                "enu_reference_rms_mps": 0.06939570679793239,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 864,
+                "relative_foot_speed_rms_mps": 0.15597934387281084
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "deadline"
+          },
+          "seed": 62003
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "60ca932225659ba6fbe21afdba447db5caa22062f750b730c45f8132758a0cef",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.130000114440918,
+              "events_s": {
+                "estimated_touch": 5.11,
+                "hold_complete": 6.87,
+                "hold_start": 5.88,
+                "qualified_support": 5.12,
+                "supervisor_lock": 5.46,
+                "support_confirmed": 5.44,
+                "touch": 5.09,
+                "unload_complete": 5.87,
+                "unload_start": 5.47,
+                "zero_output": 5.87
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 32
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8355206251144409,
+                "peak_time_s": 5.1,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 546,
+                "deck_target_lateral_rms_m": 0.11011496206829825,
+                "enu_reference_peak_mps": 0.3305806531505135,
+                "enu_reference_rms_mps": 0.09003462947009072,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 546,
+                "relative_foot_speed_rms_mps": 0.16352622302676506
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 2.490000009536743,
+              "events_s": {
+                "estimated_touch": 5.87,
+                "hold_complete": 7.51,
+                "hold_start": 6.52,
+                "qualified_support": 5.88,
+                "supervisor_lock": 6.1,
+                "support_confirmed": 6.08,
+                "touch": 5.85,
+                "unload_complete": 6.51,
+                "unload_start": 6.11,
+                "zero_output": 6.51
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 32
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.70083087682724,
+                "peak_time_s": 5.85,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 610,
+                "deck_target_lateral_rms_m": 0.11152024749484195,
+                "enu_reference_peak_mps": 0.2623350971372696,
+                "enu_reference_rms_mps": 0.06908990123997967,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 610,
+                "relative_foot_speed_rms_mps": 0.14709162482750004
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62004
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "3ca7bb7cb047f03e3be5b832f78a1f6ad8c2edc7156492b22932e049d1cf4dbd",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.649999976158142,
+              "events_s": {
+                "estimated_touch": 6.71,
+                "hold_complete": 8.35,
+                "hold_start": 7.36,
+                "qualified_support": 6.72,
+                "supervisor_lock": 6.94,
+                "support_confirmed": 6.9,
+                "touch": 6.69,
+                "unload_complete": 7.35,
+                "unload_start": 6.95,
+                "zero_output": 7.35
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 46
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.45111680030822754,
+                "peak_time_s": 6.69,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 694,
+                "deck_target_lateral_rms_m": 0.08101375811690557,
+                "enu_reference_peak_mps": 0.30836382149252417,
+                "enu_reference_rms_mps": 0.06039430274930875,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 694,
+                "relative_foot_speed_rms_mps": 0.15756524366854685
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.4800000190734863,
+              "events_s": {
+                "estimated_touch": 6.74,
+                "hold_complete": 8.52,
+                "hold_start": 7.53,
+                "qualified_support": 6.93,
+                "supervisor_lock": 7.11,
+                "support_confirmed": 7.09,
+                "touch": 6.72,
+                "unload_complete": 7.52,
+                "unload_start": 7.12,
+                "zero_output": 7.52
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 49
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9450562596321106,
+                "peak_time_s": 6.72,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 711,
+                "deck_target_lateral_rms_m": 0.09099325854690235,
+                "enu_reference_peak_mps": 0.3136970243145281,
+                "enu_reference_rms_mps": 0.07209494305056456,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 711,
+                "relative_foot_speed_rms_mps": 0.144963781638507
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62005
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "9fc1ffbca908f60711b88e3adb8815e751acd2d04aa306a9094168b82efdb108",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 2.0799999237060547,
+              "events_s": {
+                "estimated_touch": 6.28,
+                "hold_complete": 7.92,
+                "hold_start": 6.93,
+                "qualified_support": 6.28,
+                "supervisor_lock": 6.51,
+                "support_confirmed": 6.47,
+                "touch": 6.26,
+                "unload_complete": 6.92,
+                "unload_start": 6.52,
+                "zero_output": 6.92
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.25,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 25
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.6354770064353943,
+                "peak_time_s": 6.26,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 651,
+                "deck_target_lateral_rms_m": 0.09889484948756001,
+                "enu_reference_peak_mps": 0.3052873737487305,
+                "enu_reference_rms_mps": 0.07337217338123027,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 651,
+                "relative_foot_speed_rms_mps": 0.17039348814542282
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 0.5099999904632568,
+              "events_s": {
+                "estimated_touch": 7.74,
+                "hold_complete": 9.49,
+                "hold_start": 8.5,
+                "qualified_support": 7.74,
+                "supervisor_lock": 8.08,
+                "support_confirmed": 8.06,
+                "touch": 7.72,
+                "unload_complete": 8.49,
+                "unload_start": 8.09,
+                "zero_output": 8.49
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.25,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 24
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.0679904222488403,
+                "peak_time_s": 7.72,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 808,
+                "deck_target_lateral_rms_m": 0.09220861509339365,
+                "enu_reference_peak_mps": 0.2943395208363395,
+                "enu_reference_rms_mps": 0.06974671302348011,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 808,
+                "relative_foot_speed_rms_mps": 0.14202661636687675
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62006
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "e49f5f1b865b18587744b67e001186fa359dec3a6a2affa47be8d8459cca85a2",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.7200000286102295,
+              "events_s": {
+                "estimated_touch": 4.58,
+                "hold_complete": 6.28,
+                "hold_start": 5.29,
+                "qualified_support": 4.58,
+                "supervisor_lock": 4.87,
+                "support_confirmed": 4.85,
+                "touch": 4.55,
+                "unload_complete": 5.28,
+                "unload_start": 4.88,
+                "zero_output": 5.28
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 10
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8945693969726562,
+                "peak_time_s": 4.56,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 487,
+                "deck_target_lateral_rms_m": 0.09324733803613292,
+                "enu_reference_peak_mps": 0.29556534256357553,
+                "enu_reference_rms_mps": 0.07565402894731271,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 487,
+                "relative_foot_speed_rms_mps": 0.15249560455263061
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 3.25,
+              "events_s": {
+                "estimated_touch": 5.12,
+                "hold_complete": 6.75,
+                "hold_start": 5.76,
+                "qualified_support": 5.12,
+                "supervisor_lock": 5.34,
+                "support_confirmed": 5.32,
+                "touch": 5.1,
+                "unload_complete": 5.75,
+                "unload_start": 5.35,
+                "zero_output": 5.75
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 10
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9598220586776733,
+                "peak_time_s": 5.1,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 534,
+                "deck_target_lateral_rms_m": 0.09552426176359002,
+                "enu_reference_peak_mps": 0.25762125851327006,
+                "enu_reference_rms_mps": 0.05834950709149212,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 534,
+                "relative_foot_speed_rms_mps": 0.1259562329205116
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62007
+        }
+      ],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir045"
+    },
+    "90": {
+      "base_seeds": [
+        62000,
+        62001,
+        62002,
+        62003,
+        62004,
+        62005,
+        62006,
+        62007
+      ],
+      "excluded_pairs": {},
+      "matched_pairs": 8,
+      "methods": {
+        "rules": {
+          "failure_stages": {},
+          "first_touches": 8,
+          "reasons": {
+            "success": 8
+          },
+          "strict_pair_rows": 8,
+          "successes": 8,
+          "truth_supports": 8
+        },
+        "u020": {
+          "failure_stages": {
+            "retention": 1
+          },
+          "first_touches": 8,
+          "reasons": {
+            "deadline": 1,
+            "success": 7
+          },
+          "strict_pair_rows": 8,
+          "successes": 7,
+          "truth_supports": 8
+        }
+      },
+      "pairs": [
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "18502a8470b3935b8f0a332e061c2c58b11753a485c904c55b27b8e46ec3b085",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.119999885559082,
+              "events_s": {
+                "estimated_touch": 5.14,
+                "hold_complete": 6.88,
+                "hold_start": 5.89,
+                "qualified_support": 5.14,
+                "supervisor_lock": 5.47,
+                "support_confirmed": 5.45,
+                "touch": 5.12,
+                "unload_complete": 5.88,
+                "unload_start": 5.48,
+                "zero_output": 5.88
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9769488573074341,
+                "peak_time_s": 5.12,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 547,
+                "deck_target_lateral_rms_m": 0.041951155984637306,
+                "enu_reference_peak_mps": 0.32252679898587505,
+                "enu_reference_rms_mps": 0.07991524695838673,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 547,
+                "relative_foot_speed_rms_mps": 0.1680608495021744
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.6200000047683716,
+              "events_s": {
+                "estimated_touch": 6.74,
+                "hold_complete": 8.38,
+                "hold_start": 7.39,
+                "qualified_support": 6.75,
+                "supervisor_lock": 6.97,
+                "support_confirmed": 6.88,
+                "touch": 6.72,
+                "unload_complete": 7.38,
+                "unload_start": 6.98,
+                "zero_output": 7.38
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.3097131848335266,
+                "peak_time_s": 6.73,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 697,
+                "deck_target_lateral_rms_m": 0.03930860187687308,
+                "enu_reference_peak_mps": 0.1083135945675972,
+                "enu_reference_rms_mps": 0.03510770445314611,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 697,
+                "relative_foot_speed_rms_mps": 0.13727779787171782
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62000
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "bdc22d3e325ee50b991a534e0301cff644a68873985e09f17018d0a8dcc1d106",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.590000033378601,
+              "events_s": {
+                "estimated_touch": 6.74,
+                "hold_complete": 8.41,
+                "hold_start": 7.42,
+                "qualified_support": 6.74,
+                "supervisor_lock": 7.0,
+                "support_confirmed": 6.98,
+                "touch": 6.71,
+                "unload_complete": 7.41,
+                "unload_start": 7.01,
+                "zero_output": 7.41
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.811970591545105,
+                "peak_time_s": 6.72,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 700,
+                "deck_target_lateral_rms_m": 0.07137994737634035,
+                "enu_reference_peak_mps": 0.3075065267283896,
+                "enu_reference_rms_mps": 0.0707776439411339,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 700,
+                "relative_foot_speed_rms_mps": 0.17082545141831337
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.0199999809265137,
+              "events_s": {
+                "estimated_touch": 7.14,
+                "hold_complete": 8.98,
+                "hold_start": 7.99,
+                "qualified_support": 7.14,
+                "supervisor_lock": 7.57,
+                "support_confirmed": 7.55,
+                "touch": 7.11,
+                "unload_complete": 7.98,
+                "unload_start": 7.58,
+                "zero_output": 7.98
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.7778211236000061,
+                "peak_time_s": 7.12,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 757,
+                "deck_target_lateral_rms_m": 0.06427580184699715,
+                "enu_reference_peak_mps": 0.266245519701362,
+                "enu_reference_rms_mps": 0.06989412004445054,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 757,
+                "relative_foot_speed_rms_mps": 0.1624150314515313
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62001
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "6fbeb8bfa316d6adde0192de67324541a6f426232c7a21fa247154bdbec944af",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.359999895095825,
+              "events_s": {
+                "estimated_touch": 4.9,
+                "hold_complete": 6.64,
+                "hold_start": 5.65,
+                "qualified_support": 4.9,
+                "supervisor_lock": 5.23,
+                "support_confirmed": 5.21,
+                "touch": 4.88,
+                "unload_complete": 5.64,
+                "unload_start": 5.24,
+                "zero_output": 5.64
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9652302861213684,
+                "peak_time_s": 4.88,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 523,
+                "deck_target_lateral_rms_m": 0.0193026291586633,
+                "enu_reference_peak_mps": 0.3081580274214051,
+                "enu_reference_rms_mps": 0.07527351279615045,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 523,
+                "relative_foot_speed_rms_mps": 0.1757660862877178
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.6100000143051147,
+              "events_s": {
+                "estimated_touch": 5.77,
+                "hold_complete": 8.39,
+                "hold_start": 7.4,
+                "qualified_support": 5.78,
+                "supervisor_lock": 6.98,
+                "support_confirmed": 6.88,
+                "touch": 5.75,
+                "unload_complete": 7.39,
+                "unload_start": 6.99,
+                "zero_output": 7.39
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": null,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 0
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.4470613896846771,
+                "peak_time_s": 5.76,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 698,
+                "deck_target_lateral_rms_m": 0.030849327973537736,
+                "enu_reference_peak_mps": 0.2354546130788065,
+                "enu_reference_rms_mps": 0.05830812934135634,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 698,
+                "relative_foot_speed_rms_mps": 0.14733359434572132
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62002
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": "retention"
+          },
+          "fingerprint": "2a7d8894cdd89c225bea8c8b76aea9445de87d15c8f67be9b0ae854f2a569684",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 1.0499999523162842,
+              "events_s": {
+                "estimated_touch": 7.23,
+                "hold_complete": 8.95,
+                "hold_start": 7.96,
+                "qualified_support": 7.23,
+                "supervisor_lock": 7.54,
+                "support_confirmed": 7.49,
+                "touch": 7.2,
+                "unload_complete": 7.95,
+                "unload_start": 7.55,
+                "zero_output": 7.95
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 62
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.7914595603942871,
+                "peak_time_s": 7.21,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 754,
+                "deck_target_lateral_rms_m": 0.1029923425280745,
+                "enu_reference_peak_mps": 0.32704931888284827,
+                "enu_reference_rms_mps": 0.07784658652960207,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 754,
+                "relative_foot_speed_rms_mps": 0.17399384263755593
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.687538997430238e-13,
+              "events_s": {
+                "estimated_touch": 8.24,
+                "hold_complete": null,
+                "hold_start": 9.06,
+                "qualified_support": 8.24,
+                "supervisor_lock": 8.64,
+                "support_confirmed": 8.62,
+                "touch": 8.22,
+                "unload_complete": 9.05,
+                "unload_start": 8.65,
+                "zero_output": 9.05
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 64
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9060081839561462,
+                "peak_time_s": 8.22,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 864,
+                "deck_target_lateral_rms_m": 0.09563049973119334,
+                "enu_reference_peak_mps": 0.2949328511052435,
+                "enu_reference_rms_mps": 0.07032528194714242,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 864,
+                "relative_foot_speed_rms_mps": 0.15616196045935565
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "deadline"
+          },
+          "seed": 62003
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "5ef3f6479ed4bc03022bdbc7ea877c5e553983bdc82f73f672e8ea5ffbae19ac",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.4000000953674316,
+              "events_s": {
+                "estimated_touch": 4.94,
+                "hold_complete": 6.6,
+                "hold_start": 5.61,
+                "qualified_support": 4.96,
+                "supervisor_lock": 5.19,
+                "support_confirmed": 5.14,
+                "touch": 4.92,
+                "unload_complete": 5.6,
+                "unload_start": 5.2,
+                "zero_output": 5.6
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 27
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.5270165205001831,
+                "peak_time_s": 4.93,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 519,
+                "deck_target_lateral_rms_m": 0.10460307524863326,
+                "enu_reference_peak_mps": 0.29273110834178656,
+                "enu_reference_rms_mps": 0.0803797145534865,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 519,
+                "relative_foot_speed_rms_mps": 0.16584186459707348
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 2.5299999713897705,
+              "events_s": {
+                "estimated_touch": 5.8,
+                "hold_complete": 7.47,
+                "hold_start": 6.48,
+                "qualified_support": 5.81,
+                "supervisor_lock": 6.06,
+                "support_confirmed": 6.02,
+                "touch": 5.78,
+                "unload_complete": 6.47,
+                "unload_start": 6.07,
+                "zero_output": 6.47
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 27
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.44954127073287964,
+                "peak_time_s": 5.78,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 606,
+                "deck_target_lateral_rms_m": 0.10474153447772926,
+                "enu_reference_peak_mps": 0.27029856209346764,
+                "enu_reference_rms_mps": 0.07157274371648249,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 606,
+                "relative_foot_speed_rms_mps": 0.14871962644618142
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62004
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "320abe5cdf026a070832c155c68caf2c046d3cf52c8b3a766e24ccf2624d01a6",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 2.0799999237060547,
+              "events_s": {
+                "estimated_touch": 6.26,
+                "hold_complete": 7.92,
+                "hold_start": 6.93,
+                "qualified_support": 6.27,
+                "supervisor_lock": 6.51,
+                "support_confirmed": 6.49,
+                "touch": 6.24,
+                "unload_complete": 6.92,
+                "unload_start": 6.52,
+                "zero_output": 6.92
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 46
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.44865337014198303,
+                "peak_time_s": 6.25,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 651,
+                "deck_target_lateral_rms_m": 0.07946625071270642,
+                "enu_reference_peak_mps": 0.3000634967525338,
+                "enu_reference_rms_mps": 0.06344324440655882,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 651,
+                "relative_foot_speed_rms_mps": 0.1633676135093522
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 1.3600000143051147,
+              "events_s": {
+                "estimated_touch": 6.9,
+                "hold_complete": 8.64,
+                "hold_start": 7.65,
+                "qualified_support": 6.91,
+                "supervisor_lock": 7.23,
+                "support_confirmed": 7.21,
+                "touch": 6.88,
+                "unload_complete": 7.64,
+                "unload_start": 7.24,
+                "zero_output": 7.64
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 49
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.8445669412612915,
+                "peak_time_s": 6.88,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 723,
+                "deck_target_lateral_rms_m": 0.08757955190257369,
+                "enu_reference_peak_mps": 0.29368225881405113,
+                "enu_reference_rms_mps": 0.06675193126406206,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 723,
+                "relative_foot_speed_rms_mps": 0.14109442201075273
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62005
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "077ed002f46dab83720cb04c9e6ce087a7e48b1d66b586e882b2416321d0bcc5",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 2.0999999046325684,
+              "events_s": {
+                "estimated_touch": 6.18,
+                "hold_complete": 7.9,
+                "hold_start": 6.91,
+                "qualified_support": 6.18,
+                "supervisor_lock": 6.49,
+                "support_confirmed": 6.47,
+                "touch": 6.16,
+                "unload_complete": 6.9,
+                "unload_start": 6.5,
+                "zero_output": 6.9
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.28,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 16
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9409402012825012,
+                "peak_time_s": 6.16,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 649,
+                "deck_target_lateral_rms_m": 0.09587958753097375,
+                "enu_reference_peak_mps": 0.33336022397059845,
+                "enu_reference_rms_mps": 0.08252544238581691,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 649,
+                "relative_foot_speed_rms_mps": 0.1705416246965483
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 0.6899999976158142,
+              "events_s": {
+                "estimated_touch": 7.64,
+                "hold_complete": 9.31,
+                "hold_start": 8.32,
+                "qualified_support": 7.64,
+                "supervisor_lock": 7.9,
+                "support_confirmed": 7.88,
+                "touch": 7.62,
+                "unload_complete": 8.31,
+                "unload_start": 7.91,
+                "zero_output": 8.31
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.28,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 14
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.1265943050384521,
+                "peak_time_s": 7.62,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 790,
+                "deck_target_lateral_rms_m": 0.08905679786224176,
+                "enu_reference_peak_mps": 0.2852116551599063,
+                "enu_reference_rms_mps": 0.06397283622312687,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 790,
+                "relative_foot_speed_rms_mps": 0.1407790761510689
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62006
+        },
+        {
+          "failure_stage": {
+            "rules": null,
+            "u020": null
+          },
+          "fingerprint": "2984fe4ba26d5610fc637f6e84cb56094e621bd373983435e4b7fc82756ab23e",
+          "method_metrics": {
+            "rules": {
+              "deadline_margin_s": 3.619999885559082,
+              "events_s": {
+                "estimated_touch": 4.61,
+                "hold_complete": 6.38,
+                "hold_start": 5.39,
+                "qualified_support": 4.79,
+                "supervisor_lock": 4.97,
+                "support_confirmed": 4.95,
+                "touch": 4.58,
+                "unload_complete": 5.38,
+                "unload_start": 4.98,
+                "zero_output": 5.38
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 11
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 0.9143632054328918,
+                "peak_time_s": 4.59,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 497,
+                "deck_target_lateral_rms_m": 0.09438036477177153,
+                "enu_reference_peak_mps": 0.3179663209980116,
+                "enu_reference_rms_mps": 0.08248029978072176,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 497,
+                "relative_foot_speed_rms_mps": 0.15168946552245982
+              }
+            },
+            "u020": {
+              "deadline_margin_s": 3.2300000190734863,
+              "events_s": {
+                "estimated_touch": 5.08,
+                "hold_complete": 6.77,
+                "hold_start": 5.78,
+                "qualified_support": 5.08,
+                "supervisor_lock": 5.36,
+                "support_confirmed": 5.34,
+                "touch": 5.06,
+                "unload_complete": 5.77,
+                "unload_start": 5.37,
+                "zero_output": 5.77
+              },
+              "footprint": {
+                "first_missed_below_deck_s": null,
+                "first_outside_s": 0.01,
+                "missed_below_deck_samples": 0,
+                "outside_samples": 11
+              },
+              "force": {
+                "peak_after_verdict": false,
+                "peak_n": 1.0232036113739014,
+                "peak_time_s": 5.06,
+                "sample_interval_s": 0.01
+              },
+              "tracking": {
+                "authorized_samples": 536,
+                "deck_target_lateral_rms_m": 0.09729500303831526,
+                "enu_reference_peak_mps": 0.2751300546507417,
+                "enu_reference_rms_mps": 0.06620165692547322,
+                "limited_fraction_authorized": 1.0,
+                "limited_samples": 536,
+                "relative_foot_speed_rms_mps": 0.1262125140216995
+              }
+            }
+          },
+          "outcome": {
+            "rules": "success",
+            "u020": "success"
+          },
+          "seed": 62007
+        }
+      ],
+      "planned_pairs": 8,
+      "profile": "sea_deck_gap_dir090"
+    }
+  },
+  "cross_round": {
+    "anchor": 9,
+    "attempts": 86,
+    "formal": 48,
+    "physical": 47594,
+    "repeat": 2,
+    "returned": 11889,
+    "technical": 23,
+    "transitions": 11890
+  },
+  "current_round": {
+    "anchor": 8,
+    "attempts": 69,
+    "formal": 48,
+    "physical": 45912,
+    "repeat": 2,
+    "returned": 11473,
+    "technical": 11,
+    "transitions": 11473
+  },
+  "formal_export_resume": {
+    "directed": {
+      "path": "benchmarks/landing_v2/cold_start_recovery_v2/directed_export_resume.json",
+      "sha256": "aff5b93d21bf59c37586e9965ddcd299763ed3f4a8921e3c174dd124b5a92c3e"
+    },
+    "equivalence": {
+      "added_files": {
+        "scripts/landing/_formal_export_equivalence.py": "3e26ef15dac60a4ba84fd574d218bcde6cd4a4d670d3c131255dbe4fc28c84d2",
+        "scripts/landing/_formal_export_recovery.py": "0149a3224167b81328922b2ad0e71bbbbf4b7d5f5b0118338e80f8425eb3b632",
+        "tests/landing_v2/test_formal_export_config.py": "0780c968e736420579031bf71fc19f3b45bdee2e883debb1c749480645128776",
+        "tests/landing_v2/test_formal_export_recovery.py": "dc029e66f73561b4e93780beeab9a31364974b2c86df7d38df7e2590ff417198"
+      },
+      "changed_files": {
+        "scripts/landing/cold_start_recovery_v1.py": {
+          "current_sha256": "860d5e381e257a16690313aa3609655da510d79bc02258f71da171bb1fd9804a",
+          "prior_sha256": "39e292be075e6297a8d358a007dd96e5383a6fd007a929dd951df805465a8b16"
+        },
+        "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/runner.py": {
+          "current_sha256": "42df1d440e128fb363b2a5f1c50b7da1ad906c3f5769cad36fd694f9af82c864",
+          "prior_sha256": "8e17fea25e0bfeddda9f719184e32fece3f0090c8159eb11da0abad2cddb21cb"
+        }
+      },
+      "current_source": "b402d85a99970522f3855ac62803fd32cb3042f2",
+      "identical_entry_definitions": [
+        "RecoveryLedger",
+        "probe",
+        "evaluate_slot",
+        "verify_sync",
+        "worker.bootstrap_through_close"
+      ],
+      "original_source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+      "proof_version": 1,
+      "runner_change": "terminal manifest serialization via an isolated config copy",
+      "unchanged_source_files": 189
+    },
+    "first_slot": {
+      "artifact_sha256": {
+        "completion.json": "c620989699be79b69d608cc21ac51e9e22c2bc922034dc07d122cc82ef183974",
+        "events.jsonl": "9909e870399acf5f4a0ae4278952b417e9804a571525dc11e6afb06fe38a3bf8",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "formal/sea_deck_gap_dir000/62000/u020/episodes.csv": "bb7a58e5f21b130fb6d3075c5fca576792d36da317e08485a9d5010f5ac0b729",
+        "formal/sea_deck_gap_dir000/62000/u020/episodes.json": "b53e0c90284b337d799024baa3b3bf282b63c2c6f67dae66d1cb7ff419dd3c4f",
+        "formal/sea_deck_gap_dir000/62000/u020/trace.jsonl.gz": "31bd436be04f04db8e0fb224305b3c3e54135226a59118eaf70da68ef2d69fbe",
+        "launch.json": "10205425d106d86e6ab4c58c9852d881a44834e65c37f74f77de095bb561d85a",
+        "samples.jsonl.gz": "00191fccbbc6c6409dff70b0e02518ccbb114ca39f84e0bdbcd143880685e1ee"
+      },
+      "error": "AttributeError(\"'int' object has no attribute 'startswith'\")",
+      "initial_fingerprint": "d69c78c7df9f6212b037909832bbb6691be62fcb688d41c650c7086017873738",
+      "physical": 810,
+      "slot": "formal/sea_deck_gap_dir000/62000/u020",
+      "status": "RECOVERED_POST_EPISODE_SERIALIZATION",
+      "transitions": 202
+    },
+    "manifest_sha256": "82ed9b516d018758eac7aebbe5aad0be4ccf9a9e86a125adc3beb4b0b30a724e",
+    "remaining_slots": [
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62000,
+        "slot": "formal/sea_deck_gap_dir000/62000/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir000/62001/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir000/62001/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir000/62002/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir000/62002/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir000/62003/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir000/62003/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir000/62004/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir000/62004/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir000/62005/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir000/62005/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir000/62006/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir000/62006/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir000/62007/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir000",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir000/62007/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62000,
+        "slot": "formal/sea_deck_gap_dir045/62000/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62000,
+        "slot": "formal/sea_deck_gap_dir045/62000/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir045/62001/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir045/62001/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir045/62002/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir045/62002/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir045/62003/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir045/62003/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir045/62004/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir045/62004/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir045/62005/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir045/62005/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir045/62006/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir045/62006/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir045/62007/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir045",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir045/62007/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62000,
+        "slot": "formal/sea_deck_gap_dir090/62000/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62000,
+        "slot": "formal/sea_deck_gap_dir090/62000/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir090/62001/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62001,
+        "slot": "formal/sea_deck_gap_dir090/62001/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir090/62002/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62002,
+        "slot": "formal/sea_deck_gap_dir090/62002/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir090/62003/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62003,
+        "slot": "formal/sea_deck_gap_dir090/62003/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir090/62004/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62004,
+        "slot": "formal/sea_deck_gap_dir090/62004/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir090/62005/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62005,
+        "slot": "formal/sea_deck_gap_dir090/62005/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir090/62006/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62006,
+        "slot": "formal/sea_deck_gap_dir090/62006/rules"
+      },
+      {
+        "kind": "formal",
+        "method": "u020",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir090/62007/u020"
+      },
+      {
+        "kind": "formal",
+        "method": "rules",
+        "profile": "sea_deck_gap_dir090",
+        "seed": 62007,
+        "slot": "formal/sea_deck_gap_dir090/62007/rules"
+      }
+    ],
+    "source_commit": "b402d85a99970522f3855ac62803fd32cb3042f2",
+    "source_sha256": {
+      "benchmarks/sea_state/profiles.yaml": "386481795fe5eb66dae9b51792fa0f160a3aa28e3327ad915b0cc2f2ab87c8db",
+      "configs/landing_v2/control.yaml": "376d0497a11ad26a15bef408e0ab365068bedf49d93b1aa03b63b3e728f64aef",
+      "configs/landing_v2/evaluator.yaml": "2d13af5f8f7045de1a6b2b0a6f0252aeadc7e1f79eba1acf8421c33848a0df55",
+      "configs/landing_v2/experiment_pilot.yaml": "13a7a8bcafde0d40385fa4b0af09d729c7324f7f4f900ef107ebf8fb565173c5",
+      "configs/landing_v2/experiment_recovery_v1.yaml": "9fdc6bc30e61f805153348649ad0cd42ecedbc5ecf67389eb9b950272b5e1775",
+      "configs/landing_v2/experiment_support_load_ppo_v1.yaml": "849de25c28ccb85b2c38ab9d93681006badf3e9356e5ef790836ad170d97f5d8",
+      "configs/landing_v2/experiment_support_load_v1.yaml": "9fb325034530ee2ed8f225be557cf093f434ba5ea1e4df351c572d40e72b32b8",
+      "configs/landing_v2/experiment_target_progress_v1.yaml": "84c17e46efdadc904ef58afedde46d8f03002da1ad08bff7e41ac88a46c2f49c",
+      "configs/landing_v2/obs_schema_v2.json": "a05f1178dad04d1759f97ab4c24d66dd7c01fe8ab75aab1aa4e22ce165895a6e",
+      "configs/landing_v2/profiles.yaml": "6074f8ad82baa6be2a86468777a3d5861022a301268ec2fc4708a37fec8627df",
+      "configs/landing_v2/reward.yaml": "0a767627881bc44721cd80e2862fd055615aa8ac0cfbe256b57d8fbc8a2b5a9b",
+      "scripts/landing/_cold_start_checks.py": "64cbc02f2a86a5de1826027dddfeaeec25a99fb1e8ce02d699aabba727d2174b",
+      "scripts/landing/_formal_export_equivalence.py": "3e26ef15dac60a4ba84fd574d218bcde6cd4a4d670d3c131255dbe4fc28c84d2",
+      "scripts/landing/_formal_export_recovery.py": "0149a3224167b81328922b2ad0e71bbbbf4b7d5f5b0118338e80f8425eb3b632",
+      "scripts/landing/_runtime.py": "d0f52dcd6353a1c24682cb4d91642cbafa04f985fe45bb7d8aea44fcd258f269",
+      "scripts/landing/_sea_deck_gap_analysis.py": "d97a50e3429fb3b227c908945b3c89fc82d728e812965554ffcac8b685ca6e08",
+      "scripts/landing/check_px4.py": "562d2a0c6a99fddd8da95d8bacc880e0d467e71125cd9661191d71dde1658057",
+      "scripts/landing/check_runtime.py": "768ca41f9385f830caa4a11c2c811acd924d16dd1f78ca9b040f4942ca8536c2",
+      "scripts/landing/cold_start_recovery_v1.py": "860d5e381e257a16690313aa3609655da510d79bc02258f71da171bb1fd9804a",
+      "scripts/landing/collect_teacher.py": "0d4717d577e2cba92c4227ba38fac3f546b5f4feb580d47c6066b96ed9940181",
+      "scripts/landing/envelope_v1.py": "32d336c2431882b9a1d3bd4b4bc2cec682150c3e3bccea5aedbec11cc3215c77",
+      "scripts/landing/method_value_v1.py": "5b7723e3a2e41889e6b92dcd88464c8890b61156537b0ba5791f310e45d7bd53",
+      "scripts/landing/offline_state_replay_v1.py": "01cd9e1e379066c8d3d3b4bbdb58524db282b8551f2496a42493a02eb7ca49d4",
+      "scripts/landing/run.py": "4e0429a1864540eb673132935db844b98ca06223b65b87d2d6b7a508c8f830a4",
+      "scripts/landing/sea_deck_gap_v1.py": "46b505570cd580b1a9fbbc2e122d80d64c5315ced4510eb03360abef7061d305",
+      "scripts/landing/stage_confirmation_v1.py": "1c21dfaace48712c197ff13ec1029432145cfb4a0f8dac5d86fb1d23ac69a0da",
+      "scripts/landing/train.py": "213615a737e45bd0c1e77857bbe2a372491ad46b726041a6a9f241493bff68e8",
+      "scripts/landing/train_bc.py": "11f36fff2631974ea47d12a9ebb8ed7539f6fae1f5f4db7295aba1d9b6792bd6",
+      "scripts/rl_games/README.md": "b367d3cf65e5064e1af126802661b22c8d70a48fb7197777a578bfa44c5e52d3",
+      "scripts/rl_games/_isaaclab_launcher.py": "eebf56defd6128ae5ca96d994bceb816f650f7252f05e12d17b34a72da46209e",
+      "scripts/rl_games/analyze_m2_d1_reward_gating.py": "d034b27974e2108984a726a489770fd164095d4774635275b459029d2374d0b0",
+      "scripts/rl_games/analyze_m2_reward_compatibility.py": "a678b68c4447a3799fb109573a2541614fda12354a08dbb9895e283953d69131",
+      "scripts/rl_games/analyze_sea_state_profiles.py": "987433556d1f51ac7296aa8b5483589cb697e87d20a20f23b48db1d24fdb9fb8",
+      "scripts/rl_games/analyze_sea_state_robustness.py": "ba8e7d775641782f64f04e2360bad1713dd1a05aa9bc1906201d93201264df91",
+      "scripts/rl_games/benchmark_contact_point_compensation.py": "bb6faf4c3641dd31695b7924f36a0999d4bdae71012a0ebcffef29f11f055d87",
+      "scripts/rl_games/check_physical_deck_attitude_physics.py": "34e29d8045e97815b1afca56405ddf991f7f4a9402ca04c12e74a34f84ef51af",
+      "scripts/rl_games/check_physics_rate_task_integration.py": "a6267720d6a337ea46b3bf511754069621aa65643a2d4c4e7d896af4e3046e54",
+      "scripts/rl_games/check_px4_continuous_stage_gpu_smoke.py": "9f67566d438b94cd66e54aaadedaac625bece33946643d619ad3dbc1c0283fca",
+      "scripts/rl_games/check_px4_continuous_stage_smoke.py": "e51bdac9966b807c1c6a32b4dac1fd4c73622b59c527086097d4fdd876bc9288",
+      "scripts/rl_games/check_px4_hierarchical_smoke.py": "d715777c111677d9b3fd229c35a9a6795383a03a7e702e01db15b655e6778543",
+      "scripts/rl_games/check_sea_state_compatibility.py": "295d7e6d13800d7f88702f3837c4ebc7ea1169d0c4be0549879ad869cf13a3f5",
+      "scripts/rl_games/check_sea_state_physics.py": "62f39e69330b1aeb13d498073891a97a9219a68631ec94007bb773410c7be573",
+      "scripts/rl_games/compare_physics_rate_drone_contact.py": "550fac24eab32b35eb15567e21b2a7c127910f251123783d3ae7b2674ac80ab6",
+      "scripts/rl_games/diagnose_contact_retention_settle_semantics.py": "5362a70c14793385f298393178ae05457af6f4108242ff64dccaa0e34030e7a8",
+      "scripts/rl_games/diagnose_continuous_stage_commitment.py": "d1b036714350e759a3513f93b3fd2d8963f1e86d4517be01ad4cfaf74f120651",
+      "scripts/rl_games/diagnose_post_contact_angular_rate_settle.py": "c72c35772b7a7213e025664d5ae02875132043a5a357fc74ca5f50a48e3b33cc",
+      "scripts/rl_games/diagnose_terminal_attitude_authority.py": "3441f359b62fc710ef5b16b2532f49ed2915feddd3aef727a21205e36ef4185d",
+      "scripts/rl_games/eval_metrics.py": "a39059660f1fb3571a4c01645b8eec5ae12c558ee09ae54f08d1a847914327df",
+      "scripts/rl_games/eval_metrics_utils.py": "a25162d95e2aafbc6b2dec401552ec71a42afed103cdfd41752a6fa7efc5a45f",
+      "scripts/rl_games/eval_px4_hierarchical_zero_action.py": "72b6e2a79d3be1457de927f5ac533a78460e13428a18566e43cc91d9e7edd78d",
+      "scripts/rl_games/expand_checkpoint_observation.py": "080cdbf23ed61dd06006b8376cb108eda7b003b943673329d231f8ce76125a76",
+      "scripts/rl_games/play.py": "1286aabc548f5ad385700843abc76916ddf14079b148dd7fd5b5907f5b94a702",
+      "scripts/rl_games/probe_physics_rate_deck_contact.py": "ae15c8c14e90f4aab0042d56b8cb2b956a6914659c5236231db94f30098811b3",
+      "scripts/rl_games/requirements_physics_rate_tests.txt": "a4c2bfdd4690956eecb90ff5f2d8490894bee582ff2c5c8ce203a93ed7fb38eb",
+      "scripts/rl_games/run_px4_continuous_stage_full_landing_demo.py": "c50e140803840a64eef6a0d1705d122bf55480b7b867eea493fe58fe3fc031af",
+      "scripts/rl_games/run_reference_landing.py": "60625f05befb9192da16166788bc7a840a8df60d379c174ca325da32d2ed125f",
+      "scripts/rl_games/run_sea_state_robustness.py": "6e07d64b082933fe980037c9fc08885c5187811dfe378daa658e00c4ccb09529",
+      "scripts/rl_games/summarize_physical_deck_attitude.py": "7f7aab1497b0808c27f9b4a910ed566082d29cc76fd4abe08115d95561954886",
+      "scripts/rl_games/train.py": "efa5c1024adcfc82de1b535bd4a2cd7f89128759ef94d3ad42681b2881daa520",
+      "source/quadcopter_waypoint/pyproject.toml": "0aafaeecb08244d278aa82585d07d1c8b4a31b58815b097bca70e1e1dbcee146",
+      "source/quadcopter_waypoint/quadcopter_waypoint/__init__.py": "0aa9bc8b8abd42cdf7aa6aa57194b6715d5afc11c76ae5d903702a687aab961d",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/__init__.py": "da25bb3601499d4ddd73e5ca67982c0b6ace0c33c556978619ed9f94b93593f8",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_agent.py": "ab902bb360f5159d765beb70219ba84def080473821ae2f084190e51f4316db5",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py": "119e556dfee75fdee0ecb4baebf44b1adf8308eba5f382229301023dba02b8a0",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_drift.py": "ce6805216b44db6b33a8eccf3f02958cefcac24588d5e5e70b12993f30cd1cb8",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/benchmark.py": "1a4e1e6d852552a51909e1981962d1d3a883c5af387b250ecf05cea43327326a",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/checkpoint.py": "fab5828eb0f21200c0f7a9285951525cc41c8ad5c632a69ee2d98c0d5931ffdc",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/checkpoint_sweep.py": "4eda9cdd90db2b1d66072f8cccbf6b98fc16becc753edef1b1873c02d9815489",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/dataset.py": "7e8ac0a087ed840353a569f9638f09c6b33403da3025530a75a28c713f0ee464",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/policy.py": "f4c65ea047d6b7fdc9b88c633ec88c21461d8ef6e1110f723c402e251e341515",
+      "source/quadcopter_waypoint/quadcopter_waypoint/imitation/reference_loop_agent.py": "6c92d21145307f756c2f0d18a42e8fdd8bf7101b355348b9f000278b4e880373",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/__init__.py": "65e01af136d0829d4a6e8bf8e6ac4f981a8bec9868e61bc462aa628588561413",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/__init__.py": "eda0e51d3082f377038227128e809e7aa0f3d33a721dd91f0a8c0fa26e22a223",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/isaac.py": "118d67d190f729cf75e59aa2d02196c6d7f5704b9cf737cf8153bffb3033b614",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/px4.py": "cd89f706524fff69a8992f134b1eb5112a074ec99e48f38d2895c115d4a7dfc0",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/baselines.py": "e5a22284bea122939e87221461585d92233b946f6991217ba45e135b712b5508",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/checkpoint.py": "f396e8cfaea1f6d2b7861cb027af6f8cc2ea1586c5cf5ab1179eca3999f8393c",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/contracts.py": "a17c8bb7fe0c790987d4b617264cfb521a0c911f9154095e5bde1a87fef2f28d",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/evaluator.py": "fe6db43361adfd4e6a5b4bacf72e078dc5d54ab5dd43f70f2233e6180578e8f0",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/geometry.py": "4c6297c405abaee5019a3b819922fc7a6d30fba843164c3c17ecd1962a6afd50",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py": "6b503c32d141c6a53dd3f4f8c25ca1176e5a8f00bacb1934620c6265701affd4",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/motion.py": "ff17dd30b7ac3456407794d91ac4cc4f1f3fb6368f2b82476733ff67b505abc9",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/observation.py": "51fed870cce1ab55ee4666911f203d9579a77730d541cbd0baf5615501ccec68",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/offline_replay.py": "6766e18509335ad76d1e4924c11981a73a709d1baa59dc7e9b4d42f8adbd247c",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/reference.py": "f1d7e5d7a40b4cf20d55c4dfb43ce0108cfe59e34a5b159cad5bcdffa65d6631",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/reward.py": "ad7d6179a5f4f26035aaffaf61358fb803753f164f028c415effc0b21a76461b",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/runner.py": "42df1d440e128fb363b2a5f1c50b7da1ad906c3f5769cad36fd694f9af82c864",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/sea_deck_motion.py": "717f8c19dead7e79c0799db6d5c1b3e278a3c027ce8cb91606e07fc33be7dc4d",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/supervisor.py": "397f5a2ffd121fe55c50c80aa66c8fa0f637aca50c6c93b22ba7efb4e94f3d82",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/support_ppo.py": "ca6e9d66a1fa8102be0ef3e0844c2fecae58e94846d77a648be5e170b3984bbb",
+      "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/training.py": "cf394f741b4308672dae280a8242083f0ca558d07fa5ca7e9b60e188e9077a54",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/__init__.py": "b24b1f9e0497502ef1d0fa544ed8519ebb471f251b989ac729626cc3badf8778",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/__init__.py": "47710440b012fd37ec06b6c2242b2d6c906aabb7d2f8efa92d09851e2fd9faf3",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/README.md": "a49a12484b70fe6659c629c6a3361feb5a10f76402769a095a9b8293db290106",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/__init__.py": "93c62f2a390167fea502d5bbbf5cb75a3480ed485988bfe0cee931c7b3cf7087",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/quadrotor_official_clone_env.py": "7c8ce17048d532b59cc0e78a53732b27a103626ad474698c72d4638befd52025",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/README.md": "b0aee2238bdd401f7e5fc220f164b18d57f0dc29975f144759c64a0b39bde558",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/__init__.py": "5a431f32743f0836c4840f625dccd652fce94a1c0782fa393230fd3343de70f2",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/agents/__init__.py": "af77b1ae113d67e05d2f1350b1b213d8ad33bccc4b3e6d1a248aa6894aa14aca",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/agents/rl_games_ppo_cfg.yaml": "05ba818670a211ae85006234c756b16d373a3f7d4889dbbf082b258a2c2fd172",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/quadrotor_ship_landing_env.py": "21a5799d6924dadc9d82f62a411183fdfa01ea441b394966b2ac197d03862ca4",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/README.md": "c7b5727781dda90933900e201874a38c9c20e03dc8f667c40c888f4bc67d9478",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/__init__.py": "da3e7f0e26f10981af5a6d927c06f01f2e1838f43464542ad96406751686a24d",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/agents/__init__.py": "eb7eff4ec555c2557a81a4c5c2512a8c26b206197633c98fa005c9826135b17b",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/agents/rl_games_ppo_cfg.yaml": "059d8a19cc5a9f470a07004967210af90d9d0d5b98b3afd9b66f42873129d9f7",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/quadrotor_ship_landing_heave_env.py": "d280be6c1900fe87c34dd03aefda29a4d54398f8e8b2a56ec94e239a770e757a",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/README.md": "ae2a2aa4ef91e3129aadd9cfe83e369ff619fb8d2da34f1d5a9af48fdeedef7f",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/__init__.py": "7bd03163783814b5cb8ff52524a7b528d7ea77571fb1ff20a7d72a06026a7809",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/agents/__init__.py": "a34f319dee91ce5a2507e7e5220a6ba81825b940573de1942af968a05e4b234d",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/agents/rl_games_ppo_cfg.yaml": "99f8b2a921a1cb72db29ed5fd13135c853a41fba4d2115592c7bf8a20b1dbdbc",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/quadrotor_ship_landing_physical_deck_env.py": "47f62e724d8b962fd9b99bb932bfdb6c5bd42b5cce0d6382009665030a9a0acf",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/README.md": "30d33904d6af6df3dea6a11c93035ecf5650b34e05c39830ab81479cfc329850",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/__init__.py": "9427268abb3d898879b83e83f78ceb146c20656f02ccfa4bc3480d4496c421f9",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/__init__.py": "6902a5d214f889466e5138fc6d23b309a4204dddcdfce2868ba741d6a34448d0",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/rl_games_actor_preserving_ppo_cfg.yaml": "82397f24d95d71db934b91087fa4deb7833462c8d809b6436647a5d05a3d8cd6",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/rl_games_ppo_cfg.yaml": "c78b4e37f9ed05e140c75f7e40e03611434a96dc7a17dcaeeeff1904da762847",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/quadrotor_ship_landing_physical_deck_attitude_env.py": "a2ea39544779f1d492140f9e35fb295ace645ebb9508cf6700906b1320ccf302",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/__init__.py": "85e9364549386d3f113e350d0af9fcf3d9d9b4a6b540090f06644b7786efc353",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/agents/__init__.py": "2075126f3ef86f0500165a63ad8b12cea6f3c9e52756a343eaefd2344daff103",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/agents/rl_games_ppo_cfg.yaml": "56a1dee51ef86f185d6e3ee2ed32095230193090132cd4b3865abaafc7d07864",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/quadrotor_ship_landing_px4_continuous_stage_env.py": "379337e65367b81c56b1c83f41d255df56973ed5a3df71937e63e5659e03f061",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/README.md": "21745fb34439dd4706c231f7215d16ff2458ee812cd4d84abefc743be60ab700",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/__init__.py": "5053fe1abc25444b04aa3e93b794cc7b3197140fb795f9e557d7ec78fc5338ce",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/agents/__init__.py": "b74981b94877462a9bc418919f775a074a563ad8304ca4b5b3e9d15810b25e2c",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/agents/rl_games_ppo_cfg.yaml": "0f5c7112a6d9dbcf045b6e95cbeac133b3dcc165517b6aac368ebc881cd3112f",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/quadrotor_ship_landing_px4_hierarchical_env.py": "1ec2f59cd1fe294bc6c65481005a4a24122acb6712aedeb73ead5305e215923e",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/__init__.py": "16f7507b5cbfb2c19e5d32f4d38b218d8229db90fec791316f499143c8373dc1",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/agents/__init__.py": "0139702f8ed01758ffd4ec73d72d034b5bdd9329896e38c18545e07bb95aed12",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/agents/rl_games_ppo_cfg.yaml": "ea1a1ab097606a2491a341e55ef949e6d61f1f481b6aab74f86812aea8774346",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/quadrotor_ship_landing_px4_reference_loop_env.py": "a9f1aeebe6b9ae5f67310b019820c0ae3aa58cd221730ca9e6438d23bf30e56e",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/README.md": "41f088d6549d202b10cf2aa774fe17e8be4bcedc9de25eb7e93d4ac0559d8244",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/__init__.py": "64ccbd8a0b511971bcdd5b265116b23e238f04a5f8bf5142ab893bd492ef88ec",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/__init__.py": "fbc22a147eeabe6331198fd6ccbc9c95ce68c715cd636c50d9ca303921c883f8",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/rl_games_actor_preserving_ppo_cfg.yaml": "da9248bb063434a166ffad55bb99059b38522f881bc85f3a5c22482db9d04965",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/rl_games_ppo_cfg.yaml": "142482b0af1b09107686ed69af214ef91f6722f6188a5b6ca80cc0529127e7ae",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/quadrotor_ship_landing_sea_state_env.py": "095e65fc0768fd639c1761d8c06d7d0d61a02d185d80862f8bba72e9223c5791",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/README.md": "35219ed30a5c85a8dbbb288fd623ebeb494f63f2c443d61e1d014097cc5655cf",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/__init__.py": "8c0d3c0d611791484666daf37cd78b625c9b4c92f8dd47fd092a8ff9130c6f31",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/agents/__init__.py": "043f23cb24e63b818b3169936d4a7daacf9c201b7c4b6fe1109e7867c1231e14",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/agents/rl_games_ppo_cfg.yaml": "921405e6e37e69888c72138a0cac89d95fc76e8744ae71f9de9b292ee5b2d807",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/README.md": "1ab570f2f548b1f147a37899fef0f67cb98c135fa5ce50c635510313f15836fb",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/__init__.py": "bbec6abf301c724df38cf71be8a91b5007f4b73014fb5c72129a26225e863e22",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/agents/__init__.py": "d42ec50e77a51937d125ab9e3179d8c8849aca8037092268e45b3bf32af34422",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/agents/rl_games_ppo_cfg.yaml": "6c728879a686c985a18c0545436ce7f7275ac60881b4fbba782ac92b49bfbc23",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/quadrotor_waypoint_v2_env.py": "b47a9ad6b18b620851b21f44ba4691014f97422d46a2a81b2c90bd75c68d1d97",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/__init__.py": "77e8c00a6130c575180ef1fc4d99f7cd1e0904783500f78480ad9caff22f577f",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/agents/__init__.py": "dd11c501a976f1802e53c8a77f93025e1da6ee336b9441a97af04f129f47869b",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/agents/rl_games_ppo_cfg.yaml": "04c0a9e3ad7ce84f676e61c55af36004519cd42cbd881849cae9c7ee61c6380b",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py": "bff71ed9b4aabc08fdc9a188061e330002c95bb15a818fd7aa0d527b6dbb4016",
+      "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env_cfg.py": "f6bcea5348dd1b5ee09a881bafcd1dbdbc3ffb243b264aadc6b1cb16748b8356",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/__init__.py": "58f395b1f3dc82baed8e4d8aae91dc05f12d962fbf1564b84b92fc31f1fda0fd",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/checkpoint_observation.py": "77df6aae87b4f805b59c2dd6bfc5d818ebadf6c04f317902a2580eb96408da50",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/continuous_landing_stage.py": "eba5a85176e35a0be38f53e2e8afbf173450031573f2c12c67c962893438d3e6",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_contact_qualification.py": "754d53202274af8e30e9fe2f12188b8f6a7d8dd42cc4a88b8aa34c3a0a876415",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_kinematic_motion.py": "559164a28723496481dc5b2356fd1114d508b5554e18e3a900276ac0c92c0355",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/landing_lifecycle.py": "c31d4df01b37b37745b19739b33aa1657c59cc2c56899b601db9bfb217b3891e",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/m2_reward_gating.py": "700edaef00060d574beb99fe0f5a1496c9a3e7375a2b9d1648e23cf46755be46",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/physical_deck_attitude_math.py": "2e7b46c29fd08861c89c0d8b15a5007be25ec8515a84f72a6555f8be89583648",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/px4_reference_adapter.py": "257cc7aeaed1fe19ca78436896e391f7034c6bd4641b7c9b8676211da8ff63c3",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_landing_baseline.py": "fb43e4a649a0caf990b5220ef65311d5f4b784598a5181c8866c62f10817d186",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_loop_checkpoint.py": "a99f6475ad507ea6a48361130e3f1fdd0c2510f980e47cbf90097b1bd5913b23",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_loop_contract.py": "15d1fb3721477935dfb836c62946e29ff3008e1b6cf84a090bdfa6332c831901",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_motion.py": "31c8c2dba5eb9828527b13292dd7d99555505a86c61c2cf037b94b03a91a97ba",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_profiles.py": "c4966d98e11cba79434fa0a67e42288d91a70a876e93f41b4808dd92997243b1",
+      "source/quadcopter_waypoint/quadcopter_waypoint/utils/vectorized_px4_like_controller.py": "651a117df654a0464a8f25987ef3ada2078f7faac22af9df0c66cb1417a74b7e",
+      "source/quadcopter_waypoint/setup.py": "b1da0835b9f1e2d9226532d524aa95d6ba937005ee9fb3e0be793062905a0298",
+      "tests/landing_v2/fixtures/offline_replay_v1/manifest.json": "399f7654e1e52a6ec97f9b8f465921b5553b33065745b973ccfe687a179cf46a",
+      "tests/landing_v2/fixtures/offline_replay_v1/synthetic.jsonl": "bd7be8edf105131b4518e484bc62dcc17c2ffbdd0d7b3fb7e92666e543ca866b",
+      "tests/landing_v2/test_checkpoint_gui.py": "0bc7795e0b60e7ab2f9437d5d951ab67ea4e0dc13baa52dbc63524a85309bef2",
+      "tests/landing_v2/test_cold_start_checks.py": "6f25ea7e9e6fc38c45f2cb8d363dbd2f4648f595a3dce0940d1159e7afc989bb",
+      "tests/landing_v2/test_cold_start_continuation.py": "eb68e7418bed07ba408015e830f19cef4102df66e02b0334056fc95d4fc22319",
+      "tests/landing_v2/test_cold_start_history.py": "f07aee890f99c9ee7850bfd196a90d69a20d6c59dd952509c4ca55eb0ba0c999",
+      "tests/landing_v2/test_envelope_v1.py": "cf9df6fe05cfcae8872af946979af006eb0c9fcbcdee9544ee6ac7e9aa8670e5",
+      "tests/landing_v2/test_formal_export_config.py": "0780c968e736420579031bf71fc19f3b45bdee2e883debb1c749480645128776",
+      "tests/landing_v2/test_formal_export_recovery.py": "dc029e66f73561b4e93780beeab9a31364974b2c86df7d38df7e2590ff417198",
+      "tests/landing_v2/test_geometry.py": "6ca292467faf48236c11e73cf4ff8d773fa8bd93364b130c44d32f70583ef552",
+      "tests/landing_v2/test_lifecycle.py": "23ea797e5406f5e748ce392f9833bfab438bdc792baf570dad419de57d9b67f8",
+      "tests/landing_v2/test_method_value_v1.py": "2f7f719ddbe9798c9f343da550276797822088742fab6d23aa99da846d3dc38e",
+      "tests/landing_v2/test_motion.py": "e32bb6ed26c45fb6d5d6016c3904f3012fb2f329aff54b30bb22d373cb718e18",
+      "tests/landing_v2/test_offline_state_replay.py": "e71e26580da21ff4c073536c4972bf7fd315f0fba6e39fa29743370ba161f8e6",
+      "tests/landing_v2/test_px4_contract.py": "904974da54b8b87bab5494d8a393d6b7f0f1dece119b1595e1fa8ca3f72c3bc0",
+      "tests/landing_v2/test_reference.py": "e83a2ed59c78032acec52b0756075b312b4b3cb32b6a2a3892b364d2be8e58c5",
+      "tests/landing_v2/test_reward.py": "46506348a3a214d36e2b7ce2dfa9b6b72805d0a8090839733f7c42d315fee4ea",
+      "tests/landing_v2/test_sea_deck_gap_analysis.py": "d28561b18082d94da7bb3f40807da7069daa95cd11bc977b0d53cf2544d9f32d",
+      "tests/landing_v2/test_sea_deck_gap_runner.py": "646db2b4b2767d530a575668c7fbbfd2ceedda564451464681998677e296f765",
+      "tests/landing_v2/test_sea_deck_motion.py": "c3390b6725022f21b9e7d7d67cccd1dbadd5d6982b57469a1e0067ba4011e8ac",
+      "tests/landing_v2/test_stage_confirmation_v1.py": "b5e7aaad94bb8b4f6b6c068bf18cba39cca717d0b333ed4517f4ae69a3c3aecd",
+      "tests/landing_v2/test_state_sources.py": "2569185e358e877ed5b249cba0a36de568ef48bffba36ddc9b943b9118a05b1b",
+      "tests/landing_v2/test_support_load.py": "e82f9618399ef7732ef516191278c628e0e8e6ce216a5ae93778667975291e3e",
+      "tests/landing_v2/test_support_load_ppo.py": "8e9587ef3631e27762c152535dc2479fb3ce71c30ef82ce6add2968e2d8fdca7",
+      "tests/landing_v2/test_terminal_events.py": "3fadb79305ce3c3b931221b5972302c1ca7153fabac9c8997ffb63aa085812fe",
+      "tests/landing_v2/test_training.py": "275591acdd36ed97622f13ebc9b0c2dafbdc39e4b8beba0b50307e5803997d8a",
+      "tests/test_sea_state_motion.py": "d861c8733a14814a2b2af0735cbdbb6da96cf4296cc35add0835892344ba8570",
+      "tests/test_sea_state_profiles.py": "2ab0c589652344de36a59d372826ed47ce9a89923165405146b55fcdf7255e31",
+      "tests/test_sea_state_task_contract.py": "b6b8b1f83132d67be9c08681f373c1a0130942e91b066213bbf68fe4102d7f73"
+    }
+  },
+  "inherited_recovery": {
+    "budget": {
+      "anchor": 8,
+      "attempts": 74,
+      "formal": 48,
+      "physical": 64000,
+      "repeat": 2,
+      "technical": 12,
+      "transitions": 15000
+    },
+    "manifest_sha256": "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057",
+    "physics_by_phase": {
+      "initialization": 14,
+      "policy_step": 1668
+    },
+    "returned": 416,
+    "summary_sha256": "87cb5cf2f03ee2a835bf03c95ded46b4675760323543163a968ed0e3a0a57421"
+  },
+  "physics_by_phase": {
+    "initialization": 34,
+    "policy_step": 47560
+  },
+  "runs": {
+    "anchors": {
+      "artifact_sha256": {
+        "completion.json": "3adf807acd39beb3e111bea03076c497ba0aa042f6132d6668739c7add190948",
+        "events.jsonl": "70caef49422ba3b5c804e01c6fb546d42bc0fff08e1cb70f8af4295a4748090c",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "be43c1469d270f4d3b0d9ebe10592d9d1efb3c967f58efc499f22242a66f349e",
+        "samples.jsonl.gz": "a96a7267533254fa93ac0553ab88d5c7ddab479766ad83426339b06b9f73d727"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 9,
+          "attempts": 36,
+          "historical": 4,
+          "physical": 7614,
+          "technical": 23,
+          "transitions": 1897
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "anchors"
+      },
+      "delta": {
+        "anchor": 8,
+        "attempts": 8,
+        "physical": 5702,
+        "transitions": 1425
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 5700
+      },
+      "returned": 1425,
+      "worker": "anchors"
+    },
+    "formal": {
+      "artifact_sha256": {
+        "completion.json": "c620989699be79b69d608cc21ac51e9e22c2bc922034dc07d122cc82ef183974",
+        "events.jsonl": "9909e870399acf5f4a0ae4278952b417e9804a571525dc11e6afb06fe38a3bf8",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "10205425d106d86e6ab4c58c9852d881a44834e65c37f74f77de095bb561d85a",
+        "samples.jsonl.gz": "00191fccbbc6c6409dff70b0e02518ccbb114ca39f84e0bdbcd143880685e1ee"
+      },
+      "completion": {
+        "error": "AttributeError(\"'int' object has no attribute 'startswith'\")",
+        "run_completed": false,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "formal"
+      },
+      "delta": {
+        "attempts": 1,
+        "formal": 1,
+        "physical": 810,
+        "transitions": 202
+      },
+      "errors": [],
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 808
+      },
+      "recovered_export": {
+        "artifact_sha256": {
+          "completion.json": "c620989699be79b69d608cc21ac51e9e22c2bc922034dc07d122cc82ef183974",
+          "events.jsonl": "9909e870399acf5f4a0ae4278952b417e9804a571525dc11e6afb06fe38a3bf8",
+          "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+          "formal/sea_deck_gap_dir000/62000/u020/episodes.csv": "bb7a58e5f21b130fb6d3075c5fca576792d36da317e08485a9d5010f5ac0b729",
+          "formal/sea_deck_gap_dir000/62000/u020/episodes.json": "b53e0c90284b337d799024baa3b3bf282b63c2c6f67dae66d1cb7ff419dd3c4f",
+          "formal/sea_deck_gap_dir000/62000/u020/trace.jsonl.gz": "31bd436be04f04db8e0fb224305b3c3e54135226a59118eaf70da68ef2d69fbe",
+          "launch.json": "10205425d106d86e6ab4c58c9852d881a44834e65c37f74f77de095bb561d85a",
+          "samples.jsonl.gz": "00191fccbbc6c6409dff70b0e02518ccbb114ca39f84e0bdbcd143880685e1ee"
+        },
+        "error": "AttributeError(\"'int' object has no attribute 'startswith'\")",
+        "initial_fingerprint": "d69c78c7df9f6212b037909832bbb6691be62fcb688d41c650c7086017873738",
+        "physical": 810,
+        "slot": "formal/sea_deck_gap_dir000/62000/u020",
+        "status": "RECOVERED_POST_EPISODE_SERIALIZATION",
+        "transitions": 202
+      },
+      "returned": 202,
+      "worker": "formal"
+    },
+    "formal-resume": {
+      "artifact_sha256": {
+        "completion.json": "10b886a45ace2f2da5a75dfc409b8d03e4522264dd59664d2fc4c2a216e1d113",
+        "events.jsonl": "a1b4f11c2c42e6240452c0fc1fd569b2bcce8b296a03eb17193d2361864271fb",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "0be544a6906a7de0e38a9c66cd572e390a239be7ddd49ef01118cf35d276a20f",
+        "samples.jsonl.gz": "79b76c58b273be4f793606e1189271ce774f5f387b1e88440b6f4743cd78b78d"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 9,
+          "attempts": 86,
+          "formal": 48,
+          "historical": 4,
+          "physical": 47594,
+          "repeat": 2,
+          "technical": 23,
+          "transitions": 11890
+        },
+        "run_completed": true,
+        "source": "b402d85a99970522f3855ac62803fd32cb3042f2",
+        "worker": "formal-resume"
+      },
+      "delta": {
+        "attempts": 47,
+        "formal": 47,
+        "physical": 37470,
+        "transitions": 9367
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 37468
+      },
+      "returned": 9367,
+      "worker": "formal-resume"
+    },
+    "probe-01": {
+      "artifact_sha256": {
+        "completion.json": "e392d99f7f77d9eba7c691388e47b73700d56c49f4088cab5ab5ee64fda39330",
+        "events.jsonl": "ffd0f2a529505457e90ff6cb605fbea640170607392f261575719e30710ed99f",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "f6b01e8f5d88c7f19bb4939f26096b62708270a90bfd5fafb65091ccd10861d3",
+        "samples.jsonl.gz": "11a7ebb812051d3e05137fa5d234fcc7574c5b5ec62426a974aa50a5e8bf5e62"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 1,
+          "attempts": 19,
+          "historical": 4,
+          "physical": 1724,
+          "technical": 14,
+          "transitions": 427
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "probe-01"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "returned": 10,
+      "worker": "probe-01"
+    },
+    "probe-02": {
+      "artifact_sha256": {
+        "completion.json": "0802994ab1e4ec35dc083843d6eb63d1beaa8995ab0b43eb0461d73eb684a26d",
+        "events.jsonl": "7c3c1bbd67dcd82502f36730fec2f2d50f38e3939805378a5950409c76e35451",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "601b3bb6c2faa25d44ba26f6302be58294205ba0e9758772e9402bdf1d28cab8",
+        "samples.jsonl.gz": "bab657e3a23b8c5ebca9d261ac9ca84cda9f1e776a965110cb295162d7d4f3db"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 1,
+          "attempts": 21,
+          "historical": 4,
+          "physical": 1766,
+          "technical": 16,
+          "transitions": 437
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "probe-02"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "returned": 10,
+      "worker": "probe-02"
+    },
+    "probe-03": {
+      "artifact_sha256": {
+        "completion.json": "95e96c7e613e15f22428470814eb913b38ba4c904b921e7ef38ecd23e31024a3",
+        "events.jsonl": "22452e14dba5b6b4f0fa402f060bdda973d762ccd261e80e99ab8b242ccff5c9",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "fe8b16020f42de6f446fd2a9b2126e2b05f5b5fb764c022b325963e5a974549b",
+        "samples.jsonl.gz": "2336a6203fce3ebccad8ec4f81af141762086e1be7222f7deab1d8784c3074d8"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 1,
+          "attempts": 23,
+          "historical": 4,
+          "physical": 1808,
+          "technical": 18,
+          "transitions": 447
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "probe-03"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "returned": 10,
+      "worker": "probe-03"
+    },
+    "probe-04": {
+      "artifact_sha256": {
+        "completion.json": "4b289ad019f8029ed8837932c274091797e0dbc24a941b7047cf116a5cfa8a85",
+        "events.jsonl": "602e25d6d82b746a818ecf185b463f9705134a33c3da9d5c4e719ceb1da3a5f3",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "579968607989c0fa23356af912f1a220875fb72e2708e071374c6ca086f80fd2",
+        "samples.jsonl.gz": "673e7e70416d023f33e6f4faa0defff8d47403f8be18db5e9dbc6b1d72510416"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 1,
+          "attempts": 25,
+          "historical": 4,
+          "physical": 1850,
+          "technical": 20,
+          "transitions": 457
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "probe-04"
+      },
+      "delta": {
+        "attempts": 2,
+        "physical": 42,
+        "technical": 2,
+        "transitions": 10
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 40
+      },
+      "returned": 10,
+      "worker": "probe-04"
+    },
+    "probe-05": {
+      "artifact_sha256": {
+        "completion.json": "53b3529d20e07b7a4e978231cdd25e620caf36e88070f02f6a78fa63714ea063",
+        "events.jsonl": "06ae4304f244e48609fa001d8cdfb537d2fc9d358ef8b9ed8b7a7c8f510ff820",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "1ac9ea7390854abd252b80eb2a88ad369ca977b5c8d0a48ee3d4d3f8146a11bd",
+        "samples.jsonl.gz": "d84209502ecc9409e4a2823fe2ea3bb0f150ce1763ba05296ef7c2f0b9a888a7"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 1,
+          "attempts": 28,
+          "historical": 4,
+          "physical": 1912,
+          "technical": 23,
+          "transitions": 472
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "probe-05"
+      },
+      "delta": {
+        "attempts": 3,
+        "physical": 62,
+        "technical": 3,
+        "transitions": 15
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 60
+      },
+      "returned": 15,
+      "worker": "probe-05"
+    },
+    "repeat-h090": {
+      "artifact_sha256": {
+        "completion.json": "fdfa7b6ee4bbe199be12194ea2f0ea5c1ab0b5cc83697eb7e78d7d9891c89d08",
+        "events.jsonl": "6a8ef1e078889edcc7b1cc78a861be40e9c99581b0bb4bb3af316b2981a3e8ec",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "68926bdb7f92ec0bdbdf0c8d2db117ec6be377b2564077cd19b8cac2848fc235",
+        "samples.jsonl.gz": "52bbc1716e879e596f7be9bd32aff73d6ef513074552e2064bea8c8154a267f9"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 9,
+          "attempts": 37,
+          "historical": 4,
+          "physical": 8312,
+          "repeat": 1,
+          "technical": 23,
+          "transitions": 2071
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "repeat-h090"
+      },
+      "delta": {
+        "attempts": 1,
+        "physical": 698,
+        "repeat": 1,
+        "transitions": 174
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 696
+      },
+      "returned": 174,
+      "worker": "repeat-h090"
+    },
+    "repeat-tilt5": {
+      "artifact_sha256": {
+        "completion.json": "a55b6140c40c339797fa50c0ba7d1c21eff59656834e668224cb19e3c9df5650",
+        "events.jsonl": "3471598e1424f80062a58d72796c91beeff6bb4d7c7c83f0cb7e66e09d269294",
+        "exit.json": "1e3f6691f455051e8adb15d961e4bf3c7a17e83dd88b2afdd13315cc288250bb",
+        "launch.json": "9fc1e7b2a8f275917fb891938979533ec15549a34bbf8d7bad0a72d069e403d3",
+        "samples.jsonl.gz": "11d3c9bc1a0c8b03be1e715bf87cf3aa87426ba5bd61e21a47b934a7c5c2a9bb"
+      },
+      "completion": {
+        "counts": {
+          "anchor": 9,
+          "attempts": 38,
+          "historical": 4,
+          "physical": 9314,
+          "repeat": 2,
+          "technical": 23,
+          "transitions": 2321
+        },
+        "run_completed": true,
+        "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+        "worker": "repeat-tilt5"
+      },
+      "delta": {
+        "attempts": 1,
+        "physical": 1002,
+        "repeat": 1,
+        "transitions": 250
+      },
+      "errors": [],
+      "initialization": {
+        "physical_samples": 2,
+        "sdk_steps": 2,
+        "sdk_time_s": 0.019999999552965164,
+        "sync": {
+          "after": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          },
+          "before": {
+            "body_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.49705708026885986,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "body_twist_w": [
+              [
+                0.0,
+                0.0,
+                -0.19619998335838318,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "deck_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.30000001192092896,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "deck_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "ground_pose_xyzw": [
+              [
+                0.0,
+                0.0,
+                0.004999999888241291,
+                0.0,
+                0.0,
+                0.0,
+                1.0
+              ]
+            ],
+            "ground_twist_w": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_positions": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "joint_velocities": [
+              [
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "sdk_steps": 2,
+            "sdk_time_s": 0.019999999552965164,
+            "task_steps": 0
+          }
+        }
+      },
+      "physical_by_phase": {
+        "initialization": 2,
+        "policy_step": 1000
+      },
+      "returned": 250,
+      "worker": "repeat-tilt5"
+    }
+  },
+  "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+  "technical_errors": {}
+}

@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "anchor": 9,
+    "attempts": 36,
+    "historical": 4,
+    "physical": 7614,
+    "technical": 23,
+    "transitions": 1897
+  },
+  "run_completed": true,
+  "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+  "worker": "anchors"
+}

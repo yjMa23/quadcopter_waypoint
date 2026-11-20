@@ -1,0 +1,41 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "repeat-h090",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "60000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/outputs/landing_v2/cold_start_recovery_v2/repeat-h090",
+    "--contact-v2"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "82ed9b516d018758eac7aebbe5aad0be4ccf9a9e86a125adc3beb4b0b30a724e",
+  "parent_pid": 358878,
+  "prior": {
+    "anchor": 9,
+    "attempts": 36,
+    "historical": 4,
+    "physical": 7614,
+    "technical": 23,
+    "transitions": 1897
+  },
+  "slots": [
+    {
+      "kind": "repeat",
+      "method": "u020",
+      "profile": "combined_centered_h090",
+      "seed": 60000,
+      "slot": "repeat/combined_centered_h090/60000/u020"
+    }
+  ]
+}

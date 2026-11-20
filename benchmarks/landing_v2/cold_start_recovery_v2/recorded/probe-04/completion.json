@@ -1,0 +1,13 @@
+{
+  "counts": {
+    "anchor": 1,
+    "attempts": 25,
+    "historical": 4,
+    "physical": 1850,
+    "technical": 20,
+    "transitions": 457
+  },
+  "run_completed": true,
+  "source": "3aceb8503836db926cc108654a5f8d29cd41ba36",
+  "worker": "probe-04"
+}

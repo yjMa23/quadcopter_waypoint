@@ -1,0 +1,52 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/scripts/landing/cold_start_recovery_v1.py",
+    "--recovery-worker",
+    "probe-02",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "62000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1/outputs/landing_v2/cold_start_recovery_v2/probe-02",
+    "--contact-v2"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1",
+  "gate_sha256": {},
+  "manifest_sha256": "82ed9b516d018758eac7aebbe5aad0be4ccf9a9e86a125adc3beb4b0b30a724e",
+  "parent_pid": 358878,
+  "prior": {
+    "anchor": 1,
+    "attempts": 19,
+    "historical": 4,
+    "physical": 1724,
+    "technical": 14,
+    "transitions": 427
+  },
+  "slots": [
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "sea_deck_gap_dir045",
+      "role": "cold",
+      "seed": 62000,
+      "slot": "technical/sea_deck_gap_dir045/62000/cold"
+    },
+    {
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "sea_deck_gap_dir090",
+      "role": "warm",
+      "seed": 62000,
+      "slot": "technical/sea_deck_gap_dir090/62000/warm"
+    }
+  ]
+}
