@@ -1,6 +1,7 @@
 """Run or rebuild the versioned CPU cold-start continuation of the frozen sea-deck diagnostic."""
 
 import argparse
+import ast
 from collections import Counter, deque
 import fcntl
 import gzip
@@ -10,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import traceback
+import zlib
 
 from _cold_start_checks import check_sample, compare_startup, vector_error
 from _sea_deck_gap_analysis import episode_metrics, plot_cells, summarize_cells
@@ -76,7 +78,7 @@ def inherited():
     return read_json(manifest_path)
 
 
-def schedule(old):
+def schedule(old, recovered=False):
     """Return five bounded crossover workers, anchors, independent repeats and the original formal order."""
     order = [(old["profiles"][str(angle)], 62000) for angle in (0, 45, 90)]
     order += [(H090, 60000), (TILT, 60039)]
@@ -90,6 +92,9 @@ def schedule(old):
                  slot=f"technical/{profile}/{seed}/{role}", role=role)
             for role, (profile, seed) in roles
         ]
+    if recovered:
+        # Reuse the verified 0-degree cold fragment and replace only the missing 45-degree warm fragment.
+        planned["probe-05"].append(planned.pop("probe-01")[1])
     planned["anchors"] = old["anchor_slots"]
     planned["repeat-h090"] = [slot_of("repeat", H090, 60000, "u020")]
     planned["repeat-tilt5"] = [slot_of("repeat", TILT, 60039, "u020")]
@@ -128,12 +133,15 @@ def freeze(test_record, restart):
     identity(prior)
     BENCH.mkdir(parents=True, exist_ok=True)
     manifest_path = BENCH / "manifest.json"
-    superseded = archive_failed_first(manifest_path) if restart else None
+    source = git("rev-parse", "HEAD").decode().strip()
+    candidate = physics_candidate(source, execution_hashes, prior)
+    superseded = archive_failed_first(manifest_path, candidate) if restart else None
+    planned = schedule(prior, recovered=superseded is not None)
     if manifest_path.exists() and superseded is None:
         raise FileExistsError(manifest_path)
     save_json(manifest_path, dict(
         protocol="cold_start_recovery_v1", baseline=BASE,
-        source_commit=git("rev-parse", "HEAD").decode().strip(), source_sha256=execution_hashes,
+        source_commit=source, source_sha256=execution_hashes, physics_candidate_sha256=candidate,
         inherited_manifest_sha256=OLD_MANIFEST_SHA, inherited_ledger_sha256=OLD_LEDGER_SHA,
         inherited_attempt_cap=60, inherited_charges=PRIOR, budget=BUDGET, superseded=superseded,
         wave_sha256=digest(prior["waves"]), wave_registration_sha256=digest({
@@ -141,8 +149,7 @@ def freeze(test_record, restart):
         }),
         runtime_hashes=prior["runtime_hashes"], checkpoint_identity=prior["checkpoint_identity"],
         directed=dict(path=str(test_record.relative_to(ROOT)), sha256=sha256(test_record)),
-        tolerance=prior["tolerance"], qualification_workers=schedule(prior),
-        worker_order=list(schedule(prior)),
+        tolerance=prior["tolerance"], qualification_workers=planned, worker_order=list(planned),
         initialization=dict(raw_solves_per_worker=STARTUP_SOLVES, flush_added_solves=0,
                             public_reset_solves=0, dt_s=.01, policy_dt_s=.04, deadline_s=10.),
         comparisons=dict(
@@ -159,21 +166,111 @@ def freeze(test_record, restart):
     ))
 
 
-def archive_failed_first(manifest_path):
-    """Retain one failed first-probe candidate and its actual charges before a corrected freeze."""
+def physics_candidate(commit, hashes, manifest):
+    """Hash the physics, checker and config including worker code through its last solve."""
+    from quadcopter_waypoint.landing_v2.checkpoint import digest
+
+    runner_path = Path(__file__).relative_to(ROOT).as_posix()
+    module = ast.parse(git("show", f"{commit}:{runner_path}"))
+    runtime_names = {"verify_sync", "RecoveryLedger", "probe", "evaluate_slot", "worker_options", "worker"}
+    if set(node.name for node in module.body if getattr(node, "name", None) in runtime_names) != runtime_names:
+        raise ValueError("Candidate runtime definition is incomplete")
+    executable = {}
+    for node in module.body:
+        if getattr(node, "name", None) in runtime_names:
+            if node.name == "worker":
+                # Kit's final application shutdown is outside physics and policy execution.
+                scope, = [stmt for stmt in node.body if isinstance(stmt, ast.With)]
+                guarded, = [stmt for stmt in scope.body if isinstance(stmt, ast.Try)]
+                guarded.finalbody.clear()
+            executable[node.name] = ast.dump(node)
+    return digest(dict(
+        runtime_files={key: sha for key, sha in hashes.items() if key != runner_path},
+        runner_core=executable,
+        registered_inputs={k: manifest[k] for k in (
+            "profiles", "seeds", "waves", "sea_state", "tolerance", "runtime_hashes", "checkpoint_identity"
+        )},
+    ))
+
+
+def verify_truncated_first(output, previous, prior):
+    """Reconstruct the fully recorded cold 0-degree slot from a torn final gzip member."""
+    launch = read_json(output / "launch.json")
+    planned = previous["qualification_workers"]["probe-01"]
+    cold = planned[0]["slot"]
+    events = list(lines(output / "events.jsonl"))
+    spent = Counter(totals(events))
+    counts = Counter(prior) + spent
+    completion = read_json(output / "completion.json")
+    initial, = [row for row in events if row["event"] == "initial" and row["slot"] == cold]
+    end, = [row for row in events if row["event"] == "technical_end" and row["slot"] == cold]
+    marker, = [row for row in events if row["event"] == "initialization"]
+    native = [row for row in events if row["event"] == "physical"]
+    if (not completion["run_completed"] or completion["source"] != previous["source_commit"]
+            or completion["counts"] != dict(counts) or launch["prior"] != dict(prior)
+            or launch["slots"] != planned or spent != {"attempts": 2, "technical": 2, "transitions": 10, "physical": 42}
+            or [row["slot"] for row in events if row["event"] == "admit"] != [spec["slot"] for spec in planned]
+            or [row["ordinal"] for row in native] != list(range(1, 43))
+            or any(row["slot"] != cold for row in native[2:22])
+            or [row["identity"] for row in events if row["event"] == "policy"] != [previous["checkpoint_identity"]]
+            or read_json(output / "exit.json")["returncode"] != 0):
+        raise ValueError("Truncated worker has no independently reconcilable cold fragment")
+    verify_sync(marker["sync"], marker["sdk_time_s"], marker["sdk_steps"], marker["physical_samples"])
+    decompressor = zlib.decompressobj(wbits=31)
+    payload = decompressor.decompress((output / "samples.jsonl.gz").read_bytes())
+    if decompressor.eof:
+        raise ValueError("Expected a truncated audit member")
+    rows = []
+    for line in payload.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            break
+        if row["slot"] == cold:
+            rows.append(row)
+    if (len(rows) != 21 or [row["global_sample_id"] for row in rows] != list(range(2, 23))
+            or end["physical_samples"] != 20 or end["transitions"] != 5):
+        raise ValueError("Complete samples for the cold fragment are unavailable")
+    residuals = {}
+    for k, row in enumerate(rows):
+        for key, value in check_sample(row, rows[k - 1] if k else None, previous["tolerance"],
+                                       source=rows[max(0, k - 2)] if k else None).items():
+            residuals[key] = max(residuals.get(key, 0.), value)
+    if residuals != end["residuals"]:
+        raise ValueError("Cold fragment competes with the saved live diagnostics")
+    public = [row for row in events if row["event"] == "public" and row["slot"] == cold]
+    if len(public) != 5 or any(
+        vector_error(item["observation"], rows[k * 4]["observation"]) > previous["tolerance"]["observation"]
+        or vector_error(item["returned_observation"], rows[(k + 1) * 4]["observation"]) > previous["tolerance"]["observation"]
+        or vector_error(item["action"], rows[k * 4 + 1]["action"]) > previous["tolerance"]["observation"]
+        for k, item in enumerate(public)
+    ):
+        raise ValueError("Cold fragment public actor evidence differs")
+    record = dict(
+        worker="probe-01", delta=dict(spent), physical_by_phase=dict(initialization=2, policy_step=40),
+        completion=completion, errors=[], invalid_slots=[planned[1]["slot"]],
+        artifact_sha256={file.name: sha256(file) for file in output.iterdir()
+                         if file.is_file() and file.suffix != ".log"},
+        initialization={k: marker[k] for k in ("sync", "sdk_time_s", "sdk_steps", "physical_samples")},
+        artifact_failure="Kit terminated Python before finalizing the gzip write; warm 45-degree rows are incomplete",
+    )
+    return counts, {cold: dict(initial=initial, technical_end=end)}, {cold: rows}, record
+
+
+def archive_failed_first(manifest_path, candidate):
+    """Archive the torn first-worker audit before continuing on the same frozen physics candidate."""
     raw = RAW / "probe-01"
     if ((RAW / "superseded").exists() or not raw.is_dir()
             or any(p.is_dir() and p != raw for p in RAW.iterdir())):
-        raise ValueError("Only one failed first-probe attempt can fit before the entire final matrix")
+        raise ValueError("The correction is available only before any follow-on launch")
     previous = read_json(manifest_path)
-    prior = Counter(PRIOR)
-    combined = {**inherited(), **previous}
-    counts, _, _, record = evidence("probe-01", raw, previous["qualification_workers"]["probe-01"],
-                                    prior, combined, replay=False)
-    if not record["errors"] or counts["technical"] != 1:
-        raise ValueError("A corrected freeze needs exactly one already charged failed probe")
-    if source_hashes() == previous["source_sha256"]:
-        raise ValueError("Correct the recorded failure before refreezing")
+    inherited_manifest = inherited()
+    if physics_candidate(previous["source_commit"], previous["source_sha256"], inherited_manifest) != candidate:
+        raise ValueError("The truncated cold fragment belongs to a different physics candidate")
+    launch = read_json(raw / "launch.json")
+    if launch["manifest_sha256"] != sha256(manifest_path):
+        raise ValueError("The first worker did not use the previous manifest")
+    _, _, _, record = verify_truncated_first(raw, previous, Counter(PRIOR))
     archive = RAW / "superseded"
     archive.mkdir()
     (archive / "manifest.json").write_bytes(manifest_path.read_bytes())
@@ -191,8 +288,12 @@ def manifest_for_run():
             or sha256(ROOT / registration["directed"]["path"]) != registration["directed"]["sha256"]
             or git("status", "--porcelain", "--", "source", "configs", "scripts/landing", "scripts/rl_games", "tests")):
         raise ValueError("Execution source or directed evidence changed after freeze")
-    if (registration["qualification_workers"] != schedule(prior)
-            or registration["worker_order"] != list(schedule(prior))
+    planned = schedule(prior, recovered=bool(registration["superseded"]))
+    if (registration["qualification_workers"] != planned
+            or registration["worker_order"] != list(planned)
+            or registration["physics_candidate_sha256"] != physics_candidate(
+                registration["source_commit"], registration["source_sha256"], prior
+            )
             or registration["wave_sha256"] != digest(prior["waves"])
             or registration["wave_registration_sha256"] != digest({
                 k: prior[k] for k in ("profiles", "seeds", "waves", "sea_state")
@@ -392,6 +493,8 @@ def worker():
         finally:
             if env is not None:
                 env.close()
+            # Kit may end the Python process directly. Finish the member before publishing completion.
+            audit.close()
             journal.subscription = None
             save_json(output / "completion.json", result)
             if app is not None:
@@ -549,7 +652,7 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
 
 def startup_checks(manifest, settled, previews):
     """Compare every cold/warm start in its own episode time while keeping recorded absolute times."""
-    probes = [slot for name, slots in manifest["qualification_workers"].items()
+    probes = [slot for name, slots in schedule(manifest).items()
               if name.startswith("probe-") for slot in slots]
     comparisons = {}
     for spec in probes:
@@ -613,9 +716,9 @@ def collected(output, manifest, *, replay):
         if sha256(archive / "manifest.json") != spec["manifest_sha256"]:
             raise ValueError("Superseded candidate manifest differs")
         previous = read_json(archive / "manifest.json")
-        previous_plan = previous["qualification_workers"]["probe-01"]
-        prior, _, _, record = evidence("probe-01", archive / "probe-01", previous_plan, prior,
-                                      {**inherited(), **previous}, replay=False, manifest_path=archive / "manifest.json")
+        if physics_candidate(previous["source_commit"], previous["source_sha256"], inherited()) != manifest["physics_candidate_sha256"]:
+            raise ValueError("Archived worker did not run the final physics candidate")
+        prior, settled, previews, record = verify_truncated_first(archive / "probe-01", previous, prior)
         if record != spec["attempt"]:
             raise ValueError("Superseded attempt evidence differs")
         runs["superseded-probe-01"] = record
@@ -635,7 +738,7 @@ def plot_startup(manifest, previews, destination):
     """Plot native target error and its causal observation for each cold and warm realization."""
     import matplotlib.pyplot as plt
 
-    probes = [slot for specs in manifest["qualification_workers"].values()
+    probes = [slot for specs in schedule(manifest).values()
               for slot in specs if slot["kind"] == "technical" and slot["role"] == "cold"]
     fig, axes = plt.subplots(3, len(probes), figsize=(14, 7), squeeze=False)
     for i, spec in enumerate(probes):
@@ -669,7 +772,8 @@ def report(output, destination, manifest, *, replay):
     """Write self-contained evidence, stage outcomes and pairing from saved runs without physics."""
     counts, settled, previews, runs = collected(output, manifest, replay=replay)
     qualification = startup_checks(manifest, settled, previews)
-    qualification["workers"] = {k: v for k, v in runs.items() if k.startswith("probe-")}
+    qualification["workers"] = {k: v for k, v in runs.items() if "probe-" in k}
+    qualification["physics_candidate_sha256"] = manifest["physics_candidate_sha256"]
     qualification["source_sha256"] = manifest["source_sha256"]
     anchors = anchors_check(manifest, settled, previews)
     cells = summarize_cells(manifest, settled)
@@ -751,14 +855,14 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     freeze_command = commands.add_parser("freeze")
     freeze_command.add_argument("--directed", type=Path, required=True)
-    freeze_command.add_argument("--restart-first-probe", action="store_true")
+    freeze_command.add_argument("--recover-truncated-audit", action="store_true")
     commands.add_parser("run")
     rebuild = commands.add_parser("rebuild")
     rebuild.add_argument("--output-dir", type=Path, required=True)
     rebuild.add_argument("--report-dir", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "freeze":
-        freeze(args.directed.resolve(), args.restart_first_probe)
+        freeze(args.directed.resolve(), args.recover_truncated_audit)
     elif args.command == "run":
         run(manifest_for_run())
     else:
