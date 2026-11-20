@@ -1,0 +1,58 @@
+{
+  "command": [
+    "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+    "/home/wlsea1/quadcopter_waypoint-vessel-motion-source-v1/scripts/landing/vessel_motion_source_v1.py",
+    "--vessel-worker",
+    "qualification",
+    "--headless",
+    "--device",
+    "cpu",
+    "--num-envs",
+    "1",
+    "--profile",
+    "combined_centered_h090",
+    "--seed",
+    "62000",
+    "--output-dir",
+    "/home/wlsea1/quadcopter_waypoint-vessel-motion-source-v1/benchmarks/landing_v2/vessel_motion_source_v1/recorded/qualification"
+  ],
+  "cwd": "/home/wlsea1/quadcopter_waypoint-vessel-motion-source-v1",
+  "manifest_sha256": "87ebec07532e22c6f6c06be2201eeb4a05772fdbfc9bdd6d021c55bdf28b9b13",
+  "parent_pid": 400545,
+  "prior": {
+    "attempts": 2,
+    "physical": 42,
+    "technical": 2,
+    "transitions": 10
+  },
+  "slots": [
+    {
+      "direction_deg": 45,
+      "initial_state_seed": 62000,
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "vessel_motion_w64000_dir045",
+      "scenario_id": "w64000-i62000-d045",
+      "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+      "seed": 62000,
+      "slot": "technical/vessel_motion_w64000_dir045/62000/u020",
+      "startup": "cold",
+      "wave_seed": 64000
+    },
+    {
+      "direction_deg": 90,
+      "initial_state_seed": 62003,
+      "kind": "technical",
+      "max_transitions": 5,
+      "method": "u020",
+      "profile": "vessel_motion_w64001_dir090",
+      "scenario_id": "w64001-i62003-d090",
+      "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+      "seed": 62003,
+      "slot": "technical/vessel_motion_w64001_dir090/62003/u020",
+      "startup": "warm",
+      "wave_seed": 64001
+    }
+  ]
+}

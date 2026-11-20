@@ -38,7 +38,7 @@ diff -qr "$vessel_bench/inputs" "$vessel_check/inputs"
 
 ## 已登记的物理执行
 
-以下命令记录原运行入口。执行前先提交源码，在 `freeze` 后提交登记文件。已启动的阶段以原始账本为准，并拒绝重复启动。
+以下命令记录运行入口。首次在 `41573bc` 上执行 freeze，经 `65f54f6` 提交原登记，再启动资格检查。因 Kit gzip 归档截断，保存原工件及其耗费，修订源码为 `b3c2777`，以同一组探针重新 freeze 并提交 `9c87f06`。正式诊断在复验通过后启动。已启动的阶段以原始账本为准，并拒绝重复启动。 [原登记](initial_manifest.json) · [技术停机](qualification_export_stop.json) · [正式登记](manifest.json)
 
 ```bash
 "$vessel_python" scripts/landing/vessel_motion_registration.py freeze --source-commit "$(git rev-parse HEAD)"
@@ -48,4 +48,4 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
   "$vessel_python" scripts/landing/vessel_motion_source_v1.py run formal
 ```
 
-物理回放使用每次求解的原生采样、原始 runner trace、冻结登记和方法身份。复算命令核对输入散列、预算、先后时序以及严格配对指纹。
+离线复核使用每次求解的原生采样、原始 runner trace、冻结登记和方法身份。复算命令核对输入散列、预算、先后时序以及严格配对指纹。
