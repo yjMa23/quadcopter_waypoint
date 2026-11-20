@@ -19,3 +19,22 @@
 | 正式评估 | 0 | 48 | 48 |
 
 以每段新探针 5 次公开调用、完整回合最多 250 次、每次调用 4 个求解、9 个新 worker 各 2 次 SDK 启动求解预留。预计最坏累计为 14,972 次公开调用和 59,920 次物理采样，分别低于 15,000 和 64,000。上述 86 次仅覆盖无新增技术失败的一轮。原登记的上限和结果继续保留，追加名额需要明确授权。
+
+## 续跑与复算
+
+`cold_start_recovery_v1.py --contact-v2` 复用原逐拍和配对运行器，固定使用 `benchmarks/landing_v2/cold_start_recovery_v2` 和对应的 `outputs/landing_v2/cold_start_recovery_v2`。登记前重算已有两个轮次的原始账本，核对归档散列和累计消耗，再预留完整的新矩阵。11 段启动资格从零建立，旧账本的槽位只参与累计计费。父、子进程均在启动 Kit 前校验冻结登记和准入。接触审计 v2 是实时及复算的逐行要求。
+
+以下为预算获得明确授权后的登记与执行命令。`recovery_python` 及环境变量沿用 [原执行环境](../../benchmarks/landing_v2/cold_start_recovery_v1/commands.md)。登记用的授权记录引用用户确认，绑定工作树及已消耗账本，并列明累计上限。
+
+```bash
+recovery_bench=benchmarks/landing_v2/cold_start_recovery_v2
+recovery_raw=outputs/landing_v2/cold_start_recovery_v2
+mkdir -p "$recovery_bench"
+"$recovery_python" scripts/landing/sea_deck_gap_v1.py directed --record "$recovery_bench/directed.json"
+"$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 freeze \
+  --directed "$recovery_bench/directed.json" --authorization "$recovery_bench/authorization.json"
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY PYTHONUNBUFFERED=1 \
+  "$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 run
+"$recovery_python" scripts/landing/cold_start_recovery_v1.py --contact-v2 rebuild \
+  --output-dir "$recovery_raw" --report-dir "$(mktemp -d)"
+```

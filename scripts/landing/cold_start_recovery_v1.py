@@ -7,6 +7,7 @@ import fcntl
 import gzip
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -36,6 +37,10 @@ from sea_deck_gap_v1 import (
 
 BENCH = ROOT / "benchmarks/landing_v2/cold_start_recovery_v1"
 RAW = ROOT / "outputs/landing_v2/cold_start_recovery_v1"
+CONTACT_BENCH = BENCH.with_name("cold_start_recovery_v2")
+CONTACT_RAW = RAW.with_name("cold_start_recovery_v2")
+V1_MANIFEST_SHA = "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057"
+V1_SUMMARY_SHA = "87cb5cf2f03ee2a835bf03c95ded46b4675760323543163a968ed0e3a0a57421"
 BASE = "b92495af5043b8877c34146a829432dc54a715cd"
 OLD_MANIFEST_SHA = "20be3613e2390e9c27374f7a3b6a5c572a9d5b41f399a5a9e6e06a0c47dd831a"
 OLD_LEDGER_SHA = "60b5a5387e68b034f0f1aa06e08ed80c9147a77dc4785e7b7001e8e80a5bfe1d"
@@ -119,11 +124,61 @@ def identity(manifest):
     return got
 
 
-def freeze(test_record, restart):
+def continuation_inputs():
+    """Recount both historical rounds and bind their closed, immutable accounting evidence."""
+    manifest_path, summary_path = BENCH / "manifest.json", BENCH / "summary.json"
+    if sha256(manifest_path) != V1_MANIFEST_SHA or sha256(summary_path) != V1_SUMMARY_SHA:
+        raise ValueError("Archived v1 registration or summary changed")
+    previous = {**inherited(), **read_json(manifest_path)}
+    archive = BENCH / "recorded"
+    counts, _, _, runs = collected(archive, previous, replay=True)
+    summary = read_json(summary_path)
+    historical_events = OLD_BENCH / "recorded/qualification/events.jsonl.gz"
+    events = list(lines(historical_events))
+    phases = Counter(row["phase"] for row in events if row["event"] == "physical")
+    returned = sum(row["event"] == "return" for row in events)
+    for name, run in runs.items():
+        directory = archive / ("superseded/probe-01" if name == "superseded-probe-01" else name)
+        returned += sum(row["event"] == "return" for row in lines(directory / "events.jsonl"))
+        phases.update(run["physical_by_phase"])
+    if (runs != summary["runs"] or dict(phases) != summary["physics_by_phase"]
+            or any(counts[key] != value for key, value in summary["cross_round"].items())):
+        raise ValueError("Archived v1 ledgers disagree with the frozen cumulative accounting")
+    return dict(counts), dict(manifest_sha256=V1_MANIFEST_SHA, summary_sha256=V1_SUMMARY_SHA,
+                              budget=previous["budget"], physics_by_phase=dict(phases), returned=returned)
+
+
+def authorized_budget(receipt, prior, planned):
+    """Validate explicit cumulative limits against the consumed archive and all required slots."""
+    if (not receipt or not isinstance(receipt.get("reference"), str) or not receipt["reference"].strip()
+            or receipt.get("worktree") != str(ROOT) or receipt.get("inherited_charges") != prior):
+        raise ValueError("Explicit budget authorization for this worktree and inherited ledger is required")
+    approved = receipt.get("budget")
+    variable = {"attempts", "technical", "anchor"}
+    if (not isinstance(approved, dict) or approved.keys() != BUDGET.keys()
+            or any(type(value) is not int or value < BUDGET[key] for key, value in approved.items())
+            or any(approved[k] != BUDGET[k] for k in BUDGET.keys() - variable)):
+        raise ValueError("Authorization must retain the frozen call, solve, repeat, and formal hard ceiling")
+    reservation(prior, [slot for group in planned.values() for slot in group], len(planned), approved)
+    return approved
+
+
+def freeze(test_record, restart, *, contact_v2=False, authorization=None):
     """Freeze committed execution source, the offline test record and the original registered wave bytes."""
     from quadcopter_waypoint.landing_v2.checkpoint import digest
 
     prior = inherited()
+    bench = CONTACT_BENCH if contact_v2 else BENCH
+    budget, charges, extra = BUDGET, PRIOR, {}
+    if authorization is not None and not contact_v2:
+        raise ValueError("An additive budget applies only to the versioned contact continuation")
+    if contact_v2:
+        if restart or authorization is None:
+            raise ValueError("Contact v2 needs explicit budget authorization and a fresh full schedule")
+        charges, history = continuation_inputs()
+        budget = authorized_budget(read_json(authorization), charges, schedule(prior))
+        extra = dict(contact_audit_version=2, inherited_recovery=history,
+                     authorization=dict(path=str(authorization.relative_to(ROOT)), sha256=sha256(authorization)))
     execution_hashes = source_hashes()
     directed = read_json(test_record)
     if directed["exit_code"] or directed["source_sha256"] != execution_hashes:
@@ -131,19 +186,20 @@ def freeze(test_record, restart):
     if git("status", "--porcelain", "--", "source", "configs", "scripts/landing", "scripts/rl_games", "tests"):
         raise ValueError("Commit the candidate execution source before freezing")
     identity(prior)
-    BENCH.mkdir(parents=True, exist_ok=True)
-    manifest_path = BENCH / "manifest.json"
+    bench.mkdir(parents=True, exist_ok=True)
+    manifest_path = bench / "manifest.json"
     source = git("rev-parse", "HEAD").decode().strip()
-    candidate = physics_candidate(source, execution_hashes, prior)
+    candidate = physics_candidate(source, execution_hashes, {**prior, **extra})
     superseded = archive_failed_first(manifest_path, candidate) if restart else None
     planned = schedule(prior, recovered=superseded is not None)
     if manifest_path.exists() and superseded is None:
         raise FileExistsError(manifest_path)
     save_json(manifest_path, dict(
-        protocol="cold_start_recovery_v1", baseline=BASE,
+        protocol=bench.name, baseline=BASE,
         source_commit=source, source_sha256=execution_hashes, physics_candidate_sha256=candidate,
         inherited_manifest_sha256=OLD_MANIFEST_SHA, inherited_ledger_sha256=OLD_LEDGER_SHA,
-        inherited_attempt_cap=60, inherited_charges=PRIOR, budget=BUDGET, superseded=superseded,
+        inherited_attempt_cap=BUDGET["attempts"] if contact_v2 else 60,
+        inherited_charges=charges, budget=budget, superseded=superseded,
         wave_sha256=digest(prior["waves"]), wave_registration_sha256=digest({
             k: prior[k] for k in ("profiles", "seeds", "waves", "sea_state")
         }),
@@ -162,7 +218,7 @@ def freeze(test_record, restart):
             reset_s="reset clock and packet timestamp tolerance, seconds",
             public_end_steps="legacy transition count difference",
         ),
-        training=prior["training"],
+        training=prior["training"], **extra,
     ))
 
 
@@ -184,12 +240,15 @@ def physics_candidate(commit, hashes, manifest):
                 guarded, = [stmt for stmt in scope.body if isinstance(stmt, ast.Try)]
                 guarded.finalbody.clear()
             executable[node.name] = ast.dump(node)
+    config = {k: manifest[k] for k in (
+        "profiles", "seeds", "waves", "sea_state", "tolerance", "runtime_hashes", "checkpoint_identity"
+    )}
+    if "contact_audit_version" in manifest:
+        config["contact_audit_version"] = manifest["contact_audit_version"]
     return digest(dict(
         runtime_files={key: sha for key, sha in hashes.items() if key != runner_path},
         runner_core=executable,
-        registered_inputs={k: manifest[k] for k in (
-            "profiles", "seeds", "waves", "sea_state", "tolerance", "runtime_hashes", "checkpoint_identity"
-        )},
+        registered_inputs=config,
     ))
 
 
@@ -278,28 +337,41 @@ def archive_failed_first(manifest_path, candidate):
     return dict(attempt=record, manifest_sha256=sha256(archive / "manifest.json"))
 
 
-def manifest_for_run():
+def manifest_for_run(bench=BENCH):
     """Combine immutable historical inputs with the recovery gate after checking candidate identity."""
     from quadcopter_waypoint.landing_v2.checkpoint import digest
 
-    registration = read_json(BENCH / "manifest.json")
+    contact_v2 = bench == CONTACT_BENCH
+    manifest_path = bench / "manifest.json"
+    if contact_v2 and not manifest_path.is_file():
+        raise ValueError("Contact v2 has no frozen registration with explicit budget authorization")
+    registration = read_json(manifest_path)
     prior = inherited()
     if (registration["source_sha256"] != source_hashes()
             or sha256(ROOT / registration["directed"]["path"]) != registration["directed"]["sha256"]
             or git("status", "--porcelain", "--", "source", "configs", "scripts/landing", "scripts/rl_games", "tests")):
         raise ValueError("Execution source or directed evidence changed after freeze")
     planned = schedule(prior, recovered=bool(registration["superseded"]))
-    if (registration["qualification_workers"] != planned
+    budget, charges = BUDGET, PRIOR
+    if contact_v2:
+        charges, history = continuation_inputs()
+        authorization = ROOT / registration["authorization"]["path"]
+        if (registration.get("contact_audit_version") != 2 or registration["superseded"]
+                or registration["inherited_recovery"] != history
+                or sha256(authorization) != registration["authorization"]["sha256"]):
+            raise ValueError("Contact v2 authorization, archive, or schema changed")
+        budget = authorized_budget(read_json(authorization), charges, planned)
+    if (registration["protocol"] != bench.name or registration["qualification_workers"] != planned
             or registration["worker_order"] != list(planned)
             or registration["physics_candidate_sha256"] != physics_candidate(
-                registration["source_commit"], registration["source_sha256"], prior
+                registration["source_commit"], registration["source_sha256"], {**prior, **registration}
             )
             or registration["wave_sha256"] != digest(prior["waves"])
             or registration["wave_registration_sha256"] != digest({
                 k: prior[k] for k in ("profiles", "seeds", "waves", "sea_state")
             })
             or any(registration[key] != prior[key] for key in ("tolerance", "runtime_hashes", "checkpoint_identity"))
-            or registration["budget"] != BUDGET or registration["inherited_charges"] != PRIOR):
+            or registration["budget"] != budget or registration["inherited_charges"] != charges):
         raise ValueError("Frozen recovery schedule differs")
     identity(prior)
     return {**prior, **registration}
@@ -317,7 +389,7 @@ class RecoveryLedger(Ledger):
 
     def __init__(self, stream, audit_stream, used, manifest):
         """Bind native solver accounting and the bounded causal history for one Kit worker."""
-        super().__init__(stream, used, BUDGET)
+        super().__init__(stream, used, manifest["budget"])
         self.audit_stream = audit_stream
         self.manifest = manifest
         self.pairs = {}
@@ -341,6 +413,8 @@ class RecoveryLedger(Ledger):
                    phase=self.phase, invoked=self.invoked,
                    returned=self.returned, total_native_physical=self.counts["physical"])
         self.audit_stream.write(json.dumps(row, allow_nan=False) + "\n")
+        if self.manifest.get("contact_audit_version", 1) != row.get("contact_audit_version", 1):
+            raise ValueError("Sample contact audit schema differs from the frozen registration")
         if row["global_sample_id"] != self.native_ticks:
             raise ValueError("Solving callback and SDK audit serial differ")
         reset = row["kind"] == "reset"
@@ -425,6 +499,35 @@ def evaluate_slot(env, journal, spec, policy, output):
 def worker_options(parser):
     """Supply the immutable parent admission to the existing Isaac bootstrap parser."""
     parser.add_argument("--recovery-worker", required=True)
+    parser.add_argument("--contact-v2", action="store_true")
+
+
+def verify_worker_admission(name, output, launch, manifest):
+    """Recheck the claimed parent, exact prior ledger and formal gate before starting Kit."""
+    order = manifest["worker_order"]
+    if (name not in order or output != CONTACT_RAW / name or launch.get("parent_pid") != os.getppid()
+            or launch.get("cwd") != str(ROOT)
+            or launch.get("command", [])[2:] != sys.argv[1:]
+            or launch["manifest_sha256"] != sha256(CONTACT_BENCH / "manifest.json")):
+        raise ValueError("Contact v2 worker requires a canonical parent admission")
+    position = order.index(name)
+    counts, settled, previews, runs = collected(
+        CONTACT_RAW, manifest, replay=False, bench=CONTACT_BENCH, before=name
+    )
+    slots = manifest["qualification_workers"]
+    if (list(runs) != order[:position] or any(run["errors"] for run in runs.values())
+            or launch["prior"] != dict(counts) or launch["slots"] != slots[name]):
+        raise ValueError("Contact v2 worker inherited accounting or slot identity differs")
+    remaining = [slot for worker_name in order[position:] for slot in slots[worker_name]]
+    reservation(counts, remaining, len(order) - position, manifest["budget"])
+    if name in ("anchors", "formal") and startup_checks(manifest, settled, previews)["status"] != "PASS":
+        raise ValueError("Contact v2 worker requires settled startup evidence")
+    if name == "formal":
+        anchors = anchors_check(manifest, settled, previews)
+        gate = {k: sha256(CONTACT_BENCH / k) for k in ("qualification.json", "anchors.json")}
+        if (anchors["baseline"] != "BASELINE_ESTABLISHED" or anchors["repeatability"] != "PASS"
+                or launch["gate_sha256"] != gate):
+            raise ValueError("Contact v2 formal worker requires the frozen passing anchors")
 
 
 def worker():
@@ -435,7 +538,9 @@ def worker():
     raw, _ = parser.parse_known_args()
     output = raw.output_dir
     launch = read_json(output / "launch.json")
-    manifest = {**inherited(), **read_json(BENCH / "manifest.json")}
+    manifest = manifest_for_run(CONTACT_BENCH if raw.contact_v2 else BENCH)
+    if raw.contact_v2:
+        verify_worker_admission(raw.recovery_worker, output, launch, manifest)
     result = dict(worker=raw.recovery_worker, run_completed=False, source=manifest["source_commit"])
     app = env = None
     with (output / "events.jsonl").open("x", buffering=1) as log, gzip.open(
@@ -501,31 +606,41 @@ def worker():
                 app.close()
 
 
-def reservation(counts, slots, workers):
+def reservation(counts, slots, workers, budget=BUDGET):
     """Check worst-case charges before launching the next Kit worker or the formal matrix."""
     projected = Counter(counts)
     for spec in slots:
         steps = spec.get("max_transitions", 250)
         projected.update({spec["kind"]: 1, "attempts": 1, "transitions": steps, "physical": 4 * steps})
     projected["physical"] += workers * STARTUP_SOLVES
-    if any(projected[k] > limit for k, limit in BUDGET.items()):
+    if any(projected[k] > limit for k, limit in budget.items()):
         raise ValueError(f"Insufficient cross-round budget: {dict(projected)}")
+    return projected
 
 
-def launch_worker(name, output, prior, slots):
+def launch_worker(name, output, prior, slots, *, bench=BENCH, budget=BUDGET, contact_v2=False):
     """Reserve the schedule, publish launch evidence and wait for a single fresh Kit process."""
-    reservation(prior, slots, 1)
+    reservation(prior, slots, 1, budget)
     output.mkdir()
     first = slots[0]
     command = [sys.executable, __file__, "--recovery-worker", name, "--headless", "--device", "cpu",
                "--num-envs", "1", "--profile", H090, "--seed", str(first["seed"]), "--output-dir", str(output)]
-    gate = {k: sha256(BENCH / k) for k in ("qualification.json", "anchors.json")} if name == "formal" else {}
+    gate = {k: sha256(bench / k) for k in ("qualification.json", "anchors.json")} if name == "formal" else {}
+    context = {}
+    if contact_v2:
+        command.append("--contact-v2")
+        context["parent_pid"] = os.getpid()
     save_json(output / "launch.json", dict(command=command, cwd=str(ROOT), slots=slots, prior=dict(prior),
-                                           manifest_sha256=sha256(BENCH / "manifest.json"), gate_sha256=gate))
+                                           manifest_sha256=sha256(bench / "manifest.json"), gate_sha256=gate,
+                                           **context))
     with (output / "kit.log").open("x") as log:
-        process = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
-    save_json(output / "exit.json", dict(returncode=process.returncode))
-    print(f"{name}: {read_json(output / 'completion.json') if (output / 'completion.json').is_file() else process.returncode}",
+        try:
+            process = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+            exit_status = dict(returncode=process.returncode)
+        except OSError as error:
+            exit_status = dict(returncode=None, error=str(error))
+    save_json(output / "exit.json", exit_status)
+    print(f"{name}: {read_json(output / 'completion.json') if (output / 'completion.json').is_file() else exit_status}",
           flush=True)
 
 
@@ -563,13 +678,16 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
     settled = {}
     previews = {}
     exit_path = output / "exit.json"
+    exit_status = read_json(exit_path) if exit_path.exists() else {}
     hashes = {file.name: sha256(file) for file in output.iterdir()
               if file.is_file() and file.suffix != ".log"}
     recorded = dict(worker=name, delta=dict(spent), physical_by_phase=dict(by_phase),
                     completion=completion, artifact_sha256=hashes)
+    if manifest.get("contact_audit_version") == 2:
+        recorded["returned"] = sum(row["event"] == "return" for row in events)
     if (not completion.get("run_completed") or not exit_path.exists()
-            or read_json(exit_path)["returncode"] or errors):
-        recorded["errors"] = errors or ["No valid worker completion"]
+            or exit_status.get("returncode") != 0 or errors):
+        recorded["errors"] = errors or [exit_status.get("error", "No valid worker completion")]
         if (output / "samples.jsonl.gz").is_file():
             try:
                 for row in lines(output / "samples.jsonl.gz"):
@@ -581,7 +699,7 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
                                               if e["event"] in ("technical_end", "terminal")]
         return counts, settled, previews, recorded
     if (completion["source"] != manifest["source_commit"] or completion["counts"] != dict(counts)
-            or admitted != expected or any(counts[k] > limit for k, limit in BUDGET.items())
+            or admitted != expected or any(counts[k] > limit for k, limit in manifest["budget"].items())
             or raw_count != STARTUP_SOLVES + 4 * spent["transitions"]
             or dict(by_phase) != {"initialization": STARTUP_SOLVES, "policy_step": raw_count - STARTUP_SOLVES}
             or any(p["ordinal"] != i or abs(p["dt_s"] - .01) > 1e-7 for i, p in enumerate(native, 1))
@@ -612,6 +730,8 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
         slot = row["slot"]
         if slot not in grouped:
             raise ValueError(f"{name}: audit row for an unregistered slot {slot}")
+        if row.get("contact_audit_version", 1) != manifest.get("contact_audit_version", 1):
+            raise ValueError(f"{name}: audit row contact schema differs from the registration")
         reset = row["kind"] == "reset"
         if reset:
             recent.clear()
@@ -707,9 +827,9 @@ def anchors_check(manifest, settled, previews):
                 if len(repeats) == 2 else "INCOMPLETE", anchors=clean, repeats=repeats)
 
 
-def collected(output, manifest, *, replay):
+def collected(output, manifest, *, replay, bench=BENCH, before=None):
     """Recover the durable cross-round budget and evidence in actual worker order."""
-    prior, settled, previews, runs = Counter(PRIOR), {}, {}, {}
+    prior, settled, previews, runs = Counter(manifest["inherited_charges"]), {}, {}, {}
     if manifest.get("superseded"):
         archive = output / "superseded"
         spec = manifest["superseded"]
@@ -723,11 +843,15 @@ def collected(output, manifest, *, replay):
             raise ValueError("Superseded attempt evidence differs")
         runs["superseded-probe-01"] = record
     for name in manifest["worker_order"]:
+        if name == before:
+            break
         slots = manifest["qualification_workers"][name]
         directory = output / name
         if not (directory / "launch.json").exists():
             continue
-        prior, worker_slots, front, recorded = evidence(name, directory, slots, prior, manifest, replay=replay)
+        prior, worker_slots, front, recorded = evidence(
+            name, directory, slots, prior, manifest, replay=replay, manifest_path=bench / "manifest.json"
+        )
         settled.update(worker_slots)
         previews.update(front)
         runs[name] = recorded
@@ -768,9 +892,9 @@ def plot_startup(manifest, previews, destination):
     plt.close(fig)
 
 
-def report(output, destination, manifest, *, replay):
+def report(output, destination, manifest, *, replay, bench=BENCH):
     """Write self-contained evidence, stage outcomes and pairing from saved runs without physics."""
-    counts, settled, previews, runs = collected(output, manifest, replay=replay)
+    counts, settled, previews, runs = collected(output, manifest, replay=replay, bench=bench)
     qualification = startup_checks(manifest, settled, previews)
     qualification["workers"] = {k: v for k, v in runs.items() if "probe-" in k}
     qualification["physics_candidate_sha256"] = manifest["physics_candidate_sha256"]
@@ -787,19 +911,29 @@ def report(output, destination, manifest, *, replay):
         errors["anchor_repeatability"] = [e for item in anchors["repeats"].values() for e in item["errors"]]
     complete = (qualification["status"] == "PASS" and anchors["repeatability"] == "PASS"
                 and anchors["baseline"] == "BASELINE_ESTABLISHED" and formal == "COMPLETE" and not errors)
-    history = Counter(initialization=2, policy_step=732)
+    inherited_recovery = manifest.get("inherited_recovery")
+    history = Counter(inherited_recovery["physics_by_phase"]) if inherited_recovery else Counter(
+        initialization=2, policy_step=732
+    )
     phases = history + sum((Counter(run["physical_by_phase"]) for run in runs.values()), Counter())
+    budget, prior = manifest["budget"], manifest["inherited_charges"]
     result = dict(
         GOAL_STATUS="COMPLETE" if complete else "BLOCKED_QUALIFICATION" if errors else "INCOMPLETE",
         COLD_START_QUALIFICATION=qualification["status"], ANCHOR_BASELINE=anchors["baseline"],
         ANCHOR_REPEATABILITY=anchors["repeatability"], FROZEN_POLICY_DIAGNOSTIC=formal,
         SCENARIO_EVIDENCE="ENGINEERING_SURROGATE_ONLY", REAL_SEA_SCENARIO_QUALIFICATION="BLOCKED_MODEL_DATA",
         REAL_REPLAY="BLOCKED_DATA", PX4_CLOSED_LOOP="NOT_RUN", ENGINEERING_VALUE="UNRESOLVED",
-        FINAL_METHOD="NOT_COMPLETE", source=manifest["source_commit"], budget_limits=BUDGET,
-        current_round={k: counts[k] - PRIOR.get(k, 0) for k in BUDGET},
-        cross_round={k: counts[k] for k in BUDGET}, physics_by_phase=dict(phases),
+        FINAL_METHOD="NOT_COMPLETE", source=manifest["source_commit"], budget_limits=budget,
+        current_round={k: counts[k] - prior.get(k, 0) for k in budget},
+        cross_round={k: counts[k] for k in budget}, physics_by_phase=dict(phases),
         technical_errors=errors, runs=runs, cells=cells,
     )
+    if inherited_recovery:
+        returned = sum(run["returned"] for run in runs.values())
+        result["inherited_recovery"] = inherited_recovery
+        result["current_round"]["returned"] = returned
+        result["cross_round"]["returned"] = returned + inherited_recovery["returned"]
+        qualification["contact_audit_version"] = manifest["contact_audit_version"]
     destination.mkdir(exist_ok=True, parents=True)
     save_json(destination / "qualification.json", qualification)
     save_json(destination / "anchors.json", anchors)
@@ -813,14 +947,18 @@ def report(output, destination, manifest, *, replay):
     return result
 
 
-def run(manifest):
+def run(manifest, *, contact_v2=False):
     """Resume the canonical append-only schedule and open the formal gate only after clean repeats."""
-    raw = RAW
+    bench, raw = (CONTACT_BENCH, CONTACT_RAW) if contact_v2 else (BENCH, RAW)
     raw.mkdir(exist_ok=True, parents=True)
     with (raw / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        counts, settled, previews, runs = collected(raw, manifest, replay=False)
+        counts, settled, previews, runs = collected(raw, manifest, replay=False, bench=bench)
         try:
+            if contact_v2:
+                pending = [manifest["qualification_workers"][name] for name in manifest["worker_order"]
+                           if name not in runs]
+                reservation(counts, [slot for group in pending for slot in group], len(pending), manifest["budget"])
             for name in manifest["worker_order"]:
                 slots = manifest["qualification_workers"][name]
                 if name == "anchors" and startup_checks(manifest, settled, previews)["status"] != "PASS":
@@ -831,17 +969,21 @@ def run(manifest):
                             or anchors["baseline"] != "BASELINE_ESTABLISHED" or anchors["repeatability"] != "PASS"):
                         raise ValueError("Formal matrix needs qualification, anchors and independent repeats")
                     # Persist the gate artifacts before launching the paired evaluation.
-                    report(raw, BENCH, manifest, replay=True)
+                    report(raw, bench, manifest, replay=True, bench=bench)
                 if name not in runs:
-                    launch_worker(name, raw / name, counts, slots)
-                    counts, worker_slots, front, run_record = evidence(name, raw / name, slots, counts, manifest, replay=False)
+                    launch_worker(name, raw / name, counts, slots, bench=bench, budget=manifest["budget"],
+                                  contact_v2=contact_v2)
+                    counts, worker_slots, front, run_record = evidence(
+                        name, raw / name, slots, counts, manifest,
+                        replay=False, manifest_path=bench / "manifest.json"
+                    )
                     settled.update(worker_slots)
                     previews.update(front)
                     runs[name] = run_record
                 if runs[name]["errors"]:
                     raise ValueError(f"{name}: {runs[name]['errors']}")
         finally:
-            result = report(raw, BENCH, manifest, replay=False)
+            result = report(raw, bench, manifest, replay=contact_v2, bench=bench)
     if result["GOAL_STATUS"] != "COMPLETE":
         raise ValueError("Recovery schedule is incomplete")
 
@@ -852,22 +994,26 @@ def main():
         worker()
         return
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--contact-v2", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     freeze_command = commands.add_parser("freeze")
     freeze_command.add_argument("--directed", type=Path, required=True)
     freeze_command.add_argument("--recover-truncated-audit", action="store_true")
+    freeze_command.add_argument("--authorization", type=Path)
     commands.add_parser("run")
     rebuild = commands.add_parser("rebuild")
     rebuild.add_argument("--output-dir", type=Path, required=True)
     rebuild.add_argument("--report-dir", type=Path, required=True)
     args = parser.parse_args()
+    bench = CONTACT_BENCH if args.contact_v2 else BENCH
     if args.command == "freeze":
-        freeze(args.directed.resolve(), args.recover_truncated_audit)
+        freeze(args.directed.resolve(), args.recover_truncated_audit, contact_v2=args.contact_v2,
+               authorization=args.authorization.resolve() if args.authorization else None)
     elif args.command == "run":
-        run(manifest_for_run())
+        run(manifest_for_run(bench), contact_v2=args.contact_v2)
     else:
-        manifest = {**inherited(), **read_json(BENCH / "manifest.json")}
-        report(args.output_dir, args.report_dir, manifest, replay=True)
+        manifest = {**inherited(), **read_json(bench / "manifest.json")}
+        report(args.output_dir, args.report_dir, manifest, replay=True, bench=bench)
 
 
 if __name__ == "__main__":
