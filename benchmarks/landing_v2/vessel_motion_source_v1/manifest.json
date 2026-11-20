@@ -1,0 +1,1782 @@
+{
+  "action_dt_s": 0.04,
+  "baseline": "08a38eaca4841f4db125974d19fdd81671f0ea11",
+  "bindings": {
+    "benchmarks/landing_v2/vessel_motion_source_v1/directed.txt": "ef5262d2047fca583da13ef74c944060474df7f9a6fdb752ad35bf954c9a6c59",
+    "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a",
+    "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0",
+    "benchmarks/landing_v2/vessel_motion_source_v1/numerical_validation.json": "0fd05abddc1de5f8a6adf9222de5a45a371ec77ae69f237d0c8ec1e13b9fed77",
+    "benchmarks/landing_v2/vessel_motion_source_v1/scenarios.json": "935d3d6cc0b215d9e945b6f533ed4e81a9c33d37c8b93497489870b0e898f41e",
+    "benchmarks/landing_v2/vessel_motion_source_v1/slots.csv": "0b8871213d298c04c8470e15b1626d2b603794bd1144aa57c8d61b5cf2461117",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/Capytaine-Vessels.md": "af993694326115be4b491044563d203dbc0ff7e885e6955e24afc8051435ffbe",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/LICENSE": "922bb433450a9e39368009c29db7b07857520b8e3aad20797f5dc082df6dcce1",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/SIMotter.m": "a8a62ebdd3bc94af0224bd12b7329bcb77b52cfbc0a6724d35ce294cf4b2f14a",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/otter_80kg.mat": "778e7e7a9965c8f6e832fd2aa34b34d862bcf6ccd7d3ab5ca9c748d0a4c7833a",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/waveDirectionalSpectrum.m": "02dde1e5e5386c114a9127ef53f0b018f29202de977d1df5038247ba4f7c31e2",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/waveEncounterPhase.m": "9a842662e76f11ec21d18fd91aaf152617991c0e60ba0f04dadd5d1208f3d720",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/waveInitialization.m": "7a9cf441aff4dda13da7a24cbf07a77a2a37255224809281f31b08265bc78fde",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/waveMotionRAO.m": "35e18d946af777e6ddd371b648180321fd732f9749a1a0929ce062c144e24f1b",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source/waveSpectrum.m": "0a83422b8ac69863cf27595228f348a5f78e0a619786f099bd3c21a6e0c5caee",
+    "benchmarks/landing_v2/vessel_motion_source_v1/source_manifest.json": "77357088afe83b7170b65789aa5175dfa5284e235b25bd5443eef7e5b1012f57"
+  },
+  "budget": {
+    "attempts": 40,
+    "formal": 36,
+    "physical": 42000,
+    "technical": 4,
+    "transitions": 10000
+  },
+  "checkpoint": {
+    "actor_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+    "candidate": {
+      "model_and_rms_sha256": "b8b1bcd8deac42d72d64605e184316ed3fdb570e497ccca1ce2768df95c9fe77",
+      "path": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
+      "sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
+      "value_rms_sha256": "7adab13832579e0e07a1ef9b813acd084b436c8e9a1dca604c64717efeddf640"
+    }
+  },
+  "checkpoint_identity": {
+    "actor_input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+    "model_and_rms_sha256": "b8b1bcd8deac42d72d64605e184316ed3fdb570e497ccca1ce2768df95c9fe77",
+    "strict_loader": {
+      "control_evaluation": null,
+      "device": "cpu",
+      "device_migration": false,
+      "distribution_changed": true,
+      "fixed_action_max_error": 0.0,
+      "gui_scene_queries": null,
+      "tolerance": 0
+    },
+    "value_rms_sha256": "7adab13832579e0e07a1ef9b813acd084b436c8e9a1dca604c64717efeddf640"
+  },
+  "contact_audit_version": 2,
+  "deadline_s": 10.0,
+  "dependencies": {
+    "PyYAML": "6.0.2",
+    "gymnasium": "1.2.1",
+    "isaaclab": "0.54.2",
+    "isaacsim": "5.1.0.0",
+    "isaacsim-core": "5.1.0.0",
+    "matplotlib": "3.10.3",
+    "numpy": "1.26.0",
+    "pytest": "9.1.1",
+    "rl-games": "1.6.1",
+    "scipy": "1.15.3",
+    "torch": "2.11.0+cu128"
+  },
+  "fixed_mean_heading_enu_deg": 0.0,
+  "forward_speed_mps": 0.0,
+  "historical_charges": {
+    "attempts": 128,
+    "physical": 80858,
+    "transitions": 20205
+  },
+  "initial_templates": {
+    "62000": {
+      "initial_foot_error_d_m": [
+        -0.07325586332209025,
+        -0.024825445641079413,
+        0.8202881602089525
+      ],
+      "initial_foot_physical_relative_velocity_d_mps": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_state_seed": 62000,
+      "rng_seed": 62901,
+      "root_offset_d_m": [
+        -0.03325586332209025,
+        -0.05482544564107941,
+        0.8552881602089525
+      ],
+      "root_orientation_d_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_twist_d": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac"
+    },
+    "62003": {
+      "initial_foot_error_d_m": [
+        -0.2669400137743793,
+        -0.01290927865500277,
+        0.9983296840522614
+      ],
+      "initial_foot_physical_relative_velocity_d_mps": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "initial_state_seed": 62003,
+      "rng_seed": 62904,
+      "root_offset_d_m": [
+        -0.2269400137743793,
+        -0.04290927865500277,
+        1.0333296840522614
+      ],
+      "root_orientation_d_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "root_twist_d": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3"
+    }
+  },
+  "initialization": {
+    "flush_added_solves": 0,
+    "public_reset_solves": 0,
+    "raw_solves_per_worker": 2
+  },
+  "installation": {
+    "cg_to_com_flu_m": [
+      0.0,
+      0.0,
+      0.28
+    ],
+    "cg_to_top_flu_m": [
+      0.0,
+      0.0,
+      0.3
+    ],
+    "conservative_minimum_clearance_over_slab_m": 0.10763926916974483,
+    "cuboid_thickness_m": 0.04,
+    "lowest_corner_before_shift_m": 0.13885151538187596,
+    "sampled_maximum_initial_root_height_m": 1.4304869016513635,
+    "size_xy_m": [
+      0.5,
+      0.5
+    ],
+    "static_translation_enu_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "status": "VIRTUAL_EXPERIMENT_INSTALLATION",
+    "target_xy_m": [
+      0.04,
+      -0.03
+    ]
+  },
+  "interpreter": "/home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python",
+  "interpreter_version": "3.11.15 (main, Jun 23 2026, 15:19:43) [Clang 22.1.3 ]",
+  "isaaclab_commit": "37ddf626871758333d6ed89cf64ad702aef127d0",
+  "method_order": [
+    "u020",
+    "u020_descent_decoupled",
+    "rules"
+  ],
+  "methods": {
+    "rules": {
+      "descent_decoupled": false,
+      "policy": "rules"
+    },
+    "u020": {
+      "descent_decoupled": false,
+      "policy": "u020"
+    },
+    "u020_descent_decoupled": {
+      "descent_decoupled": true,
+      "policy": "u020"
+    }
+  },
+  "model": {
+    "gravity_mps2": [
+      0.0,
+      0.0,
+      -9.81
+    ],
+    "mass_kg": 0.028200002387166023
+  },
+  "observation_dim": 39,
+  "on_policy_failure": "Keep the valid terminal outcome. Never substitute or rerun a slot.",
+  "on_technical_failure": "Stop remaining physics; preserve and reconcile the prefix. No implicit retries.",
+  "protocol": "LANDING_V2_VESSEL_MOTION_SOURCE_V1",
+  "required_hold_s": 1.0,
+  "runtime_hashes": {
+    "action_version": "foot-relative-physical-velocity-stage-v2",
+    "control_hash": "792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827",
+    "control_version": "route-a-support-load-v3",
+    "evaluator_hash": "ac04a3843564eaba9f25af090932f31a442935821134c25117ec3a908ba6ee92",
+    "obs_hash": "b45ffb1abbb9e2671e7722ac3d4dfd50c7fff790a9292f56b702e1407a5dadbd",
+    "physics_hash": "6c6e40e9d024fa4f388df7a99642dc3e162397c7e20742d7fd9e65a7b1c5e47e",
+    "reward_event_hash": "d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b",
+    "reward_event_version": "terminal-failure-abort-deadline-v1",
+    "reward_hash": "cf1dd53e615edcbd0d72188a75e7c63a7e643b5806fa5c078a15d31dc9ff64a5",
+    "state_hash": "457d4cd53517d92d5c7a3fcc1cc4dfba67a3b7720ed1df4289fa04066fd81579",
+    "task": "Isaac-Quadcopter-ShipLanding-Hierarchical-Direct-v2"
+  },
+  "sample_dt_s": 0.01,
+  "scenarios": {
+    "w64000-i62000-d000": {
+      "direction_deg": 0,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9997890572073,
+          0.0,
+          -0.020538770375515766,
+          0.0
+        ],
+        "robot_position_enu_m": [
+          -0.07421883573928813,
+          -0.05482544564107941,
+          1.1853667361685403
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.16051707914463212,
+        "corner_vertical_speed_upper_bound_mps": 2.3840615040916604,
+        "deck_bottom_min_clearance_over_slab_m": 0.17243738666509043,
+        "source_motion_max": [
+          0.06825250580435406,
+          0.0,
+          0.07247202220291125,
+          0.0,
+          0.07571382901265407,
+          0.0
+        ],
+        "source_motion_min": [
+          -0.0662068500984245,
+          0.0,
+          -0.06641831853067698,
+          0.0,
+          -0.059125233600197294,
+          0.0
+        ],
+        "target_acceleration_fd_max_mps2": 0.7281787670941696,
+        "target_angular_speed_max_rad_s": 0.2588416267736823,
+        "target_speed_max_mps": 0.21941328800782048,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "8f0ae2a2ca769938dad73904a84e77714f09fd9140a9c77393498566960b9888",
+      "source_direction_deg": 0.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir000.npz",
+        "sha256": "30d566e5d664037fd86dc6b564f1d632c7444368ff2299477e4c097e702af4b9"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64000-i62000-d045": {
+      "direction_deg": 45,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9997031298690676,
+          0.017112677935515155,
+          -0.015848682372447645,
+          -0.007044689554743623
+        ],
+        "robot_position_enu_m": [
+          -0.06393449427913805,
+          -0.0903250956421987,
+          1.1875970344184952
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.14957107794606728,
+        "corner_vertical_speed_upper_bound_mps": 3.2282779169470612,
+        "deck_bottom_min_clearance_over_slab_m": 0.1657124675308026,
+        "source_motion_max": [
+          0.049037081537210196,
+          0.0430788742791082,
+          0.0763334240897951,
+          0.05237669909495001,
+          0.055218314206865016,
+          0.014959444974183639
+        ],
+        "source_motion_min": [
+          -0.04594661219543019,
+          -0.043598831759576864,
+          -0.06617513726035035,
+          -0.04624021544807165,
+          -0.038496034466983395,
+          -0.016273329482258233
+        ],
+        "target_acceleration_fd_max_mps2": 0.7451611965308904,
+        "target_angular_speed_max_rad_s": 0.23975045655909985,
+        "target_speed_max_mps": 0.21597733935075733,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+      "source_direction_deg": 315.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir045.npz",
+        "sha256": "1a606a838e4753c9d84088181fd0ab4b0f6349ffd42eaf8964a522ce45c57999"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64000-i62000-d090": {
+      "direction_deg": 90,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.999974385099806,
+          0.0068726352512171966,
+          0.0019593808101102186,
+          -0.00039605026171148967
+        ],
+        "robot_position_enu_m": [
+          -0.02852473231046736,
+          -0.05686098164274116,
+          1.1740461250522651
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.13999355891365545,
+        "corner_vertical_speed_upper_bound_mps": 4.242449242426226,
+        "deck_bottom_min_clearance_over_slab_m": 0.16120580512578658,
+        "source_motion_max": [
+          0.0009527721813423721,
+          0.062152462163809714,
+          0.0788145979028598,
+          0.1247862697872211,
+          0.029359833918352354,
+          0.0035860739578250605
+        ],
+        "source_motion_min": [
+          -0.0008581178459353111,
+          -0.06759028063970152,
+          -0.07423844379745875,
+          -0.10269507081110801,
+          -0.02794400441775366,
+          -0.002701261620529366
+        ],
+        "target_acceleration_fd_max_mps2": 1.8034160243089166,
+        "target_angular_speed_max_rad_s": 0.6558642359700002,
+        "target_speed_max_mps": 0.3130068501476364,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "c287865e1e638b86c2445c73f2d3b319e85a3b78a53aafccc319a3e18d0dccf5",
+      "source_direction_deg": 270.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir090.npz",
+        "sha256": "fc990a4f365a9164dde557373b6c876b50d7515e04661b817dc47703f2e77059"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64000-i62003-d000": {
+      "direction_deg": 0,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9997890572073,
+          0.0,
+          -0.020538770375515766,
+          0.0
+        ],
+        "robot_position_enu_m": [
+          -0.2750515435451161,
+          -0.04290927865500277,
+          1.3553036592436962
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.16051707914463212,
+        "corner_vertical_speed_upper_bound_mps": 2.3840615040916604,
+        "deck_bottom_min_clearance_over_slab_m": 0.17243738666509043,
+        "source_motion_max": [
+          0.06825250580435406,
+          0.0,
+          0.07247202220291125,
+          0.0,
+          0.07571382901265407,
+          0.0
+        ],
+        "source_motion_min": [
+          -0.0662068500984245,
+          0.0,
+          -0.06641831853067698,
+          0.0,
+          -0.059125233600197294,
+          0.0
+        ],
+        "target_acceleration_fd_max_mps2": 0.7281787670941696,
+        "target_angular_speed_max_rad_s": 0.2588416267736823,
+        "target_speed_max_mps": 0.21941328800782048,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "b900f90858a0279b237b779ffaa9ec86fa5d6cce8330ebc23ff6c3be4b444ef4",
+      "source_direction_deg": 0.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir000.npz",
+        "sha256": "30d566e5d664037fd86dc6b564f1d632c7444368ff2299477e4c097e702af4b9"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64000-i62003-d045": {
+      "direction_deg": 45,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9997031298690676,
+          0.017112677935515155,
+          -0.015848682372447645,
+          -0.007044689554743623
+        ],
+        "robot_position_enu_m": [
+          -0.2630254420039214,
+          -0.08163592097052097,
+          1.359764459217977
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.14957107794606728,
+        "corner_vertical_speed_upper_bound_mps": 3.2282779169470612,
+        "deck_bottom_min_clearance_over_slab_m": 0.1657124675308026,
+        "source_motion_max": [
+          0.049037081537210196,
+          0.0430788742791082,
+          0.0763334240897951,
+          0.05237669909495001,
+          0.055218314206865016,
+          0.014959444974183639
+        ],
+        "source_motion_min": [
+          -0.04594661219543019,
+          -0.043598831759576864,
+          -0.06617513726035035,
+          -0.04624021544807165,
+          -0.038496034466983395,
+          -0.016273329482258233
+        ],
+        "target_acceleration_fd_max_mps2": 0.7451611965308904,
+        "target_angular_speed_max_rad_s": 0.23975045655909985,
+        "target_speed_max_mps": 0.21597733935075733,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "05e3c3a3be40994daadeaaa6addfe24fd25895bbee748537e754ed1f45d8b1cf",
+      "source_direction_deg": 315.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir045.npz",
+        "sha256": "1a606a838e4753c9d84088181fd0ab4b0f6349ffd42eaf8964a522ce45c57999"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64000-i62003-d090": {
+      "direction_deg": 90,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.999974385099806,
+          0.0068726352512171966,
+          0.0019593808101102186,
+          -0.00039605026171148967
+        ],
+        "robot_position_enu_m": [
+          -0.22150086014543008,
+          -0.047245189572648234,
+          1.3529932681230654
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.13999355891365545,
+        "corner_vertical_speed_upper_bound_mps": 4.242449242426226,
+        "deck_bottom_min_clearance_over_slab_m": 0.16120580512578658,
+        "source_motion_max": [
+          0.0009527721813423721,
+          0.062152462163809714,
+          0.0788145979028598,
+          0.1247862697872211,
+          0.029359833918352354,
+          0.0035860739578250605
+        ],
+        "source_motion_min": [
+          -0.0008581178459353111,
+          -0.06759028063970152,
+          -0.07423844379745875,
+          -0.10269507081110801,
+          -0.02794400441775366,
+          -0.002701261620529366
+        ],
+        "target_acceleration_fd_max_mps2": 1.8034160243089166,
+        "target_angular_speed_max_rad_s": 0.6558642359700002,
+        "target_speed_max_mps": 0.3130068501476364,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "88fe11d6c63b755579a85324e650a245cb1ea0bedb94c27f9dc5b6318a867a5f",
+      "source_direction_deg": 270.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64000_dir090.npz",
+        "sha256": "fc990a4f365a9164dde557373b6c876b50d7515e04661b817dc47703f2e77059"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64000.json",
+        "sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+      },
+      "wave_seed": 64000,
+      "wave_sha256": "3db0d6d48cbeb8bbf7741bac9dad285a98180e4c352062b90c176a478171fe5a"
+    },
+    "w64001-i62000-d000": {
+      "direction_deg": 0,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9999739242868365,
+          0.0,
+          0.00722154736771916,
+          -0.0
+        ],
+        "robot_position_enu_m": [
+          -0.043723463998338694,
+          -0.05482544564107941,
+          1.241972977276716
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.13634705845869677,
+        "corner_vertical_speed_upper_bound_mps": 2.3840615040916604,
+        "deck_bottom_min_clearance_over_slab_m": 0.14826736597915507,
+        "source_motion_max": [
+          0.08789502249699155,
+          0.0,
+          0.09287109758680194,
+          0.0,
+          0.11599974070121494,
+          0.0
+        ],
+        "source_motion_min": [
+          -0.08137797161098147,
+          0.0,
+          -0.09285113205616657,
+          0.0,
+          -0.09990186959209757,
+          0.0
+        ],
+        "target_acceleration_fd_max_mps2": 1.174636612661134,
+        "target_angular_speed_max_rad_s": 0.4408489423550865,
+        "target_speed_max_mps": 0.3081383806850044,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "0b29a36558156cdbd5923787753956137d4e7e7ae0c7cc326b573c29afbac4a4",
+      "source_direction_deg": 0.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir000.npz",
+        "sha256": "5b0611fd6be79e8b8c5a1b8375e2e2d2eb3fe1dc8cbe4a5e87215079f495fd6b"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    },
+    "w64001-i62000-d045": {
+      "direction_deg": 45,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9998571670609825,
+          -0.007229143010237514,
+          0.008676744222233902,
+          -0.012573745576638214
+        ],
+        "robot_position_enu_m": [
+          -0.032122122104014404,
+          -0.05329198601254054,
+          1.243705163751196
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.12376629740717783,
+        "corner_vertical_speed_upper_bound_mps": 3.2282779169470612,
+        "deck_bottom_min_clearance_over_slab_m": 0.1399076869919131,
+        "source_motion_max": [
+          0.06314906720815826,
+          0.05114489891014903,
+          0.09638712667645585,
+          0.08846254738846904,
+          0.08544779696663125,
+          0.026925563355292594
+        ],
+        "source_motion_min": [
+          -0.05739008842862548,
+          -0.05552312472646684,
+          -0.09592065067739741,
+          -0.0703514539864764,
+          -0.06744421939320265,
+          -0.03129979313286862
+        ],
+        "target_acceleration_fd_max_mps2": 1.2330582475590661,
+        "target_angular_speed_max_rad_s": 0.46933710349025803,
+        "target_speed_max_mps": 0.33573230486097927,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "9049f7b3bc6926ceb0db152eb749733c1dd85cdf94909e6df82333f6364d687d",
+      "source_direction_deg": 315.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir045.npz",
+        "sha256": "0ded6e1f827d3b85a376fd4eeb1ee33e16f525ecb85a2604a1f56942de61f86c"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    },
+    "w64001-i62000-d090": {
+      "direction_deg": 90,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9999951646215698,
+          -0.00043020171747272534,
+          -0.0028694376445201905,
+          0.001118922502304364
+        ],
+        "robot_position_enu_m": [
+          -0.0401750533376926,
+          -0.07035353542039098,
+          1.2535700421058633
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62000,
+      "initial_template_sha256": "9cb78e18b38a0069e19bc4c9dbc1164054ce2272852fee9101b1aa0df4a78dac",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.10763926916974483,
+        "corner_vertical_speed_upper_bound_mps": 4.242449242426226,
+        "deck_bottom_min_clearance_over_slab_m": 0.12885151538187595,
+        "source_motion_max": [
+          0.0011708487644897304,
+          0.07554254271467688,
+          0.09926166649917521,
+          0.15570795744666882,
+          0.037991348529685866,
+          0.004628007263856685
+        ],
+        "source_motion_min": [
+          -0.0013488852583516493,
+          -0.08015916826961605,
+          -0.10406286420401374,
+          -0.14715647041109792,
+          -0.04009622811368614,
+          -0.003525819029326769
+        ],
+        "target_acceleration_fd_max_mps2": 2.3758480020344988,
+        "target_angular_speed_max_rad_s": 0.7914611824127596,
+        "target_speed_max_mps": 0.48622446702062583,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "dc464ede6c53f42f03a800623ca2d93fb9c67800d666f60531043cce75fc7969",
+      "source_direction_deg": 270.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir090.npz",
+        "sha256": "494b652bb7247fb2ee9a303b2e8b23a2208d7b1179202bef00842560202af8c5"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    },
+    "w64001-i62003-d000": {
+      "direction_deg": 0,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9999739242868365,
+          0.0,
+          0.00722154736771916,
+          -0.0
+        ],
+        "robot_position_enu_m": [
+          -0.23481600936182892,
+          -0.04290927865500277,
+          1.422793256712887
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.13634705845869677,
+        "corner_vertical_speed_upper_bound_mps": 2.3840615040916604,
+        "deck_bottom_min_clearance_over_slab_m": 0.14826736597915507,
+        "source_motion_max": [
+          0.08789502249699155,
+          0.0,
+          0.09287109758680194,
+          0.0,
+          0.11599974070121494,
+          0.0
+        ],
+        "source_motion_min": [
+          -0.08137797161098147,
+          0.0,
+          -0.09285113205616657,
+          0.0,
+          -0.09990186959209757,
+          0.0
+        ],
+        "target_acceleration_fd_max_mps2": 1.174636612661134,
+        "target_angular_speed_max_rad_s": 0.4408489423550865,
+        "target_speed_max_mps": 0.3081383806850044,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "3b94e3b04b9d8a7d2a32e1b19d22f45b08018c06dbcdef2af7d88112839f2196",
+      "source_direction_deg": 0.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir000.npz",
+        "sha256": "5b0611fd6be79e8b8c5a1b8375e2e2d2eb3fe1dc8cbe4a5e87215079f495fd6b"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    },
+    "w64001-i62003-d045": {
+      "direction_deg": 45,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9998571670609825,
+          -0.007229143010237514,
+          0.008676744222233902,
+          -0.012573745576638214
+        ],
+        "robot_position_enu_m": [
+          -0.22229617535966542,
+          -0.03395160054553674,
+          1.4248518124721068
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.12376629740717783,
+        "corner_vertical_speed_upper_bound_mps": 3.2282779169470612,
+        "deck_bottom_min_clearance_over_slab_m": 0.1399076869919131,
+        "source_motion_max": [
+          0.06314906720815826,
+          0.05114489891014903,
+          0.09638712667645585,
+          0.08846254738846904,
+          0.08544779696663125,
+          0.026925563355292594
+        ],
+        "source_motion_min": [
+          -0.05739008842862548,
+          -0.05552312472646684,
+          -0.09592065067739741,
+          -0.0703514539864764,
+          -0.06744421939320265,
+          -0.03129979313286862
+        ],
+        "target_acceleration_fd_max_mps2": 1.2330582475590661,
+        "target_angular_speed_max_rad_s": 0.46933710349025803,
+        "target_speed_max_mps": 0.33573230486097927,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "54b335f7c1703541e8dccc328e47e45ecaa2d1714b51b2fd85caad48ac38f2df",
+      "source_direction_deg": 315.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir045.npz",
+        "sha256": "0ded6e1f827d3b85a376fd4eeb1ee33e16f525ecb85a2604a1f56942de61f86c"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    },
+    "w64001-i62003-d090": {
+      "direction_deg": 90,
+      "expected_native_reset": {
+        "deck_native_reset_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "robot_orientation_wxyz": [
+          0.9999951646215698,
+          -0.00043020171747272534,
+          -0.0028694376445201905,
+          0.001118922502304364
+        ],
+        "robot_position_enu_m": [
+          -0.2349040908983099,
+          -0.05871927034751097,
+          1.4304869016513635
+        ],
+        "robot_twist_enu": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "initial_state_seed": 62003,
+      "initial_template_sha256": "8fe381824de7dad95a209a7af496a392735ccd9e47418b6a7776e15ec666fea3",
+      "motion_statistics": {
+        "conservative_minimum_clearance_over_slab_m": 0.10763926916974483,
+        "corner_vertical_speed_upper_bound_mps": 4.242449242426226,
+        "deck_bottom_min_clearance_over_slab_m": 0.12885151538187595,
+        "source_motion_max": [
+          0.0011708487644897304,
+          0.07554254271467688,
+          0.09926166649917521,
+          0.15570795744666882,
+          0.037991348529685866,
+          0.004628007263856685
+        ],
+        "source_motion_min": [
+          -0.0013488852583516493,
+          -0.08015916826961605,
+          -0.10406286420401374,
+          -0.14715647041109792,
+          -0.04009622811368614,
+          -0.003525819029326769
+        ],
+        "target_acceleration_fd_max_mps2": 2.3758480020344988,
+        "target_angular_speed_max_rad_s": 0.7914611824127596,
+        "target_speed_max_mps": 0.48622446702062583,
+        "time_samples": 1001
+      },
+      "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+      "source_direction_deg": 270.0,
+      "trajectory": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/trajectory_64001_dir090.npz",
+        "sha256": "494b652bb7247fb2ee9a303b2e8b23a2208d7b1179202bef00842560202af8c5"
+      },
+      "wave": {
+        "path": "benchmarks/landing_v2/vessel_motion_source_v1/inputs/wave_64001.json",
+        "sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+      },
+      "wave_seed": 64001,
+      "wave_sha256": "c87fcaccd140f4315a71e9302c979aa70a435252550be44f55df41177e6d42d0"
+    }
+  },
+  "schedule": {
+    "formal": [
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62000-d000",
+        "scene_fingerprint": "8f0ae2a2ca769938dad73904a84e77714f09fd9140a9c77393498566960b9888",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir000/62000/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62000-d000",
+        "scene_fingerprint": "8f0ae2a2ca769938dad73904a84e77714f09fd9140a9c77393498566960b9888",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir000/62000/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62000-d000",
+        "scene_fingerprint": "8f0ae2a2ca769938dad73904a84e77714f09fd9140a9c77393498566960b9888",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir000/62000/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62000-d045",
+        "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir045/62000/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62000-d045",
+        "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir045/62000/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62000-d045",
+        "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir045/62000/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62000-d090",
+        "scene_fingerprint": "c287865e1e638b86c2445c73f2d3b319e85a3b78a53aafccc319a3e18d0dccf5",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir090/62000/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62000-d090",
+        "scene_fingerprint": "c287865e1e638b86c2445c73f2d3b319e85a3b78a53aafccc319a3e18d0dccf5",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir090/62000/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62000-d090",
+        "scene_fingerprint": "c287865e1e638b86c2445c73f2d3b319e85a3b78a53aafccc319a3e18d0dccf5",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64000_dir090/62000/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62003-d000",
+        "scene_fingerprint": "b900f90858a0279b237b779ffaa9ec86fa5d6cce8330ebc23ff6c3be4b444ef4",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir000/62003/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62003-d000",
+        "scene_fingerprint": "b900f90858a0279b237b779ffaa9ec86fa5d6cce8330ebc23ff6c3be4b444ef4",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir000/62003/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir000",
+        "scenario_id": "w64000-i62003-d000",
+        "scene_fingerprint": "b900f90858a0279b237b779ffaa9ec86fa5d6cce8330ebc23ff6c3be4b444ef4",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir000/62003/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62003-d045",
+        "scene_fingerprint": "05e3c3a3be40994daadeaaa6addfe24fd25895bbee748537e754ed1f45d8b1cf",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir045/62003/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62003-d045",
+        "scene_fingerprint": "05e3c3a3be40994daadeaaa6addfe24fd25895bbee748537e754ed1f45d8b1cf",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir045/62003/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62003-d045",
+        "scene_fingerprint": "05e3c3a3be40994daadeaaa6addfe24fd25895bbee748537e754ed1f45d8b1cf",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir045/62003/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62003-d090",
+        "scene_fingerprint": "88fe11d6c63b755579a85324e650a245cb1ea0bedb94c27f9dc5b6318a867a5f",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir090/62003/u020",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62003-d090",
+        "scene_fingerprint": "88fe11d6c63b755579a85324e650a245cb1ea0bedb94c27f9dc5b6318a867a5f",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir090/62003/u020_descent_decoupled",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64000_dir090",
+        "scenario_id": "w64000-i62003-d090",
+        "scene_fingerprint": "88fe11d6c63b755579a85324e650a245cb1ea0bedb94c27f9dc5b6318a867a5f",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64000_dir090/62003/rules",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62000-d000",
+        "scene_fingerprint": "0b29a36558156cdbd5923787753956137d4e7e7ae0c7cc326b573c29afbac4a4",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir000/62000/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62000-d000",
+        "scene_fingerprint": "0b29a36558156cdbd5923787753956137d4e7e7ae0c7cc326b573c29afbac4a4",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir000/62000/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62000-d000",
+        "scene_fingerprint": "0b29a36558156cdbd5923787753956137d4e7e7ae0c7cc326b573c29afbac4a4",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir000/62000/rules",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62000-d045",
+        "scene_fingerprint": "9049f7b3bc6926ceb0db152eb749733c1dd85cdf94909e6df82333f6364d687d",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir045/62000/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62000-d045",
+        "scene_fingerprint": "9049f7b3bc6926ceb0db152eb749733c1dd85cdf94909e6df82333f6364d687d",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir045/62000/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62000-d045",
+        "scene_fingerprint": "9049f7b3bc6926ceb0db152eb749733c1dd85cdf94909e6df82333f6364d687d",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir045/62000/rules",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62000-d090",
+        "scene_fingerprint": "dc464ede6c53f42f03a800623ca2d93fb9c67800d666f60531043cce75fc7969",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir090/62000/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62000-d090",
+        "scene_fingerprint": "dc464ede6c53f42f03a800623ca2d93fb9c67800d666f60531043cce75fc7969",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir090/62000/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62000,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62000-d090",
+        "scene_fingerprint": "dc464ede6c53f42f03a800623ca2d93fb9c67800d666f60531043cce75fc7969",
+        "seed": 62000,
+        "slot": "formal/vessel_motion_w64001_dir090/62000/rules",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62003-d000",
+        "scene_fingerprint": "3b94e3b04b9d8a7d2a32e1b19d22f45b08018c06dbcdef2af7d88112839f2196",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir000/62003/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62003-d000",
+        "scene_fingerprint": "3b94e3b04b9d8a7d2a32e1b19d22f45b08018c06dbcdef2af7d88112839f2196",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir000/62003/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 0,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir000",
+        "scenario_id": "w64001-i62003-d000",
+        "scene_fingerprint": "3b94e3b04b9d8a7d2a32e1b19d22f45b08018c06dbcdef2af7d88112839f2196",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir000/62003/rules",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62003-d045",
+        "scene_fingerprint": "54b335f7c1703541e8dccc328e47e45ecaa2d1714b51b2fd85caad48ac38f2df",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir045/62003/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62003-d045",
+        "scene_fingerprint": "54b335f7c1703541e8dccc328e47e45ecaa2d1714b51b2fd85caad48ac38f2df",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir045/62003/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir045",
+        "scenario_id": "w64001-i62003-d045",
+        "scene_fingerprint": "54b335f7c1703541e8dccc328e47e45ecaa2d1714b51b2fd85caad48ac38f2df",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir045/62003/rules",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62003-d090",
+        "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir090/62003/u020",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "u020_descent_decoupled",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62003-d090",
+        "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir090/62003/u020_descent_decoupled",
+        "wave_seed": 64001
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "formal",
+        "method": "rules",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62003-d090",
+        "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+        "seed": 62003,
+        "slot": "formal/vessel_motion_w64001_dir090/62003/rules",
+        "wave_seed": 64001
+      }
+    ],
+    "qualification": [
+      {
+        "direction_deg": 45,
+        "initial_state_seed": 62000,
+        "kind": "technical",
+        "max_transitions": 5,
+        "method": "u020",
+        "profile": "vessel_motion_w64000_dir045",
+        "scenario_id": "w64000-i62000-d045",
+        "scene_fingerprint": "bf7615e249242676c41f0b1d78ac13c1bf98a919dd4b5d759598537303c7ef20",
+        "seed": 62000,
+        "slot": "technical/vessel_motion_w64000_dir045/62000/u020",
+        "startup": "cold",
+        "wave_seed": 64000
+      },
+      {
+        "direction_deg": 90,
+        "initial_state_seed": 62003,
+        "kind": "technical",
+        "max_transitions": 5,
+        "method": "u020",
+        "profile": "vessel_motion_w64001_dir090",
+        "scenario_id": "w64001-i62003-d090",
+        "scene_fingerprint": "9f524618d309132c4287ee6c43d460ae7893bd979281d197b996aa10c534d90b",
+        "seed": 62003,
+        "slot": "technical/vessel_motion_w64001_dir090/62003/u020",
+        "startup": "warm",
+        "wave_seed": 64001
+      }
+    ]
+  },
+  "source_commit": "41573bca383979c53635ce7b8f57cb61a9d9ac6d",
+  "source_sha256": {
+    "benchmarks/sea_state/profiles.yaml": "386481795fe5eb66dae9b51792fa0f160a3aa28e3327ad915b0cc2f2ab87c8db",
+    "configs/landing_v2/control.yaml": "376d0497a11ad26a15bef408e0ab365068bedf49d93b1aa03b63b3e728f64aef",
+    "configs/landing_v2/evaluator.yaml": "2d13af5f8f7045de1a6b2b0a6f0252aeadc7e1f79eba1acf8421c33848a0df55",
+    "configs/landing_v2/experiment_pilot.yaml": "13a7a8bcafde0d40385fa4b0af09d729c7324f7f4f900ef107ebf8fb565173c5",
+    "configs/landing_v2/experiment_recovery_v1.yaml": "9fdc6bc30e61f805153348649ad0cd42ecedbc5ecf67389eb9b950272b5e1775",
+    "configs/landing_v2/experiment_support_load_ppo_v1.yaml": "849de25c28ccb85b2c38ab9d93681006badf3e9356e5ef790836ad170d97f5d8",
+    "configs/landing_v2/experiment_support_load_v1.yaml": "9fb325034530ee2ed8f225be557cf093f434ba5ea1e4df351c572d40e72b32b8",
+    "configs/landing_v2/experiment_target_progress_v1.yaml": "84c17e46efdadc904ef58afedde46d8f03002da1ad08bff7e41ac88a46c2f49c",
+    "configs/landing_v2/obs_schema_v2.json": "a05f1178dad04d1759f97ab4c24d66dd7c01fe8ab75aab1aa4e22ce165895a6e",
+    "configs/landing_v2/profiles.yaml": "6074f8ad82baa6be2a86468777a3d5861022a301268ec2fc4708a37fec8627df",
+    "configs/landing_v2/reward.yaml": "0a767627881bc44721cd80e2862fd055615aa8ac0cfbe256b57d8fbc8a2b5a9b",
+    "scripts/landing/_cold_start_checks.py": "64cbc02f2a86a5de1826027dddfeaeec25a99fb1e8ce02d699aabba727d2174b",
+    "scripts/landing/_descent_stage_analysis.py": "8669206df2f0981dfcd021126128d3d61b8920845e62530e39cb3612e19ab315",
+    "scripts/landing/_formal_export_equivalence.py": "3e26ef15dac60a4ba84fd574d218bcde6cd4a4d670d3c131255dbe4fc28c84d2",
+    "scripts/landing/_formal_export_recovery.py": "0149a3224167b81328922b2ad0e71bbbbf4b7d5f5b0118338e80f8425eb3b632",
+    "scripts/landing/_runtime.py": "d0f52dcd6353a1c24682cb4d91642cbafa04f985fe45bb7d8aea44fcd258f269",
+    "scripts/landing/_sea_deck_gap_analysis.py": "d97a50e3429fb3b227c908945b3c89fc82d728e812965554ffcac8b685ca6e08",
+    "scripts/landing/check_px4.py": "562d2a0c6a99fddd8da95d8bacc880e0d467e71125cd9661191d71dde1658057",
+    "scripts/landing/check_runtime.py": "768ca41f9385f830caa4a11c2c811acd924d16dd1f78ca9b040f4942ca8536c2",
+    "scripts/landing/cold_start_recovery_v1.py": "f2f9c40cee0b79d06d73e89ca66731f0cde115666e66b6b22096f6e02871bb75",
+    "scripts/landing/collect_teacher.py": "0d4717d577e2cba92c4227ba38fac3f546b5f4feb580d47c6066b96ed9940181",
+    "scripts/landing/descent_stage_ablation_offline.py": "30c40b9bede273c2832b38d9ba2bff715a7921828cad2008ba010b31f95b2e58",
+    "scripts/landing/descent_stage_ablation_report.py": "a9ee2160fe19563574e3a202c331e073d8b6db04a699ae6e056d2199a97f390b",
+    "scripts/landing/descent_stage_ablation_v1.py": "beb26b56cf6daf08ee382718eb92bde9d379a634dd87beff5d74f67f1bb2ff69",
+    "scripts/landing/envelope_v1.py": "32d336c2431882b9a1d3bd4b4bc2cec682150c3e3bccea5aedbec11cc3215c77",
+    "scripts/landing/method_value_v1.py": "5b7723e3a2e41889e6b92dcd88464c8890b61156537b0ba5791f310e45d7bd53",
+    "scripts/landing/offline_state_replay_v1.py": "01cd9e1e379066c8d3d3b4bbdb58524db282b8551f2496a42493a02eb7ca49d4",
+    "scripts/landing/run.py": "4e0429a1864540eb673132935db844b98ca06223b65b87d2d6b7a508c8f830a4",
+    "scripts/landing/sea_deck_gap_v1.py": "7bc90c4fb938512792fdab9652d4864c021d77b20d0b21dbffe8b87d9403805c",
+    "scripts/landing/stage_confirmation_v1.py": "1c21dfaace48712c197ff13ec1029432145cfb4a0f8dac5d86fb1d23ac69a0da",
+    "scripts/landing/train.py": "213615a737e45bd0c1e77857bbe2a372491ad46b726041a6a9f241493bff68e8",
+    "scripts/landing/train_bc.py": "11f36fff2631974ea47d12a9ebb8ed7539f6fae1f5f4db7295aba1d9b6792bd6",
+    "scripts/landing/vessel_motion_diagnostic_report.py": "057b8fbd0395c6c0db2ee16d56e5e3388f761267c30c0c061df125ee46493dd0",
+    "scripts/landing/vessel_motion_registration.py": "c768fcd550cafb51e787076cc20c656a3c155c4e437e10b1d8d3398617e64829",
+    "scripts/landing/vessel_motion_source_checks.py": "284d5ca01a94d527ac3fd0347c5bd76f7dd913cd0017bd60622a30e427e9adbe",
+    "scripts/landing/vessel_motion_source_v1.py": "36f5351710c3364a86901221d0c41043e20f132185ec5b547dd0d42e6d0ded73",
+    "scripts/rl_games/README.md": "b367d3cf65e5064e1af126802661b22c8d70a48fb7197777a578bfa44c5e52d3",
+    "scripts/rl_games/_isaaclab_launcher.py": "eebf56defd6128ae5ca96d994bceb816f650f7252f05e12d17b34a72da46209e",
+    "scripts/rl_games/analyze_m2_d1_reward_gating.py": "d034b27974e2108984a726a489770fd164095d4774635275b459029d2374d0b0",
+    "scripts/rl_games/analyze_m2_reward_compatibility.py": "a678b68c4447a3799fb109573a2541614fda12354a08dbb9895e283953d69131",
+    "scripts/rl_games/analyze_sea_state_profiles.py": "987433556d1f51ac7296aa8b5483589cb697e87d20a20f23b48db1d24fdb9fb8",
+    "scripts/rl_games/analyze_sea_state_robustness.py": "ba8e7d775641782f64f04e2360bad1713dd1a05aa9bc1906201d93201264df91",
+    "scripts/rl_games/benchmark_contact_point_compensation.py": "bb6faf4c3641dd31695b7924f36a0999d4bdae71012a0ebcffef29f11f055d87",
+    "scripts/rl_games/check_physical_deck_attitude_physics.py": "34e29d8045e97815b1afca56405ddf991f7f4a9402ca04c12e74a34f84ef51af",
+    "scripts/rl_games/check_physics_rate_task_integration.py": "a6267720d6a337ea46b3bf511754069621aa65643a2d4c4e7d896af4e3046e54",
+    "scripts/rl_games/check_px4_continuous_stage_gpu_smoke.py": "9f67566d438b94cd66e54aaadedaac625bece33946643d619ad3dbc1c0283fca",
+    "scripts/rl_games/check_px4_continuous_stage_smoke.py": "e51bdac9966b807c1c6a32b4dac1fd4c73622b59c527086097d4fdd876bc9288",
+    "scripts/rl_games/check_px4_hierarchical_smoke.py": "d715777c111677d9b3fd229c35a9a6795383a03a7e702e01db15b655e6778543",
+    "scripts/rl_games/check_sea_state_compatibility.py": "295d7e6d13800d7f88702f3837c4ebc7ea1169d0c4be0549879ad869cf13a3f5",
+    "scripts/rl_games/check_sea_state_physics.py": "62f39e69330b1aeb13d498073891a97a9219a68631ec94007bb773410c7be573",
+    "scripts/rl_games/compare_physics_rate_drone_contact.py": "550fac24eab32b35eb15567e21b2a7c127910f251123783d3ae7b2674ac80ab6",
+    "scripts/rl_games/diagnose_contact_retention_settle_semantics.py": "5362a70c14793385f298393178ae05457af6f4108242ff64dccaa0e34030e7a8",
+    "scripts/rl_games/diagnose_continuous_stage_commitment.py": "d1b036714350e759a3513f93b3fd2d8963f1e86d4517be01ad4cfaf74f120651",
+    "scripts/rl_games/diagnose_post_contact_angular_rate_settle.py": "c72c35772b7a7213e025664d5ae02875132043a5a357fc74ca5f50a48e3b33cc",
+    "scripts/rl_games/diagnose_terminal_attitude_authority.py": "3441f359b62fc710ef5b16b2532f49ed2915feddd3aef727a21205e36ef4185d",
+    "scripts/rl_games/eval_metrics.py": "a39059660f1fb3571a4c01645b8eec5ae12c558ee09ae54f08d1a847914327df",
+    "scripts/rl_games/eval_metrics_utils.py": "a25162d95e2aafbc6b2dec401552ec71a42afed103cdfd41752a6fa7efc5a45f",
+    "scripts/rl_games/eval_px4_hierarchical_zero_action.py": "72b6e2a79d3be1457de927f5ac533a78460e13428a18566e43cc91d9e7edd78d",
+    "scripts/rl_games/expand_checkpoint_observation.py": "080cdbf23ed61dd06006b8376cb108eda7b003b943673329d231f8ce76125a76",
+    "scripts/rl_games/play.py": "1286aabc548f5ad385700843abc76916ddf14079b148dd7fd5b5907f5b94a702",
+    "scripts/rl_games/probe_physics_rate_deck_contact.py": "ae15c8c14e90f4aab0042d56b8cb2b956a6914659c5236231db94f30098811b3",
+    "scripts/rl_games/requirements_physics_rate_tests.txt": "a4c2bfdd4690956eecb90ff5f2d8490894bee582ff2c5c8ce203a93ed7fb38eb",
+    "scripts/rl_games/run_px4_continuous_stage_full_landing_demo.py": "c50e140803840a64eef6a0d1705d122bf55480b7b867eea493fe58fe3fc031af",
+    "scripts/rl_games/run_reference_landing.py": "60625f05befb9192da16166788bc7a840a8df60d379c174ca325da32d2ed125f",
+    "scripts/rl_games/run_sea_state_robustness.py": "6e07d64b082933fe980037c9fc08885c5187811dfe378daa658e00c4ccb09529",
+    "scripts/rl_games/summarize_physical_deck_attitude.py": "7f7aab1497b0808c27f9b4a910ed566082d29cc76fd4abe08115d95561954886",
+    "scripts/rl_games/train.py": "efa5c1024adcfc82de1b535bd4a2cd7f89128759ef94d3ad42681b2881daa520",
+    "source/quadcopter_waypoint/pyproject.toml": "0aafaeecb08244d278aa82585d07d1c8b4a31b58815b097bca70e1e1dbcee146",
+    "source/quadcopter_waypoint/quadcopter_waypoint/__init__.py": "0aa9bc8b8abd42cdf7aa6aa57194b6715d5afc11c76ae5d903702a687aab961d",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/__init__.py": "da25bb3601499d4ddd73e5ca67982c0b6ace0c33c556978619ed9f94b93593f8",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_agent.py": "ab902bb360f5159d765beb70219ba84def080473821ae2f084190e51f4316db5",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_checkpoint.py": "119e556dfee75fdee0ecb4baebf44b1adf8308eba5f382229301023dba02b8a0",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/actor_preserving_drift.py": "ce6805216b44db6b33a8eccf3f02958cefcac24588d5e5e70b12993f30cd1cb8",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/benchmark.py": "1a4e1e6d852552a51909e1981962d1d3a883c5af387b250ecf05cea43327326a",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/checkpoint.py": "fab5828eb0f21200c0f7a9285951525cc41c8ad5c632a69ee2d98c0d5931ffdc",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/checkpoint_sweep.py": "4eda9cdd90db2b1d66072f8cccbf6b98fc16becc753edef1b1873c02d9815489",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/dataset.py": "7e8ac0a087ed840353a569f9638f09c6b33403da3025530a75a28c713f0ee464",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/policy.py": "f4c65ea047d6b7fdc9b88c633ec88c21461d8ef6e1110f723c402e251e341515",
+    "source/quadcopter_waypoint/quadcopter_waypoint/imitation/reference_loop_agent.py": "6c92d21145307f756c2f0d18a42e8fdd8bf7101b355348b9f000278b4e880373",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/__init__.py": "65e01af136d0829d4a6e8bf8e6ac4f981a8bec9868e61bc462aa628588561413",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/__init__.py": "eda0e51d3082f377038227128e809e7aa0f3d33a721dd91f0a8c0fa26e22a223",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/isaac.py": "118d67d190f729cf75e59aa2d02196c6d7f5704b9cf737cf8153bffb3033b614",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/px4.py": "cd89f706524fff69a8992f134b1eb5112a074ec99e48f38d2895c115d4a7dfc0",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/baselines.py": "e5a22284bea122939e87221461585d92233b946f6991217ba45e135b712b5508",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/checkpoint.py": "f396e8cfaea1f6d2b7861cb027af6f8cc2ea1586c5cf5ab1179eca3999f8393c",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/contracts.py": "a17c8bb7fe0c790987d4b617264cfb521a0c911f9154095e5bde1a87fef2f28d",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/evaluator.py": "fe6db43361adfd4e6a5b4bacf72e078dc5d54ab5dd43f70f2233e6180578e8f0",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/geometry.py": "4c6297c405abaee5019a3b819922fc7a6d30fba843164c3c17ecd1962a6afd50",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/learning_guard.py": "6b503c32d141c6a53dd3f4f8c25ca1176e5a8f00bacb1934620c6265701affd4",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/motion.py": "45c165d288fee12c15a5bd152448f7441c3f03d7dff4f6fffa09efb0d6d7c14b",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/observation.py": "51fed870cce1ab55ee4666911f203d9579a77730d541cbd0baf5615501ccec68",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/offline_replay.py": "6766e18509335ad76d1e4924c11981a73a709d1baa59dc7e9b4d42f8adbd247c",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/reference.py": "a20113d1159d129592c8d9f15a966012674cf01fdf1b1391e09b7990eb1c9ff3",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/reward.py": "ad7d6179a5f4f26035aaffaf61358fb803753f164f028c415effc0b21a76461b",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/runner.py": "42df1d440e128fb363b2a5f1c50b7da1ad906c3f5769cad36fd694f9af82c864",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/sea_deck_motion.py": "717f8c19dead7e79c0799db6d5c1b3e278a3c027ce8cb91606e07fc33be7dc4d",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/supervisor.py": "397f5a2ffd121fe55c50c80aa66c8fa0f637aca50c6c93b22ba7efb4e94f3d82",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/support_ppo.py": "ca6e9d66a1fa8102be0ef3e0844c2fecae58e94846d77a648be5e170b3984bbb",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/training.py": "cf394f741b4308672dae280a8242083f0ca558d07fa5ca7e9b60e188e9077a54",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/vessel_deck_table.py": "48bb63e1c30307b6e1161f95fa981b0e42426375a0105de393683534ce1a56b4",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/vessel_motion.py": "181276d82f27165932183dab07ab2249524bc5dbb38f79f93d784fbd7f246f96",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/__init__.py": "b24b1f9e0497502ef1d0fa544ed8519ebb471f251b989ac729626cc3badf8778",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/__init__.py": "47710440b012fd37ec06b6c2242b2d6c906aabb7d2f8efa92d09851e2fd9faf3",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/README.md": "a49a12484b70fe6659c629c6a3361feb5a10f76402769a095a9b8293db290106",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/__init__.py": "93c62f2a390167fea502d5bbbf5cb75a3480ed485988bfe0cee931c7b3cf7087",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_official_clone/quadrotor_official_clone_env.py": "7c8ce17048d532b59cc0e78a53732b27a103626ad474698c72d4638befd52025",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/README.md": "b0aee2238bdd401f7e5fc220f164b18d57f0dc29975f144759c64a0b39bde558",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/__init__.py": "5a431f32743f0836c4840f625dccd652fce94a1c0782fa393230fd3343de70f2",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/agents/__init__.py": "af77b1ae113d67e05d2f1350b1b213d8ad33bccc4b3e6d1a248aa6894aa14aca",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/agents/rl_games_ppo_cfg.yaml": "05ba818670a211ae85006234c756b16d373a3f7d4889dbbf082b258a2c2fd172",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing/quadrotor_ship_landing_env.py": "21a5799d6924dadc9d82f62a411183fdfa01ea441b394966b2ac197d03862ca4",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/README.md": "c7b5727781dda90933900e201874a38c9c20e03dc8f667c40c888f4bc67d9478",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/__init__.py": "da3e7f0e26f10981af5a6d927c06f01f2e1838f43464542ad96406751686a24d",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/agents/__init__.py": "eb7eff4ec555c2557a81a4c5c2512a8c26b206197633c98fa005c9826135b17b",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/agents/rl_games_ppo_cfg.yaml": "059d8a19cc5a9f470a07004967210af90d9d0d5b98b3afd9b66f42873129d9f7",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_heave/quadrotor_ship_landing_heave_env.py": "d280be6c1900fe87c34dd03aefda29a4d54398f8e8b2a56ec94e239a770e757a",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/README.md": "ae2a2aa4ef91e3129aadd9cfe83e369ff619fb8d2da34f1d5a9af48fdeedef7f",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/__init__.py": "7bd03163783814b5cb8ff52524a7b528d7ea77571fb1ff20a7d72a06026a7809",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/agents/__init__.py": "a34f319dee91ce5a2507e7e5220a6ba81825b940573de1942af968a05e4b234d",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/agents/rl_games_ppo_cfg.yaml": "99f8b2a921a1cb72db29ed5fd13135c853a41fba4d2115592c7bf8a20b1dbdbc",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck/quadrotor_ship_landing_physical_deck_env.py": "47f62e724d8b962fd9b99bb932bfdb6c5bd42b5cce0d6382009665030a9a0acf",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/README.md": "30d33904d6af6df3dea6a11c93035ecf5650b34e05c39830ab81479cfc329850",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/__init__.py": "9427268abb3d898879b83e83f78ceb146c20656f02ccfa4bc3480d4496c421f9",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/__init__.py": "6902a5d214f889466e5138fc6d23b309a4204dddcdfce2868ba741d6a34448d0",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/rl_games_actor_preserving_ppo_cfg.yaml": "82397f24d95d71db934b91087fa4deb7833462c8d809b6436647a5d05a3d8cd6",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/agents/rl_games_ppo_cfg.yaml": "c78b4e37f9ed05e140c75f7e40e03611434a96dc7a17dcaeeeff1904da762847",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_physical_deck_attitude/quadrotor_ship_landing_physical_deck_attitude_env.py": "a2ea39544779f1d492140f9e35fb295ace645ebb9508cf6700906b1320ccf302",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/__init__.py": "85e9364549386d3f113e350d0af9fcf3d9d9b4a6b540090f06644b7786efc353",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/agents/__init__.py": "2075126f3ef86f0500165a63ad8b12cea6f3c9e52756a343eaefd2344daff103",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/agents/rl_games_ppo_cfg.yaml": "56a1dee51ef86f185d6e3ee2ed32095230193090132cd4b3865abaafc7d07864",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_continuous_stage/quadrotor_ship_landing_px4_continuous_stage_env.py": "379337e65367b81c56b1c83f41d255df56973ed5a3df71937e63e5659e03f061",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/README.md": "21745fb34439dd4706c231f7215d16ff2458ee812cd4d84abefc743be60ab700",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/__init__.py": "5053fe1abc25444b04aa3e93b794cc7b3197140fb795f9e557d7ec78fc5338ce",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/agents/__init__.py": "b74981b94877462a9bc418919f775a074a563ad8304ca4b5b3e9d15810b25e2c",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/agents/rl_games_ppo_cfg.yaml": "0f5c7112a6d9dbcf045b6e95cbeac133b3dcc165517b6aac368ebc881cd3112f",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_hierarchical/quadrotor_ship_landing_px4_hierarchical_env.py": "1ec2f59cd1fe294bc6c65481005a4a24122acb6712aedeb73ead5305e215923e",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/__init__.py": "16f7507b5cbfb2c19e5d32f4d38b218d8229db90fec791316f499143c8373dc1",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/agents/__init__.py": "0139702f8ed01758ffd4ec73d72d034b5bdd9329896e38c18545e07bb95aed12",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/agents/rl_games_ppo_cfg.yaml": "ea1a1ab097606a2491a341e55ef949e6d61f1f481b6aab74f86812aea8774346",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_px4_reference_loop/quadrotor_ship_landing_px4_reference_loop_env.py": "a9f1aeebe6b9ae5f67310b019820c0ae3aa58cd221730ca9e6438d23bf30e56e",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/README.md": "41f088d6549d202b10cf2aa774fe17e8be4bcedc9de25eb7e93d4ac0559d8244",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/__init__.py": "64ccbd8a0b511971bcdd5b265116b23e238f04a5f8bf5142ab893bd492ef88ec",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/__init__.py": "fbc22a147eeabe6331198fd6ccbc9c95ce68c715cd636c50d9ca303921c883f8",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/rl_games_actor_preserving_ppo_cfg.yaml": "da9248bb063434a166ffad55bb99059b38522f881bc85f3a5c22482db9d04965",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/agents/rl_games_ppo_cfg.yaml": "142482b0af1b09107686ed69af214ef91f6722f6188a5b6ca80cc0529127e7ae",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_ship_landing_sea_state/quadrotor_ship_landing_sea_state_env.py": "095e65fc0768fd639c1761d8c06d7d0d61a02d185d80862f8bba72e9223c5791",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/README.md": "35219ed30a5c85a8dbbb288fd623ebeb494f63f2c443d61e1d014097cc5655cf",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/__init__.py": "8c0d3c0d611791484666daf37cd78b625c9b4c92f8dd47fd092a8ff9130c6f31",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/agents/__init__.py": "043f23cb24e63b818b3169936d4a7daacf9c201b7c4b6fe1109e7867c1231e14",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_v1_metrics/agents/rl_games_ppo_cfg.yaml": "921405e6e37e69888c72138a0cac89d95fc76e8744ae71f9de9b292ee5b2d807",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/README.md": "1ab570f2f548b1f147a37899fef0f67cb98c135fa5ce50c635510313f15836fb",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/__init__.py": "bbec6abf301c724df38cf71be8a91b5007f4b73014fb5c72129a26225e863e22",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/agents/__init__.py": "d42ec50e77a51937d125ab9e3179d8c8849aca8037092268e45b3bf32af34422",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/agents/rl_games_ppo_cfg.yaml": "6c728879a686c985a18c0545436ce7f7275ac60881b4fbba782ac92b49bfbc23",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/quadrotor_waypoint_v2/quadrotor_waypoint_v2_env.py": "b47a9ad6b18b620851b21f44ba4691014f97422d46a2a81b2c90bd75c68d1d97",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/__init__.py": "77e8c00a6130c575180ef1fc4d99f7cd1e0904783500f78480ad9caff22f577f",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/agents/__init__.py": "dd11c501a976f1802e53c8a77f93025e1da6ee336b9441a97af04f129f47869b",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/agents/rl_games_ppo_cfg.yaml": "04c0a9e3ad7ce84f676e61c55af36004519cd42cbd881849cae9c7ee61c6380b",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py": "d08321003cd3b1e58f8595ff74e39d40711f18122548a039de33243f5dd778e4",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env_cfg.py": "f6bcea5348dd1b5ee09a881bafcd1dbdbc3ffb243b264aadc6b1cb16748b8356",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/__init__.py": "58f395b1f3dc82baed8e4d8aae91dc05f12d962fbf1564b84b92fc31f1fda0fd",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/checkpoint_observation.py": "77df6aae87b4f805b59c2dd6bfc5d818ebadf6c04f317902a2580eb96408da50",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/continuous_landing_stage.py": "eba5a85176e35a0be38f53e2e8afbf173450031573f2c12c67c962893438d3e6",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_contact_qualification.py": "754d53202274af8e30e9fe2f12188b8f6a7d8dd42cc4a88b8aa34c3a0a876415",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/deck_kinematic_motion.py": "559164a28723496481dc5b2356fd1114d508b5554e18e3a900276ac0c92c0355",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/landing_lifecycle.py": "c31d4df01b37b37745b19739b33aa1657c59cc2c56899b601db9bfb217b3891e",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/m2_reward_gating.py": "700edaef00060d574beb99fe0f5a1496c9a3e7375a2b9d1648e23cf46755be46",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/physical_deck_attitude_math.py": "2e7b46c29fd08861c89c0d8b15a5007be25ec8515a84f72a6555f8be89583648",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/px4_reference_adapter.py": "257cc7aeaed1fe19ca78436896e391f7034c6bd4641b7c9b8676211da8ff63c3",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_landing_baseline.py": "fb43e4a649a0caf990b5220ef65311d5f4b784598a5181c8866c62f10817d186",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_loop_checkpoint.py": "a99f6475ad507ea6a48361130e3f1fdd0c2510f980e47cbf90097b1bd5913b23",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/reference_loop_contract.py": "15d1fb3721477935dfb836c62946e29ff3008e1b6cf84a090bdfa6332c831901",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_motion.py": "31c8c2dba5eb9828527b13292dd7d99555505a86c61c2cf037b94b03a91a97ba",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/sea_state_profiles.py": "c4966d98e11cba79434fa0a67e42288d91a70a876e93f41b4808dd92997243b1",
+    "source/quadcopter_waypoint/quadcopter_waypoint/utils/vectorized_px4_like_controller.py": "651a117df654a0464a8f25987ef3ada2078f7faac22af9df0c66cb1417a74b7e",
+    "source/quadcopter_waypoint/setup.py": "b1da0835b9f1e2d9226532d524aa95d6ba937005ee9fb3e0be793062905a0298",
+    "tests/landing_v2/fixtures/offline_replay_v1/manifest.json": "399f7654e1e52a6ec97f9b8f465921b5553b33065745b973ccfe687a179cf46a",
+    "tests/landing_v2/fixtures/offline_replay_v1/synthetic.jsonl": "bd7be8edf105131b4518e484bc62dcc17c2ffbdd0d7b3fb7e92666e543ca866b",
+    "tests/landing_v2/test_checkpoint_gui.py": "0bc7795e0b60e7ab2f9437d5d951ab67ea4e0dc13baa52dbc63524a85309bef2",
+    "tests/landing_v2/test_cold_start_checks.py": "6f25ea7e9e6fc38c45f2cb8d363dbd2f4648f595a3dce0940d1159e7afc989bb",
+    "tests/landing_v2/test_cold_start_continuation.py": "eb68e7418bed07ba408015e830f19cef4102df66e02b0334056fc95d4fc22319",
+    "tests/landing_v2/test_cold_start_history.py": "f07aee890f99c9ee7850bfd196a90d69a20d6c59dd952509c4ca55eb0ba0c999",
+    "tests/landing_v2/test_envelope_v1.py": "cf9df6fe05cfcae8872af946979af006eb0c9fcbcdee9544ee6ac7e9aa8670e5",
+    "tests/landing_v2/test_formal_export_config.py": "0780c968e736420579031bf71fc19f3b45bdee2e883debb1c749480645128776",
+    "tests/landing_v2/test_formal_export_recovery.py": "dc029e66f73561b4e93780beeab9a31364974b2c86df7d38df7e2590ff417198",
+    "tests/landing_v2/test_geometry.py": "6ca292467faf48236c11e73cf4ff8d773fa8bd93364b130c44d32f70583ef552",
+    "tests/landing_v2/test_lifecycle.py": "23ea797e5406f5e748ce392f9833bfab438bdc792baf570dad419de57d9b67f8",
+    "tests/landing_v2/test_method_value_v1.py": "2f7f719ddbe9798c9f343da550276797822088742fab6d23aa99da846d3dc38e",
+    "tests/landing_v2/test_motion.py": "e32bb6ed26c45fb6d5d6016c3904f3012fb2f329aff54b30bb22d373cb718e18",
+    "tests/landing_v2/test_offline_state_replay.py": "e71e26580da21ff4c073536c4972bf7fd315f0fba6e39fa29743370ba161f8e6",
+    "tests/landing_v2/test_px4_contract.py": "904974da54b8b87bab5494d8a393d6b7f0f1dece119b1595e1fa8ca3f72c3bc0",
+    "tests/landing_v2/test_reference.py": "b346231d9aaa2ab24be29d7f46636cd97647c2f03ad3c94445c3ee23737ee078",
+    "tests/landing_v2/test_reward.py": "46506348a3a214d36e2b7ce2dfa9b6b72805d0a8090839733f7c42d315fee4ea",
+    "tests/landing_v2/test_sea_deck_gap_analysis.py": "d28561b18082d94da7bb3f40807da7069daa95cd11bc977b0d53cf2544d9f32d",
+    "tests/landing_v2/test_sea_deck_gap_runner.py": "646db2b4b2767d530a575668c7fbbfd2ceedda564451464681998677e296f765",
+    "tests/landing_v2/test_sea_deck_motion.py": "c3390b6725022f21b9e7d7d67cccd1dbadd5d6982b57469a1e0067ba4011e8ac",
+    "tests/landing_v2/test_stage_confirmation_v1.py": "b5e7aaad94bb8b4f6b6c068bf18cba39cca717d0b333ed4517f4ae69a3c3aecd",
+    "tests/landing_v2/test_state_sources.py": "2569185e358e877ed5b249cba0a36de568ef48bffba36ddc9b943b9118a05b1b",
+    "tests/landing_v2/test_support_load.py": "e82f9618399ef7732ef516191278c628e0e8e6ce216a5ae93778667975291e3e",
+    "tests/landing_v2/test_support_load_ppo.py": "8e9587ef3631e27762c152535dc2479fb3ce71c30ef82ce6add2968e2d8fdca7",
+    "tests/landing_v2/test_terminal_events.py": "3fadb79305ce3c3b931221b5972302c1ca7153fabac9c8997ffb63aa085812fe",
+    "tests/landing_v2/test_training.py": "275591acdd36ed97622f13ebc9b0c2dafbdc39e4b8beba0b50307e5803997d8a",
+    "tests/landing_v2/test_vessel_motion_registration.py": "8ad4e3addea967c970f07b826014f62d13c420c64118c68d19034a30446696a0",
+    "tests/landing_v2/test_vessel_motion_source.py": "3fef2c9cf743119c40bbab266a4b0aa7596bd685748dbbf4016cca9b45618395",
+    "tests/landing_v2/test_vessel_motion_source_checks.py": "00a9260e78f0455793120018902bb3760bf85d660c092cb55cbc67756c4f8758",
+    "tests/landing_v2/test_vessel_native_table.py": "506f5e947fdb3e14bf702c50316374e95219544b5b16e7d88885bb0ba068b730",
+    "tests/test_sea_state_motion.py": "d861c8733a14814a2b2af0735cbdbb6da96cf4296cc35add0835892344ba8570",
+    "tests/test_sea_state_profiles.py": "2ab0c589652344de36a59d372826ed47ce9a89923165405146b55fcdf7255e31",
+    "tests/test_sea_state_task_contract.py": "b6b8b1f83132d67be9c08681f373c1a0130942e91b066213bbf68fe4102d7f73"
+  },
+  "state_latency_s": 0.02,
+  "tolerance": {
+    "event_s": 0.01,
+    "native_pose": 1e-05,
+    "native_twist": 0.0002,
+    "observation": 1e-05,
+    "pose": 2e-06,
+    "public_end_steps": 1,
+    "reset_s": 1e-06,
+    "twist": 1e-06
+  },
+  "worker_order": [
+    "qualification",
+    "formal"
+  ],
+  "worst_case": {
+    "attempts": 38,
+    "formal": 36,
+    "physical": 36044,
+    "technical": 2,
+    "transitions": 9010
+  }
+}
