@@ -4,6 +4,7 @@
 """Composition-based hierarchical landing; ordinary DirectRLEnv owns every physics solve."""
 
 import numpy as np
+import omni.physx
 import torch
 import yaml
 import isaaclab.sim as sim_utils
@@ -34,6 +35,7 @@ from quadcopter_waypoint.landing_v2.backends.isaac import (
     read_body_state,
     read_truth,
 )
+from quadcopter_waypoint.landing_v2.geometry import contact_state
 from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply
 
 
@@ -51,6 +53,11 @@ class ShipLandingV2(DirectRLEnv):
                 "v2 physics is currently CPU-qualified only; learner device is independent"
             )
         super().__init__(cfg, render_mode, **kwargs)
+        before = self._cold_start_boundary()
+        # CPU startup USD edits must be processed before the first episode writes
+        # its native pose and target. Otherwise the first solve can apply the USD pose.
+        omni.physx.get_physx_simulation_interface().flush_changes()
+        self.cold_start_sync = dict(before=before, after=self._cold_start_boundary())
         self.trajectory = make_trajectory(
             self.num_envs, self.device, cfg.profile, sea_waves=cfg.sea_waves, sea_config=cfg.sea_config
         )
@@ -133,6 +140,10 @@ class ShipLandingV2(DirectRLEnv):
         self.reference = None
         self.reward_model = RewardModel()
         self.previous_error = torch.zeros(self.num_envs, 3, device=self.device)
+        self._audit_episode_id = 0
+        self._audit_packet_id = 0
+        self._audit_consumed = None
+        self._audit_public_reset = False
 
     def _setup_scene(self):
         """Author baseline-equivalent collisions and filtered sensors, without historical task instances."""
@@ -153,8 +164,24 @@ class ShipLandingV2(DirectRLEnv):
         light = sim_utils.DomeLightCfg(intensity=2000.0, color=(0.75, 0.75, 0.75))
         light.func("/World/Light", light)
 
-    def _sensor_packet(self, now, latency=0.0, ids=None):
-        """Sample pose/twist/IMU at now with latency; optional reset ids leave other rows untouched."""
+    def _cold_start_boundary(self):
+        """Snapshot SDK/task clocks and native bodies around the one-time startup flush."""
+        deck, robot, ground = self.deck.root_physx_view, self.robot.root_physx_view, self.ground.root_physx_view
+        return dict(
+            sdk_steps=self.sim.current_time_step_index, sdk_time_s=self.sim.current_time,
+            task_steps=self._sim_step_counter,
+            deck_pose_xyzw=deck.get_transforms().tolist(),
+            deck_twist_w=deck.get_velocities().tolist(),
+            body_pose_xyzw=robot.get_root_transforms().tolist(),
+            body_twist_w=robot.get_root_velocities().tolist(),
+            joint_positions=robot.get_dof_positions().tolist(),
+            joint_velocities=robot.get_dof_velocities().tolist(),
+            ground_pose_xyzw=ground.get_transforms().tolist(),
+            ground_twist_w=ground.get_velocities().tolist(),
+        )
+
+    def _sensor_packet(self, now, latency=0.0, ids=None, audit_source=None):
+        """Sample pose/twist/IMU at now in seconds, optionally tagging its audit provenance."""
         body = read_body_state(self.robot)
         imu = (body.v_w - self.previous_velocity) / self.physics_dt
         thrust_world = quat_apply(body.q_w, self.force[:, 0]) / self.mass
@@ -166,8 +193,110 @@ class ShipLandingV2(DirectRLEnv):
             imu[ids] = 0
         return SensorPacket(
             now, now + latency, body, self.driver.read_state(), imu, predicted, valid,
-            valid.clone() if ids is not None else None,
+            valid.clone() if ids is not None else None, audit_source,
         )
+
+    def _update_sensor(self, sample_id, latency=0.0, ids=None):
+        """Feed one ordinary sensor sample to the provider and return its source packet."""
+        now = sample_id * self.physics_dt
+        on_install = source = None
+        if getattr(self, "cold_start_audit", None) is not None:
+            self._audit_installed = []
+            self._audit_packet_id += 1
+            episode_sample = 0 if ids is not None else int(self.sample_count[0]) + 1
+            source = (self._audit_packet_id, self._audit_episode_id, sample_id, episode_sample)
+            on_install = self._audit_packet_install
+        packet = self._sensor_packet(now, latency, ids, source)
+        self.estimate = self.provider.update(packet, now, on_install=on_install)
+        return packet
+
+    @staticmethod
+    def _audit_value(value):
+        """Convert one-environment tensors or nested diagnostic dataclasses to owned JSON values."""
+        if isinstance(value, torch.Tensor):
+            return value[0].tolist()
+        if isinstance(value, dict):
+            return {k: ShipLandingV2._audit_value(v) for k, v in value.items()}
+        if hasattr(value, "__dataclass_fields__"):
+            return ShipLandingV2._audit_value(vars(value))
+        return value
+
+    def _audit_packet(self, packet):
+        """Return packet identity, original task timestamps and numeric sensor payload."""
+        packet_id, episode_id, sample_id, episode_sample_id = packet.audit_source
+        return self._audit_value(dict(
+            packet_id=packet_id, episode_id=episode_id, sample_id=sample_id,
+            episode_sample_id=episode_sample_id, sample_time_s=packet.sample_time_s,
+            arrival_time_s=packet.arrival_time_s, body=packet.body, deck=packet.deck,
+            imu_acc_w=packet.imu_acc_w, predicted_acc_w=packet.predicted_acc_w,
+            valid=packet.valid,
+        ))
+
+    def _audit_packet_install(self, packet, fresh):
+        """Snapshot the packet actually installed by the provider for the qualified row."""
+        if fresh[0]:
+            self._audit_consumed = self._audit_packet(packet)
+            self._audit_installed.append(self._audit_consumed["packet_id"])
+
+    def _audit_sample(self, packet, prior_imu_velocity, reference_packet_id, *,
+                      reset_kind=None, observation=None):
+        """Emit a post-solve or reset snapshot without advancing simulation, sensors or control."""
+        deck, robot = self.deck.root_physx_view, self.robot.root_physx_view
+        sample_id = packet.audit_source[2]
+        episode_sample_id = packet.audit_source[3]
+        _, analytic_twist = self.trajectory.sample(self.driver.clock)
+        contact = (self.truth.contact_state if reset_kind is None
+                   else contact_state(packet.body, packet.deck, self.vehicle))
+        deck_force = self.deck_sensor.data.force_matrix_w.reshape(1, -1, 3).norm(dim=-1).sum()
+        ground_force = self.ground_sensor.data.force_matrix_w.reshape(1, -1, 3).norm(dim=-1).sum()
+        threshold = self.eval_cfg["contact_force_n"]
+        if observation is None:
+            observation = self._get_observations()["policy"]
+        supervisor = {k: v for k, v in vars(self.supervisor).items() if isinstance(v, torch.Tensor)}
+        evaluator = {k: v for k, v in vars(self.evaluator).items() if isinstance(v, torch.Tensor)}
+        evaluator["terminal_events"] = vars(self.evaluator.terminal_events)
+        self.cold_start_audit(self._audit_value(dict(
+            kind="solved" if reset_kind is None else "reset", reset_kind=reset_kind,
+            sample_id=sample_id, global_sample_id=self.sim.current_time_step_index,
+            global_time_s=self.sim.current_time, task_time_s=packet.sample_time_s,
+            episode_id=self._audit_episode_id, episode_sample_id=episode_sample_id,
+            episode_time_s=float(self.driver.clock[0]), dt_s=0.0 if reset_kind else self.physics_dt,
+            policy_boundary=episode_sample_id % self.cfg.decimation == 0,
+            sdk_policy_steps=self.common_step_counter,
+            target_pose_xyzw=self.driver.targets,
+            deck_pose_xyzw=deck.get_transforms().clone(),
+            deck_twist_w=deck.get_velocities().clone(),
+            deck_com_local_xyzw=deck.get_coms().clone(),
+            body_pose_xyzw=robot.get_root_transforms().clone(),
+            body_twist_w=robot.get_root_velocities().clone(),
+            body_com_local_xyzw=robot.get_coms()[:, 0].clone(),
+            sdk_body=packet.body, deck_top=packet.deck, truth=contact,
+            offsets=dict(r_dc_m=self.vehicle.r_dc_m, r_bf_m=self.vehicle.r_bf_m),
+            analytic_twist_w=analytic_twist, command_interval_twist_w=self.driver.twist,
+            packet=self._audit_packet(packet), consumed=self._audit_consumed,
+            installed_packet_ids=self._audit_installed,
+            pending_packet_ids=[p.audit_source[0] for p in self.provider.pending if p.valid[0]],
+            # A fenced row can stay in the FIFO until its original arrival;
+            # expose the invalidation separately from the eligible packet IDs.
+            pending_packets=[
+                dict(packet_id=p.audit_source[0], episode_id=p.audit_source[1],
+                     sample_time_s=p.sample_time_s, arrival_time_s=p.arrival_time_s,
+                     valid=bool(p.valid[0]), sampled=bool(p.sampled[0]))
+                for p in self.provider.pending
+            ],
+            estimate=dict(e_d=self.estimate.contact.e_d, u_d=self.estimate.contact.u_d,
+                          age_s=self.estimate.age_s, sample_time_s=self.estimate.sample_time_s,
+                          valid=self.estimate.valid, contact_estimate=self.estimate.contact_estimate),
+            observation=observation, action=self.action,
+            reference=self.reference, reference_packet_id=reference_packet_id,
+            force_b_n=self.force[:, 0], torque_b_nm=self.torque[:, 0],
+            prior_imu_velocity_w=prior_imu_velocity, previous_velocity_w=self.previous_velocity,
+            memory=self.memory, supervisor=supervisor, evaluator=evaluator,
+            contact=bool(deck_force > threshold), ground_contact=bool(ground_force > threshold),
+            raw_contact_force_n=float(deck_force),
+            applied_authority=bool(self.applied_authority[0]),
+            applied_terminal=bool(self.applied_terminal[0]), applied_scale=float(self.applied_scale[0]),
+        )))
 
     def _consume(self, sample_id):
         """Consume one solved sample ID and append optional diagnostics outside the control inputs."""
@@ -187,14 +316,16 @@ class ShipLandingV2(DirectRLEnv):
             self.physics_dt,
             diagnostics=diagnostics,
         )
-        now = sample_id * self.physics_dt
         delay = (
             self.cfg.sensor_latency_s
             if self.cfg.state_source == "sensor_emulated"
             else 0.0
         )
-        packet = self._sensor_packet(now, delay)
-        self.estimate = self.provider.update(packet, now)
+        audited = getattr(self, "cold_start_audit", None) is not None
+        if audited:
+            prior_imu = self.previous_velocity[0].tolist()
+            reference_packet_id = self._audit_consumed["packet_id"]
+        packet = self._update_sensor(sample_id, delay)
         self.previous_velocity.copy_(packet.body.v_w)
         previous_recoveries = self.supervisor.recoveries.clone()
         entered = self.supervisor.step(self.estimate, self.physics_dt)
@@ -249,6 +380,8 @@ class ShipLandingV2(DirectRLEnv):
         self.first_contact_time[first] = self.evaluator.elapsed_s[first].float()
         self.truth = truth
         self.last_consumed = sample_id
+        if audited:
+            self._audit_sample(packet, prior_imu, reference_packet_id)
         if self.cfg.log_mode != "train":
             self.extras["physics"].append(
                 dict(
@@ -527,6 +660,7 @@ class ShipLandingV2(DirectRLEnv):
         self.supervisor.reset(ids)
         self.evaluator.reset(ids, self._sim_step_counter)
         for x in (
+            self.action,
             self.force,
             self.torque,
             self.unload_force,
@@ -560,6 +694,10 @@ class ShipLandingV2(DirectRLEnv):
         self.applied_terminal[ids] = False
         self.applied_authority[ids] = True
         self.applied_scale[ids] = 1
+        # Terminal diagnostics are latched before reset. Indexed resets preserve
+        # the shared cached reference for any rows that remain in the episode.
+        if len(ids) == self.num_envs:
+            self.reference = None
         deck = self.driver.read_state()
         state = self.robot.data.default_root_state[ids].clone()
         for k, (i, seed) in enumerate(zip(ids.tolist(), seeds)):
@@ -589,17 +727,40 @@ class ShipLandingV2(DirectRLEnv):
             None,
             ids,
         )
-        self.estimate = self.provider.update(
-            self._sensor_packet(self._sim_step_counter * self.physics_dt, ids=ids),
-            self._sim_step_counter * self.physics_dt,
-        )
+        audited = getattr(self, "cold_start_audit", None) is not None
+        if audited:
+            if self.num_envs != 1:
+                raise ValueError("Cold-start audit requires one environment")
+            self._audit_episode_id += 1
+        packet = self._update_sensor(self._sim_step_counter, ids=ids)
         self.previous_error[ids] = self.estimate.contact.e_d[ids]
         self.episode_index[ids] += 1
         # DirectRLEnv will consume only samples newer than this cursor after reset.
         self.last_consumed = self._sim_step_counter
+        if audited:
+            prior_imu = self.previous_velocity[0].tolist()
+            if self._audit_public_reset:
+                self._audit_reset_packet = packet
+            else:
+                self._audit_sample(packet, prior_imu, None, reset_kind="automatic")
 
     def reset(self, seed=None, options=None):
-        """Expose indexed resets through the public API while retaining ordinary SDK full reset."""
+        """Perform a full or indexed reset and audit the actual public observation after forwarding."""
+        self._audit_public_reset = getattr(self, "cold_start_audit", None) is not None
+        try:
+            observation, extras = self._reset_public(seed, options)
+            if self._audit_public_reset:
+                self._audit_sample(
+                    self._audit_reset_packet, self.previous_velocity[0].tolist(), None,
+                    reset_kind="public", observation=observation["policy"],
+                )
+                del self._audit_reset_packet
+            return observation, extras
+        finally:
+            self._audit_public_reset = False
+
+    def _reset_public(self, seed, options):
+        """Use SDK full reset or selected env_ids, returning observations and extras without a solve."""
         if options is None or "env_ids" not in options:
             if seed is not None:
                 self.episode_index.zero_()

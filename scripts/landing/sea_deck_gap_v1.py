@@ -205,10 +205,11 @@ def anchor_errors(actual, expected, tolerance):
 class Ledger:
     """Track native solves and reserve slots and public calls before those operations."""
 
-    def __init__(self, stream, used):
+    def __init__(self, stream, used, limits=None):
         """Bind the append-only stream and counts inherited from completed or interrupted phases."""
         self.stream = stream
         self.counts = Counter(used)
+        self.limits = BUDGET if limits is None else limits
         self.active = None
         self.phase = "initialization"
         self.native_ticks = 0
@@ -224,7 +225,7 @@ class Ledger:
     def begin(self, spec):
         """Reserve the next attempt before reset and reject duplicate or over-budget entries."""
         kind = spec["kind"]
-        if self.counts["attempts"] >= BUDGET["attempts"] or self.counts[kind] >= BUDGET[kind]:
+        if self.counts["attempts"] >= self.limits["attempts"] or self.counts[kind] >= self.limits[kind]:
             raise ValueError("Attempt cap reached")
         if self.active or spec["slot"] in self.seen:
             raise ValueError("Duplicate or concurrent slot admission")
@@ -243,16 +244,16 @@ class Ledger:
             self.reset_error = f"Unexpected PhysX solve dt: {step_s}"
         self.native_ticks += 1
         self.counts["physical"] += 1
-        if self.counts["physical"] > BUDGET["physical"]:
+        if self.counts["physical"] > self.limits["physical"]:
             self.reset_error = "Unexpected native step exceeded booked physical sample capacity"
         self.record("physical", slot=self.active["slot"] if self.active else None,
                     phase=self.phase, dt_s=step_s, ordinal=self.native_ticks)
 
     def reserve_policy_step(self):
         """Reserve one public call with room for all four physics solves."""
-        if (not self.active or self.step_end is not None or self.invoked >= 250
-                or self.counts["transitions"] >= BUDGET["transitions"]
-                or self.counts["physical"] + 4 > BUDGET["physical"]):
+        if (not self.active or self.step_end is not None or self.invoked >= self.active.get("max_transitions", 250)
+                or self.counts["transitions"] >= self.limits["transitions"]
+                or self.counts["physical"] + 4 > self.limits["physical"]):
             raise ValueError("Transition or physical sample cap reached")
         self.counts["transitions"] += 1
         self.invoked += 1

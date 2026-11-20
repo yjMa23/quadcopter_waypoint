@@ -79,6 +79,33 @@ def test_control_is_invariant_to_external_truth_and_reset_flushes_delays():
     assert provider.update(None, 0.04).contact.e_d[0, 2] == pytest.approx(0.765)
 
 
+def test_audit_only_reports_installed_packet_after_same_tick_reset():
+    """The actual installed packet stays attributable when reset shares a solve timestamp."""
+    from dataclasses import replace
+
+    provider = ObservationProvider(VehicleModel())
+    installed = []
+
+    def record(fresh_packet, fresh):
+        """Record the provider's source identity for each freshly installed single-env packet."""
+        if fresh.item():
+            installed.append(fresh_packet.audit_source)
+
+    original = replace(packet(), audit_source=(1, 1, 0, 0))
+    previous = replace(packet(0.01, 0.03), audit_source=(2, 1, 1, 1))
+    reset = replace(packet(0.01, 0.01), audit_source=(3, 2, 1, 0))
+    current = replace(packet(0.02, 0.04), audit_source=(4, 2, 2, 1))
+    provider.update(original, 0.0, on_install=record)
+    provider.update(previous, 0.01, on_install=record)
+    provider.reset(torch.tensor([0]))
+    provider.update(reset, 0.01, on_install=record)
+    provider.update(current, 0.02, on_install=record)
+    provider.update(None, 0.03, on_install=record)
+    assert installed == [original.audit_source, reset.audit_source]
+    provider.update(None, 0.04, on_install=record)
+    assert installed[-1] == current.audit_source
+
+
 def test_float32_sensor_stamp_remains_valid_after_long_global_runtime():
     """Global simulation time cannot round a fresh measurement into future/invalid status."""
     from quadcopter_waypoint.landing_v2.contracts import KinematicState

@@ -149,7 +149,10 @@ OBS_SCHEMA = ObservationSchema(
 
 @dataclass(frozen=True)
 class SensorPacket:
-    """Monotonic ENU measurement; both m/s² inputs may be absent for pose-only replay."""
+    """Monotonic ENU measurement; both m/s² inputs may be absent for pose-only replay.
+
+    Optional audit source is (packet ID, episode ID, task sample ID, episode sample ID).
+    """
 
     sample_time_s: float
     arrival_time_s: float
@@ -159,6 +162,7 @@ class SensorPacket:
     predicted_acc_w: torch.Tensor | None
     valid: torch.Tensor
     sampled: torch.Tensor | None = None
+    audit_source: tuple[int, int, int, int] | None = None
 
 
 @dataclass(frozen=True)

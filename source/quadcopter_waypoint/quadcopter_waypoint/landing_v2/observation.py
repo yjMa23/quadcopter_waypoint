@@ -83,8 +83,11 @@ class ObservationProvider:
             self.load_reliable[ids] = False
             self.residual[ids] = 0
 
-    def update(self, packet, now):
-        """Return latest arrived estimates at monotonic now; pose-only packets invalidate load."""
+    def update(self, packet, now, *, on_install=None):
+        """Return the latest arrived estimate at now (seconds) and report fresh installs if requested.
+
+        The optional observer receives the selected packet and its per-row fresh mask.
+        """
         if packet is not None:
             if (
                 packet.sample_time_s > now + 1e-9
@@ -138,6 +141,8 @@ class ObservationProvider:
                 for name, value in vars(target).items():
                     value[fresh] = getattr(source, name)[fresh]
             self.stamp[fresh] = p.sample_time_s
+            if on_install is not None:
+                on_install(p, fresh)
             # Installing a pose-only packet must neither invent a residual nor carry contact forward.
             if p.imu_acc_w is None:
                 self.contact_flag[fresh] = False

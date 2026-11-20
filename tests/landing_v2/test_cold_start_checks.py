@@ -1,0 +1,117 @@
+"""Unit checks for native pose and interval-twist math without Kit."""
+
+import math
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/landing"))
+
+from _cold_start_checks import interval_twist, native_pose_error, vector_error
+
+
+def test_pose_comparison_treats_quaternion_sign_as_equivalent():
+    """An opposite quaternion sign represents the same world rotation."""
+    pose = [1., 2., 3., 0., 0., math.sqrt(0.5), math.sqrt(0.5)]
+    equivalent = pose[:3] + [-x for x in pose[3:]]
+    assert native_pose_error(pose, equivalent) == pytest.approx(0.)
+    equivalent[0] += .1
+    assert native_pose_error(pose, equivalent) == pytest.approx(.1)
+
+
+def test_native_interval_angular_velocity_uses_a_world_frame_quaternion_delta():
+    """A world-z rotation stays on z when the initial body is rolled 90°."""
+    c, s = math.cos(.005), math.sin(.005)
+    r = math.sqrt(.5)
+    previous = [0., 0., 0., r, 0., 0., r]
+    current = [.02, 0., 0., -r * c, -r * s, -r * s, -r * c]
+    assert interval_twist(previous, current, .01) == pytest.approx([2., 0., 0., 0., 0., 1.])
+
+
+def test_invalid_vector_is_detected_before_threshold_comparison():
+    """A missing component or NaN cannot reduce the reported maximum error."""
+    assert math.isinf(vector_error([0., 1.], [1.]))
+    assert math.isinf(vector_error([0., math.nan], [0., 0.]))
+
+
+def audit_rows(count=4, reset_sample_id=100):
+    """Create a consistent reset and count solves with shifted clocks and delayed native packets."""
+    rows = []
+    zero = [0.] * 3
+    wxyz = [1., 0., 0., 0.]
+    xyzw = [0., 0., 0., 1.]
+    body = dict(p_w=[0., 0., .65], q_w=wxyz, v_w=zero, omega_w=zero)
+    memory = dict(velocity=zero, acceleration=zero, final_acceleration=zero, stage=0., supervisor=[1, 0, 0, 0])
+    for index in range(count + 1):
+        sample_id = reset_sample_id + index
+        now = sample_id * .01
+        x = index * .001
+        deck_v = [0. if index == 0 else .1, 0., 0.]
+        deck_top = dict(p_w=[x, 0., .32], q_w=wxyz, v_w=deck_v, omega_w=zero)
+        truth = dict(p_c_w=deck_top["p_w"], v_c_w=deck_v, p_f_w=[0., 0., .615], v_f_w=zero,
+                     e_d=[-x, 0., .295], u_d=[-deck_v[0], 0., 0.], e_dot_d=[-deck_v[0], 0., 0.])
+        packet = dict(packet_id=index + reset_sample_id, episode_id=3, sample_id=sample_id,
+                      episode_sample_id=index, sample_time_s=now, arrival_time_s=now + (.02 if index else 0.),
+                      body=body, deck=deck_top, valid=True, imu_acc_w=zero, predicted_acc_w=[0., 0., -9.81])
+        source = rows[max(0, index - 2)] if index else dict(packet=packet, truth=truth)
+        consumed = source["packet"]
+        age = min(index, 2) * .01
+        estimate = dict(e_d=source["truth"]["e_d"], u_d=source["truth"]["u_d"], age_s=age,
+                        sample_time_s=consumed["sample_time_s"], valid=True, contact_estimate=False)
+        obs = [*estimate["e_d"], *estimate["u_d"], *zero, 0., 0., 1., *zero, *zero, *zero, 0., 0., 1.,
+               *zero, *zero, 0., 1., 0., 0., 0., 0., age, 1., 10. - index * .01]
+        pose = [x, 0., .30, *xyzw]
+        rows.append(dict(
+            kind="solved" if index else "reset", sample_id=sample_id,
+            global_sample_id=sample_id + 1, global_time_s=now + .01, task_time_s=now,
+            episode_id=3, episode_sample_id=index, episode_time_s=index * .01, dt_s=.01 if index else 0.,
+            policy_boundary=index % 4 == 0, sdk_policy_steps=index // 4,
+            target_pose_xyzw=pose, deck_pose_xyzw=pose, body_pose_xyzw=[*body["p_w"], *xyzw],
+            deck_twist_w=[*deck_v, *zero], body_twist_w=zero * 2,
+            deck_com_local_xyzw=[*zero, *xyzw], body_com_local_xyzw=[.01, 0., 0., *xyzw],
+            analytic_twist_w=[.15, 0., 0., *zero], command_interval_twist_w=[*deck_v, *zero],
+            sdk_body=body, deck_top=deck_top, truth=truth, offsets=dict(r_dc_m=zero, r_bf_m=[0., 0., -.035]),
+            packet=packet, consumed=consumed, estimate=estimate, observation=obs,
+            installed_packet_ids=([consumed["packet_id"]] if index == 0 or index > 2 else []),
+            pending_packet_ids=[reset_sample_id + k for k in range(max(1, index - 1), index + 1)],
+            pending_packets=[dict(episode_id=3, valid=True, sampled=True,
+                                  arrival_time_s=(reset_sample_id + k) * .01 + .02)
+                             for k in range(max(1, index - 1), index + 1)],
+            action=[0.] * 4, force_b_n=zero, torque_b_nm=zero,
+            reference=dict(command=dict(time_s=now, valid_until_s=now + .08)) if index else None,
+            reference_packet_id=rows[-1]["consumed"]["packet_id"] if index else None,
+            prior_imu_velocity_w=zero, previous_velocity_w=zero,
+            memory=memory, supervisor={"state": 0},
+            evaluator=dict(last_sample=sample_id, elapsed_s=index * .01, terminal_events={"reason_code": 0}),
+            contact=False, ground_contact=False, applied_authority=True, applied_terminal=False,
+            applied_scale=1., raw_contact_force_n=0.,
+        ))
+    return rows
+
+
+TOLERANCE = dict(native_pose=1e-5, native_twist=2e-4, observation=1e-5, pose=2e-6, twist=1e-6, reset_s=1e-6)
+
+
+def test_rejects_stale_packet_even_when_the_native_deck_and_its_clock_are_correct():
+    """The third solved sample must consume sample one alongside its actual measured payload."""
+    from _cold_start_checks import check_sample
+
+    rows = audit_rows()
+    for index, row in enumerate(rows):
+        check_sample(row, rows[index - 1] if index else None, TOLERANCE,
+                     source=rows[max(0, index - 2)])
+    wrong = dict(rows[3], consumed=rows[0]["packet"])
+    with pytest.raises(ValueError, match="consumed packet"):
+        check_sample(wrong, rows[2], TOLERANCE, source=rows[1])
+
+
+def test_cold_warm_comparison_preserves_uptime_and_rejects_the_first_solve():
+    """Episode alignment uses relative clocks while leaving distinct underlying timestamps intact."""
+    from _cold_start_checks import compare_startup
+
+    cold, warm = audit_rows(20, 100), audit_rows(20, 220)
+    assert compare_startup(cold, warm, TOLERANCE) == []
+    assert cold[1]["global_time_s"] != warm[1]["global_time_s"]
+    warm[1]["body_twist_w"] = [0., .02, 0., 0., 0., 0.]
+    assert compare_startup(cold, warm, TOLERANCE) == ["sample 1: body_twist_w error=0.02"]
