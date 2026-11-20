@@ -7,6 +7,14 @@ import subprocess
 from pathlib import Path
 
 
+def _evaluation_config(config):
+    """Serialize an SDK config copy, with string wave seed keys only for the output artifact."""
+    waves = getattr(config, "sea_waves", None)
+    if waves is not None:
+        config = config.replace(sea_waves={str(seed): wave for seed, wave in waves.items()})
+    return config.to_dict()
+
+
 def evaluate(
     env, profile, policy, episodes, seed, output, video=False, log_mode="eval", *, ledger=None, panel=None,
     profile_options=None,
@@ -123,7 +131,7 @@ def evaluate(
                     ["git", "rev-parse", "HEAD"], text=True
                 ).strip(),
                 command=__import__("sys").argv,
-                config=task.cfg.to_dict(),
+                config=_evaluation_config(task.cfg),
                 contract=task.contract,
                 torch_threads=torch.get_num_threads(),
                 oracle_state=task.cfg.state_source == "ideal_state",

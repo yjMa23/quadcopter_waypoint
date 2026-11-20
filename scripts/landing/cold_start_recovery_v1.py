@@ -39,6 +39,8 @@ BENCH = ROOT / "benchmarks/landing_v2/cold_start_recovery_v1"
 RAW = ROOT / "outputs/landing_v2/cold_start_recovery_v1"
 CONTACT_BENCH = BENCH.with_name("cold_start_recovery_v2")
 CONTACT_RAW = RAW.with_name("cold_start_recovery_v2")
+FORMAL_RESUME = "formal-resume"
+EXPORT_RECEIPT = "formal_export_resume.json"
 V1_MANIFEST_SHA = "886feed1995475ba27b03bbc68fc9b8070b9bf878b50657d3b5137f7b3e0b057"
 V1_SUMMARY_SHA = "87cb5cf2f03ee2a835bf03c95ded46b4675760323543163a968ed0e3a0a57421"
 BASE = "b92495af5043b8877c34146a829432dc54a715cd"
@@ -337,7 +339,7 @@ def archive_failed_first(manifest_path, candidate):
     return dict(attempt=record, manifest_sha256=sha256(archive / "manifest.json"))
 
 
-def manifest_for_run(bench=BENCH):
+def manifest_for_run(bench=BENCH, *, resume_export=False):
     """Combine immutable historical inputs with the recovery gate after checking candidate identity."""
     from quadcopter_waypoint.landing_v2.checkpoint import digest
 
@@ -346,9 +348,11 @@ def manifest_for_run(bench=BENCH):
     if contact_v2 and not manifest_path.is_file():
         raise ValueError("Contact v2 has no frozen registration with explicit budget authorization")
     registration = read_json(manifest_path)
+    receipt = read_json(bench / EXPORT_RECEIPT) if resume_export else None
+    execution = receipt if receipt is not None else registration
     prior = inherited()
-    if (registration["source_sha256"] != source_hashes()
-            or sha256(ROOT / registration["directed"]["path"]) != registration["directed"]["sha256"]
+    if (execution["source_sha256"] != source_hashes()
+            or sha256(ROOT / execution["directed"]["path"]) != execution["directed"]["sha256"]
             or git("status", "--porcelain", "--", "source", "configs", "scripts/landing", "scripts/rl_games", "tests")):
         raise ValueError("Execution source or directed evidence changed after freeze")
     planned = schedule(prior, recovered=bool(registration["superseded"]))
@@ -374,7 +378,70 @@ def manifest_for_run(bench=BENCH):
             or registration["budget"] != budget or registration["inherited_charges"] != charges):
         raise ValueError("Frozen recovery schedule differs")
     identity(prior)
-    return {**prior, **registration}
+    manifest = {**prior, **registration}
+    if receipt is not None:
+        from _formal_export_equivalence import verify_export_only
+
+        verified = verify_export_only(ROOT, registration["source_commit"], receipt["source_commit"],
+                                      registration["source_sha256"], receipt["source_sha256"])
+        if receipt["manifest_sha256"] != sha256(manifest_path) or receipt["equivalence"] != verified:
+            raise ValueError("Formal export continuation source or registration changed")
+        manifest = with_formal_resume(manifest, receipt)
+    return manifest
+
+
+def with_formal_resume(manifest, receipt):
+    """Retain the first worker and admit only the untouched suffix of the frozen formal slots."""
+    workers = manifest["qualification_workers"]
+    expected = workers["formal"]
+    if (manifest.get("contact_audit_version") != 2 or FORMAL_RESUME in workers
+            or receipt["first_slot"]["slot"] != expected[0]["slot"]
+            or receipt["remaining_slots"] != expected[1:]):
+        raise ValueError("Formal export continuation must reserve exactly the unadmitted suffix")
+    return dict(manifest, worker_order=[*manifest["worker_order"], FORMAL_RESUME],
+                qualification_workers={**workers, FORMAL_RESUME: expected[1:]},
+                formal_export_resume=receipt)
+
+
+def prepare_formal_resume(test_record):
+    """Verify the completed official slot and freeze an export-only continuation without replaying it live."""
+    from _formal_export_equivalence import verify_export_only
+    from _formal_export_recovery import recover_export_failure
+
+    manifest_path = CONTACT_BENCH / "manifest.json"
+    destination = CONTACT_BENCH / EXPORT_RECEIPT
+    original = {**inherited(), **read_json(manifest_path)}
+    source = git("rev-parse", "HEAD").decode().strip()
+    hashes = source_hashes()
+    directed = read_json(test_record)
+    if (directed["exit_code"] or directed["source_sha256"] != hashes
+            or git("status", "--porcelain", "--", "source", "configs", "scripts/landing", "scripts/rl_games", "tests")):
+        raise ValueError("Commit and test the export-only candidate before continuing")
+    equivalence = verify_export_only(ROOT, original["source_commit"], source, original["source_sha256"], hashes)
+    with (CONTACT_RAW / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if destination.exists() or (CONTACT_RAW / FORMAL_RESUME).exists():
+            raise ValueError("Formal export continuation already exists")
+        counts, settled, previews, runs = collected(CONTACT_RAW, original, replay=True, bench=CONTACT_BENCH,
+                                                   before="formal")
+        if (list(runs) != original["worker_order"][:-1] or any(run["errors"] for run in runs.values())
+                or startup_checks(original, settled, previews)["status"] != "PASS"
+                or anchors_check(original, settled, previews)["repeatability"] != "PASS"):
+            raise ValueError("Formal export continuation requires the original passing qualification")
+        first = CONTACT_RAW / "formal"
+        launch = read_json(first / "launch.json")
+        plan = original["qualification_workers"]["formal"]
+        events = list(lines(first / "events.jsonl"))
+        gate = {k: sha256(CONTACT_BENCH / k) for k in ("qualification.json", "anchors.json")}
+        if launch["manifest_sha256"] != sha256(manifest_path) or launch["gate_sha256"] != gate:
+            raise ValueError("Saved formal worker differs from the original registration")
+        _, proof = recover_export_failure(first, plan, counts, original, events)
+        reservation(counts + Counter(totals(events)), plan[1:], 1, original["budget"])
+        save_json(destination, dict(
+            source_commit=source, source_sha256=hashes, equivalence=equivalence,
+            manifest_sha256=sha256(manifest_path), remaining_slots=plan[1:], first_slot=proof,
+            directed=dict(path=str(test_record.relative_to(ROOT)), sha256=sha256(test_record)),
+        ))
 
 
 def verify_sync(sync, clock_s, index, native_ticks):
@@ -500,15 +567,17 @@ def worker_options(parser):
     """Supply the immutable parent admission to the existing Isaac bootstrap parser."""
     parser.add_argument("--recovery-worker", required=True)
     parser.add_argument("--contact-v2", action="store_true")
+    parser.add_argument("--resume-formal-export", action="store_true")
 
 
 def verify_worker_admission(name, output, launch, manifest):
     """Recheck the claimed parent, exact prior ledger and formal gate before starting Kit."""
     order = manifest["worker_order"]
+    binding = EXPORT_RECEIPT if name == FORMAL_RESUME else "manifest.json"
     if (name not in order or output != CONTACT_RAW / name or launch.get("parent_pid") != os.getppid()
             or launch.get("cwd") != str(ROOT)
             or launch.get("command", [])[2:] != sys.argv[1:]
-            or launch["manifest_sha256"] != sha256(CONTACT_BENCH / "manifest.json")):
+            or launch["manifest_sha256"] != sha256(CONTACT_BENCH / binding)):
         raise ValueError("Contact v2 worker requires a canonical parent admission")
     position = order.index(name)
     counts, settled, previews, runs = collected(
@@ -520,14 +589,18 @@ def verify_worker_admission(name, output, launch, manifest):
         raise ValueError("Contact v2 worker inherited accounting or slot identity differs")
     remaining = [slot for worker_name in order[position:] for slot in slots[worker_name]]
     reservation(counts, remaining, len(order) - position, manifest["budget"])
-    if name in ("anchors", "formal") and startup_checks(manifest, settled, previews)["status"] != "PASS":
+    if name in ("anchors", "formal", FORMAL_RESUME) and startup_checks(manifest, settled, previews)["status"] != "PASS":
         raise ValueError("Contact v2 worker requires settled startup evidence")
-    if name == "formal":
+    if name in ("formal", FORMAL_RESUME):
         anchors = anchors_check(manifest, settled, previews)
         gate = {k: sha256(CONTACT_BENCH / k) for k in ("qualification.json", "anchors.json")}
         if (anchors["baseline"] != "BASELINE_ESTABLISHED" or anchors["repeatability"] != "PASS"
                 or launch["gate_sha256"] != gate):
             raise ValueError("Contact v2 formal worker requires the frozen passing anchors")
+    if name == FORMAL_RESUME:
+        first = slots["formal"][0]
+        return {(first["profile"], first["seed"]): settled[first["slot"]]["initial"]["fingerprint"]}
+    return {}
 
 
 def worker():
@@ -538,15 +611,17 @@ def worker():
     raw, _ = parser.parse_known_args()
     output = raw.output_dir
     launch = read_json(output / "launch.json")
-    manifest = manifest_for_run(CONTACT_BENCH if raw.contact_v2 else BENCH)
-    if raw.contact_v2:
-        verify_worker_admission(raw.recovery_worker, output, launch, manifest)
-    result = dict(worker=raw.recovery_worker, run_completed=False, source=manifest["source_commit"])
+    manifest = manifest_for_run(CONTACT_BENCH if raw.contact_v2 else BENCH,
+                                resume_export=raw.resume_formal_export)
+    paired = verify_worker_admission(raw.recovery_worker, output, launch, manifest) if raw.contact_v2 else {}
+    source = manifest.get("formal_export_resume", manifest)["source_commit"]
+    result = dict(worker=raw.recovery_worker, run_completed=False, source=source)
     app = env = None
     with (output / "events.jsonl").open("x", buffering=1) as log, gzip.open(
         output / "samples.jsonl.gz", "xt", compresslevel=3
     ) as audit:
         journal = RecoveryLedger(log, audit, launch["prior"], manifest)
+        journal.pairs.update(paired)
         try:
             def subscribe():
                 """Count actual completed PhysX steps before the scene is constructed."""
@@ -625,13 +700,17 @@ def launch_worker(name, output, prior, slots, *, bench=BENCH, budget=BUDGET, con
     first = slots[0]
     command = [sys.executable, __file__, "--recovery-worker", name, "--headless", "--device", "cpu",
                "--num-envs", "1", "--profile", H090, "--seed", str(first["seed"]), "--output-dir", str(output)]
-    gate = {k: sha256(bench / k) for k in ("qualification.json", "anchors.json")} if name == "formal" else {}
+    formal = name in ("formal", FORMAL_RESUME)
+    binding = EXPORT_RECEIPT if name == FORMAL_RESUME else "manifest.json"
+    gate = {k: sha256(bench / k) for k in ("qualification.json", "anchors.json")} if formal else {}
     context = {}
     if contact_v2:
         command.append("--contact-v2")
         context["parent_pid"] = os.getpid()
+    if name == FORMAL_RESUME:
+        command.append("--resume-formal-export")
     save_json(output / "launch.json", dict(command=command, cwd=str(ROOT), slots=slots, prior=dict(prior),
-                                           manifest_sha256=sha256(bench / "manifest.json"), gate_sha256=gate,
+                                           manifest_sha256=sha256(bench / binding), gate_sha256=gate,
                                            **context))
     with (output / "kit.log").open("x") as log:
         try:
@@ -685,6 +764,19 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
                     completion=completion, artifact_sha256=hashes)
     if manifest.get("contact_audit_version") == 2:
         recorded["returned"] = sum(row["event"] == "return" for row in events)
+    resume = manifest.get("formal_export_resume")
+    if name == "formal" and resume:
+        from _formal_export_recovery import recover_export_failure
+
+        terminal, proof = recover_export_failure(output, planned, prior, manifest, events)
+        if proof != resume["first_slot"]:
+            raise ValueError("Recovered terminal export evidence differs from the continuation receipt")
+        slot = terminal["slot"]
+        initial, = [row for row in events if row["event"] == "initial"]
+        front = [row for row in lines(output / "samples.jsonl.gz")
+                 if row["episode_id"] == 1 and row["episode_sample_id"] <= 20]
+        recorded.update(errors=[], recovered_export=proof)
+        return counts, {slot: {"initial": initial, "terminal": terminal}}, {slot: front}, recorded
     if (not completion.get("run_completed") or not exit_path.exists()
             or exit_status.get("returncode") != 0 or errors):
         recorded["errors"] = errors or [exit_status.get("error", "No valid worker completion")]
@@ -698,7 +790,8 @@ def evidence(name, output, planned, prior, manifest, *, replay, manifest_path=BE
         recorded["finished_before_error"] = [e["slot"] for e in events
                                               if e["event"] in ("technical_end", "terminal")]
         return counts, settled, previews, recorded
-    if (completion["source"] != manifest["source_commit"] or completion["counts"] != dict(counts)
+    expected_source = resume["source_commit"] if name == FORMAL_RESUME else manifest["source_commit"]
+    if (completion["source"] != expected_source or completion["counts"] != dict(counts)
             or admitted != expected or any(counts[k] > limit for k, limit in manifest["budget"].items())
             or raw_count != STARTUP_SOLVES + 4 * spent["transitions"]
             or dict(by_phase) != {"initialization": STARTUP_SOLVES, "policy_step": raw_count - STARTUP_SOLVES}
@@ -849,8 +942,9 @@ def collected(output, manifest, *, replay, bench=BENCH, before=None):
         directory = output / name
         if not (directory / "launch.json").exists():
             continue
+        registration = EXPORT_RECEIPT if name == FORMAL_RESUME else "manifest.json"
         prior, worker_slots, front, recorded = evidence(
-            name, directory, slots, prior, manifest, replay=replay, manifest_path=bench / "manifest.json"
+            name, directory, slots, prior, manifest, replay=replay, manifest_path=bench / registration
         )
         settled.update(worker_slots)
         previews.update(front)
@@ -937,10 +1031,12 @@ def report(output, destination, manifest, *, replay, bench=BENCH):
     destination.mkdir(exist_ok=True, parents=True)
     save_json(destination / "qualification.json", qualification)
     save_json(destination / "anchors.json", anchors)
-    if "formal" in runs:
-        gate = read_json(output / "formal/launch.json")["gate_sha256"]
+    for name in set(runs) & {"formal", FORMAL_RESUME}:
+        gate = read_json(output / name / "launch.json")["gate_sha256"]
         if gate != {k: sha256(destination / k) for k in ("qualification.json", "anchors.json")}:
             raise ValueError("Formal launch did not bind the rebuilt qualification and anchor gate")
+    if manifest.get("formal_export_resume"):
+        result["formal_export_resume"] = manifest["formal_export_resume"]
     save_json(destination / "summary.json", result)
     plot_startup(manifest, previews, destination / "startup.png")
     plot_cells(cells, destination / "diagnostic.png")
@@ -963,7 +1059,7 @@ def run(manifest, *, contact_v2=False):
                 slots = manifest["qualification_workers"][name]
                 if name == "anchors" and startup_checks(manifest, settled, previews)["status"] != "PASS":
                     raise ValueError("The final candidate has no completed passing cold/warm qualification")
-                if name == "formal":
+                if name in ("formal", FORMAL_RESUME):
                     anchors = anchors_check(manifest, settled, previews)
                     if (startup_checks(manifest, settled, previews)["status"] != "PASS"
                             or anchors["baseline"] != "BASELINE_ESTABLISHED" or anchors["repeatability"] != "PASS"):
@@ -973,9 +1069,10 @@ def run(manifest, *, contact_v2=False):
                 if name not in runs:
                     launch_worker(name, raw / name, counts, slots, bench=bench, budget=manifest["budget"],
                                   contact_v2=contact_v2)
+                    registration = EXPORT_RECEIPT if name == FORMAL_RESUME else "manifest.json"
                     counts, worker_slots, front, run_record = evidence(
                         name, raw / name, slots, counts, manifest,
-                        replay=False, manifest_path=bench / "manifest.json"
+                        replay=False, manifest_path=bench / registration
                     )
                     settled.update(worker_slots)
                     previews.update(front)
@@ -995,24 +1092,33 @@ def main():
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--contact-v2", action="store_true")
+    parser.add_argument("--resume-formal-export", action="store_true")
     commands = parser.add_subparsers(dest="command", required=True)
     freeze_command = commands.add_parser("freeze")
     freeze_command.add_argument("--directed", type=Path, required=True)
     freeze_command.add_argument("--recover-truncated-audit", action="store_true")
     freeze_command.add_argument("--authorization", type=Path)
+    repair = commands.add_parser("prepare-formal-resume")
+    repair.add_argument("--directed", type=Path, required=True)
     commands.add_parser("run")
     rebuild = commands.add_parser("rebuild")
     rebuild.add_argument("--output-dir", type=Path, required=True)
     rebuild.add_argument("--report-dir", type=Path, required=True)
     args = parser.parse_args()
+    if (args.resume_formal_export or args.command == "prepare-formal-resume") and not args.contact_v2:
+        parser.error("Formal export continuation requires --contact-v2")
     bench = CONTACT_BENCH if args.contact_v2 else BENCH
     if args.command == "freeze":
         freeze(args.directed.resolve(), args.recover_truncated_audit, contact_v2=args.contact_v2,
                authorization=args.authorization.resolve() if args.authorization else None)
+    elif args.command == "prepare-formal-resume":
+        prepare_formal_resume(args.directed.resolve())
     elif args.command == "run":
-        run(manifest_for_run(bench), contact_v2=args.contact_v2)
+        run(manifest_for_run(bench, resume_export=args.resume_formal_export), contact_v2=args.contact_v2)
     else:
         manifest = {**inherited(), **read_json(bench / "manifest.json")}
+        if args.resume_formal_export:
+            manifest = with_formal_resume(manifest, read_json(bench / EXPORT_RECEIPT))
         report(args.output_dir, args.report_dir, manifest, replay=True, bench=bench)
 
 

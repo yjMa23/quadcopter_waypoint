@@ -1,0 +1,22 @@
+{
+  "budget": {
+    "anchor": 9,
+    "attempts": 86,
+    "formal": 48,
+    "physical": 64000,
+    "repeat": 2,
+    "technical": 23,
+    "transitions": 15000
+  },
+  "inherited_charges": {
+    "anchor": 1,
+    "attempts": 17,
+    "historical": 4,
+    "physical": 1682,
+    "technical": 12,
+    "transitions": 417
+  },
+  "prior_summary_sha256": "87cb5cf2f03ee2a835bf03c95ded46b4675760323543163a968ed0e3a0a57421",
+  "reference": "2026-11-20 \u9999\u6e2f\u65f6\u95f4\u3002\u7528\u6237\u56de\u590d\u201c\u53ef\u4ee5\uff0c\u6309\u7167\u9700\u6c42\u8c03\u6574\uff0c\u7136\u540e\u7ee7\u7eed\u6267\u884cgoal\u201d\uff0c\u786e\u8ba4\u6240\u8bf7\u6c42\u7684\u7d2f\u8ba1 86 \u6b21\u5c1d\u8bd5\u300123 \u6b21\u77ed\u63a2\u9488\u30019 \u6b21\u951a\u70b9\u5c1d\u8bd5\u53ca\u539f\u8c03\u7528\u548c\u91c7\u6837\u786c\u4e0a\u9650\u3002",
+  "worktree": "/home/wlsea1/quadcopter_waypoint-reset-contact-audit-v1"
+}
