@@ -126,10 +126,12 @@ class TerminalCoordinator:
 class ReferencePlanner:
     """Decode normalized relative velocity/stage and constrain the complete world reference."""
 
-    def __init__(self, model, limits=ControlLimits(), mass_kg=0.0282000024):
-        """Share geometry, known SI mass and constraints with the estimate-only Route A boundary."""
+    def __init__(self, model, limits=ControlLimits(), mass_kg=0.0282000024, *,
+                 descent_decoupled=False):
+        """Bind geometry, SI limits and mass, with an opt-in experiment for negative deck-z actions."""
         self.model, self.limits = model, limits
         self.mass_kg = mass_kg
+        self.descent_decoupled = descent_decoupled
         self.coordinator = TerminalCoordinator(limits)
 
     def step(self, action, estimate, memory, dt, now_s):
@@ -142,12 +144,14 @@ class ReferencePlanner:
             )
         )
         relative = a[:, :3] * a.new_tensor([0.4, 0.4, 0.3])
-        # Stage shapes descent authority, but ascent/retreat remains possible before handover.
-        relative[:, 2] = torch.where(
-            relative[:, 2] < 0,
-            relative[:, 2] * (0.1 + 0.9 * memory.stage),
-            relative[:, 2],
-        )
+        # The experiment isolates stage's effect on descent velocity. The same filtered
+        # stage still drives the observation, loading and attitude coordination.
+        if not self.descent_decoupled:
+            relative[:, 2] = torch.where(
+                relative[:, 2] < 0,
+                relative[:, 2] * (0.1 + 0.9 * memory.stage),
+                relative[:, 2],
+            )
         raw = relative_action_to_body_reference(
             estimate.body, estimate.deck, self.model, relative
         )

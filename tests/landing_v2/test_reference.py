@@ -1,5 +1,6 @@
 """Catch unbounded rigid compensation and incompatible thrust/attitude claims."""
 
+import pytest
 import torch
 from quadcopter_waypoint.landing_v2.reference import (
     ReferencePlanner,
@@ -103,3 +104,38 @@ def test_constant_reference_converges_without_jerk_limited_limit_cycle():
     assert max(history) < 0.12445
     assert max(history[-100:]) - min(history[-100:]) < 1e-3
     assert abs(history[-1] - 0.12345) < 1e-3
+
+
+@pytest.mark.parametrize(
+    ("action_z", "original_z", "ablation_z"),
+    [
+        (-0.6, [-0.08523, -0.08766, -0.09009, -0.09252], -0.18),
+        (0.0, [0.0] * 4, 0.0),
+        (0.6, [0.18] * 4, 0.18),
+    ],
+)
+def test_descent_decoupling_only_omits_negative_z_stage_scaling(action_z, original_z, ablation_z):
+    """Check four substeps of a held action with independently calculated flat-deck references."""
+    model = VehicleModel()
+    default = ReferencePlanner(model)
+    ablated = ReferencePlanner(model, descent_decoupled=True)
+    original_memory, ablated_memory = (
+        ControlMemory.zeros(1, "cpu", torch.float64) for _ in range(2)
+    )
+    for memory in (original_memory, ablated_memory):
+        memory.stage.fill_(0.4)
+    action = torch.tensor([[0.3, -0.4, action_z, 0.5]], dtype=torch.float64)
+    e = estimate(deck=state())
+
+    for tick, (stage, coupled_z) in enumerate(zip([0.415, 0.43, 0.445, 0.46], original_z)):
+        original = default.step(action, e, original_memory, 0.01, tick * 0.01)
+        experimental = ablated.step(action, e, ablated_memory, 0.01, tick * 0.01)
+        assert original_memory.stage.item() == pytest.approx(stage)
+        torch.testing.assert_close(ablated_memory.stage, original_memory.stage, rtol=0, atol=0)
+        assert original.raw_velocity[0].tolist() == pytest.approx([0.12, -0.16, coupled_z])
+        assert experimental.raw_velocity[0].tolist() == pytest.approx([0.12, -0.16, ablation_z])
+        if action_z >= 0:
+            torch.testing.assert_close(experimental.command.v_enu_mps, original.command.v_enu_mps)
+            torch.testing.assert_close(experimental.final_acceleration, original.final_acceleration)
+            torch.testing.assert_close(experimental.attitude_wxyz, original.attitude_wxyz)
+            torch.testing.assert_close(experimental.loading_mps2, original.loading_mps2)

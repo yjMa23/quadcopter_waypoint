@@ -543,12 +543,14 @@ def probe(env, journal, spec, policy):
                    transitions=journal.returned)
 
 
-def evaluate_slot(env, journal, spec, policy, output):
-    """Reuse the original one-episode evaluator and recomputable terminal metrics."""
+def evaluate_slot(env, journal, spec, policy, output, *, evaluator_policy=None):
+    """Record one original evaluation, optionally supplying the actor for an experimental method ID."""
     from quadcopter_waypoint.landing_v2.runner import evaluate
 
     destination = output / spec["slot"]
-    result = evaluate(env, spec["profile"], policy if spec["method"] == "u020" else "rules",
+    if evaluator_policy is None:
+        evaluator_policy = policy if spec["method"] == "u020" else "rules"
+    result = evaluate(env, spec["profile"], evaluator_policy,
                       1, spec["seed"], destination, ledger=journal, panel=spec["slot"],
                       profile_options=profile_options(journal.manifest, spec))
     trace = destination / "trace.jsonl.gz"
