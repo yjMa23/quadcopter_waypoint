@@ -220,24 +220,40 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
         head = command(["git", "rev-parse", "--verify", "HEAD"], 30)
         report["head"] = head.stdout.strip()
         if head.returncode:
-            refs = command(["git", "show-ref", "--head"], 30)
-            report["source_refs"] = refs.stdout
-            if refs.returncode not in (0, 1) or refs.stdout.strip():
-                report["reason"] = "incomplete checkout contains existing refs"
-                return report
             foreign = [entry.name for entry in source.iterdir() if entry.name != ".git"]
             if foreign:
                 report["reason"] = "incomplete checkout contains foreign worktree content"
                 return report
-            fetched = command(
-                ["git", "fetch", "--depth=1", "origin", SOURCE_REF], CLONE_TIMEOUT)
-            if fetched.returncode:
-                report["reason"] = "source resume fetch failed"
+            refs = command(["git", "show-ref", "--head"], 30)
+            report["source_refs"] = refs.stdout
+            if refs.returncode not in (0, 1):
+                report["reason"] = "incomplete checkout refs could not be inspected"
                 return report
-            fetched_head = command(["git", "rev-parse", "--verify", "FETCH_HEAD"], 30)
-            report["fetched_head"] = fetched_head.stdout.strip()
-            if fetched_head.returncode or report["fetched_head"] != SOURCE_COMMIT:
-                report["reason"] = "fetched source does not match frozen commit"
+            ref_lines = refs.stdout.splitlines()
+            if ref_lines:
+                fields = ref_lines[0].split()
+                if len(ref_lines) != 1 or len(fields) != 2 or fields[1] != f"refs/tags/{SOURCE_REF}":
+                    report["reason"] = "incomplete checkout contains unexpected refs"
+                    return report
+                peeled = command(
+                    ["git", "rev-parse", "--verify", f"refs/tags/{SOURCE_REF}^{{commit}}"], 30)
+                report["source_tag_object"] = fields[0]
+                report["source_tag_commit"] = peeled.stdout.strip()
+            else:
+                fetched = command(
+                    ["git", "fetch", "--depth=1", "origin", SOURCE_REF], CLONE_TIMEOUT)
+                if fetched.returncode:
+                    report["reason"] = "source resume fetch failed"
+                    return report
+                fetched_head = command(["git", "rev-parse", "--verify", "FETCH_HEAD"], 30)
+                report["fetched_head"] = fetched_head.stdout.strip()
+                if fetched_head.returncode:
+                    report["reason"] = "fetched source object could not be inspected"
+                    return report
+                peeled = command(["git", "rev-parse", "--verify", "FETCH_HEAD^{commit}"], 30)
+                report["fetched_head_commit"] = peeled.stdout.strip()
+            if peeled.returncode or peeled.stdout.strip() != SOURCE_COMMIT:
+                report["reason"] = "peeled source does not match frozen commit"
                 return report
             checkout = command(["git", "checkout", "--detach", SOURCE_COMMIT], AUDIT_TIMEOUT)
             if checkout.returncode:

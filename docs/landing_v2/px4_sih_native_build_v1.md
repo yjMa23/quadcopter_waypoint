@@ -34,12 +34,16 @@ only after the destination is checked again.
 No package installation, global PATH/config edit, cleanup, reset, or repair is
 attempted. An existing checkout is fetched only when it is demonstrably an
 interrupted clone: `.git` is a directory, the raw origin is the exact official
-HTTPS URL, HEAD is absent, and no worktree content exists outside `.git`. The
-checkout must also contain no refs. The bounded fetch is limited to `v1.16.0`;
-its commit is verified before detached
-checkout and HEAD is verified again before submodules. Failure or timeout is
-audited without deleting partial objects. A valid mismatched HEAD or any
-foreign content blocks without fetch.
+HTTPS URL, HEAD is absent, and no worktree content exists outside `.git`. If
+refs are absent, the bounded fetch is limited to `v1.16.0` and
+`FETCH_HEAD^{commit}` is peeled before comparison, so an annotated tag object
+is not mistaken for its commit. A repeated attempt may instead reuse only the
+sole exact local `refs/tags/v1.16.0`; that ref is peeled and must resolve to the
+frozen commit. Extra, malformed, or wrong refs block without fetch or repair.
+After either recovery path, detached checkout targets the fixed commit, HEAD is
+verified again, and cleanliness is checked before any submodule action.
+Failure or timeout is audited without deleting partial objects. A valid
+mismatched HEAD or any foreign content blocks without fetch.
 
 Root, ancestor, `audit.json`, unknown top-level, and outbound symlinks remain
 blocked. Git-tracked symlinks below the source directory are allowed only when

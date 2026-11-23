@@ -22,13 +22,17 @@ class FakeRun:
 
     def __init__(self, root, head=MOD.SOURCE_COMMIT, submodules=" 1234567 modules/a (heads/main)\n",
                  build=0, remote=MOD.SOURCE_URL, superproject_status="", submodules_clean=True,
-                 incomplete=False):
+                 incomplete=False, refs=None, fetched_object="439b31fdf702cdada39ee7acf6586551a9806870",
+                 peeled_commit=MOD.SOURCE_COMMIT):
         """Configure fake checkout responses and build status."""
         self.root, self.head, self.submodules, self.build = root, head, submodules, build
         self.remote = remote
         self.superproject_status = superproject_status
         self.submodules_clean = submodules_clean
         self.incomplete = incomplete
+        self.refs = [] if refs is None else refs
+        self.fetched_object = fetched_object
+        self.peeled_commit = peeled_commit
         self.checked_out = not incomplete
         self.calls = []
 
@@ -46,10 +50,17 @@ class FakeRun:
                 code = 128
             else:
                 stdout = self.head + "\n"
+        elif argv[:4] == ["git", "rev-parse", "--verify", "FETCH_HEAD^{commit}"]:
+            stdout = self.peeled_commit + "\n"
         elif argv[:4] == ["git", "rev-parse", "--verify", "FETCH_HEAD"]:
-            stdout = MOD.SOURCE_COMMIT + "\n"
+            stdout = self.fetched_object + "\n"
+        elif argv[:4] == ["git", "rev-parse", "--verify", "refs/tags/v1.16.0^{commit}"]:
+            stdout = self.peeled_commit + "\n"
         elif argv[:3] == ["git", "show-ref", "--head"]:
-            code = 1
+            if self.refs:
+                stdout = "".join(f"{oid} {ref}\n" for oid, ref in self.refs)
+            else:
+                code = 1
         elif argv[:3] == ["git", "checkout", "--detach"]:
             self.checked_out = True
         elif argv[:2] == ["git", "status"]:
@@ -256,9 +267,58 @@ class NativeBuildTests(unittest.TestCase):
         self.assertLess(argvs.index(["git", "show-ref", "--head"]),
                         argvs.index(["git", "fetch", "--depth=1", "origin", MOD.SOURCE_REF]))
         checkout = argvs.index(["git", "checkout", "--detach", MOD.SOURCE_COMMIT])
-        self.assertLess(argvs.index(["git", "rev-parse", "--verify", "FETCH_HEAD"]), checkout)
+        self.assertLess(argvs.index(["git", "rev-parse", "--verify", "FETCH_HEAD^{commit}"]), checkout)
         self.assertLess(checkout, next(i for i, argv in enumerate(argvs)
                                       if argv[:3] == ["git", "submodule", "update"]))
+
+    def test_annotated_tag_fetch_is_peeled_before_checkout(self):
+        """An annotated FETCH_HEAD is accepted only through its pinned peeled commit."""
+        self.checkout()
+        fake = FakeRun(self.root, incomplete=True)
+        result = MOD.execute_build(fake)
+        argvs = [call[0] for call in fake.calls]
+        peel = argvs.index(["git", "rev-parse", "--verify", "FETCH_HEAD^{commit}"])
+        checkout = argvs.index(["git", "checkout", "--detach", MOD.SOURCE_COMMIT])
+        verify = argvs.index(["git", "rev-parse", "--verify", "HEAD"], checkout + 1)
+        clean = argvs.index(["git", "status", "--porcelain=v1", "--untracked-files=all"])
+        submodule = next(i for i, argv in enumerate(argvs) if argv[:3] == ["git", "submodule", "update"])
+        self.assertEqual(result["fetched_head_commit"], MOD.SOURCE_COMMIT)
+        self.assertEqual(result["fetched_head"], "439b31fdf702cdada39ee7acf6586551a9806870")
+        self.assertLess(peel, checkout)
+        self.assertLess(checkout, verify)
+        self.assertLess(verify, clean)
+        self.assertLess(clean, submodule)
+
+    def test_existing_pinned_tag_resumes_without_fetch(self):
+        """The sole pinned local tag is peeled and reused after a partial fetch."""
+        self.checkout()
+        tag_object = "439b31fdf702cdada39ee7acf6586551a9806870"
+        fake = FakeRun(self.root, incomplete=True, refs=[(tag_object, "refs/tags/v1.16.0")])
+        result = MOD.execute_build(fake)
+        argvs = [call[0] for call in fake.calls]
+        self.assertEqual(result["status"], "PASS")
+        self.assertFalse(any(argv[:2] == ["git", "fetch"] for argv in argvs))
+        self.assertLess(argvs.index(["git", "show-ref", "--head"]),
+                        argvs.index(["git", "rev-parse", "--verify", "refs/tags/v1.16.0^{commit}"]))
+
+    def test_unexpected_ref_blocks_without_fetch_or_checkout(self):
+        """Additional or foreign refs block without changing partial repository state."""
+        self.checkout()
+        refs = [("1" * 40, "refs/tags/v1.16.0"), ("2" * 40, "refs/heads/main")]
+        fake = FakeRun(self.root, incomplete=True, refs=refs)
+        result = MOD.execute_build(fake)
+        argvs = [call[0] for call in fake.calls]
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(any(argv[:2] in (["git", "fetch"], ["git", "checkout"]) for argv in argvs))
+
+    def test_existing_pinned_tag_wrong_commit_blocks(self):
+        """A pinned tag name peeling to any other commit cannot be checked out."""
+        self.checkout()
+        fake = FakeRun(self.root, incomplete=True,
+                       refs=[("1" * 40, "refs/tags/v1.16.0")], peeled_commit="0" * 40)
+        result = MOD.execute_build(fake)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(any(call[0][:2] == ["git", "checkout"] for call in fake.calls))
 
     def test_incomplete_checkout_with_foreign_content_blocks(self):
         """A partial clone with worktree content is preserved and not resumed."""
