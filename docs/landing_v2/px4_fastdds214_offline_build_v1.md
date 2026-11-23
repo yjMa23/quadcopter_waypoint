@@ -33,7 +33,16 @@ dependencies. `THIRDPARTY=OFF` and `THIRDPARTY_UPDATE=OFF` prevent the audited C
 from running `git submodule update`; FetchContent is disconnected. Normal middleware is retained:
 the previous incorrect `UAGENT_FAST_PROFILE` disable is not used.
 
-After installation the report records capped stage evidence, actual CMake cache dependency
+TinyXML2 is validated from exactly one active authoritative `TINYXML2_MAJOR_VERSION`,
+`TINYXML2_MINOR_VERSION`, and `TINYXML2_PATCH_VERSION` macro, with exact values 9, 0, and 0.
+CRLF and horizontal whitespace are accepted; missing, duplicate, malformed, wrong, or comment-only
+definitions stop preflight. Source validation delegates to the accepted acquisition tool's Git
+administration (including packed refs), checked-out-tree, and strict local-config guards before
+identity queries. Those queries are read-only with optional locks and replacement objects disabled.
+
+After installation the report records each stage's byte count, SHA256, and bounded excerpt instead
+of full output; the unchanged 256 KiB hard supervision cap still applies per stage. It also records
+actual CMake cache dependency
 resolutions for all six audited dependencies (missing, non-system, or mismatched entries stop
 the build), the regular libfastrtps SHA256, and readelf proof that `libfastcdr.so.2`—never
 `libfastcdr.so.1`—is in DT_NEEDED. A successful software install is not runtime qualification.

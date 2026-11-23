@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import argparse
-import configparser
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import selectors
 import shutil
 import signal
@@ -16,6 +17,14 @@ import subprocess
 import tempfile
 import time
 from typing import Callable, Mapping, Sequence
+
+SOURCE_FETCH_PATH = Path(__file__).with_name("px4_fastdds214_source_fetch_v1.py")
+SOURCE_FETCH_SPEC = importlib.util.spec_from_file_location(
+    "px4_fastdds214_source_fetch_v1", SOURCE_FETCH_PATH)
+if SOURCE_FETCH_SPEC is None or SOURCE_FETCH_SPEC.loader is None:
+    raise ImportError(f"cannot load accepted source guard: {SOURCE_FETCH_PATH}")
+source_fetch = importlib.util.module_from_spec(SOURCE_FETCH_SPEC)
+SOURCE_FETCH_SPEC.loader.exec_module(source_fetch)
 
 COMMIT = "ebcb5c05e9da9e262041e8616bbaff61ab40a296"
 URL = "https://github.com/eProsima/Fast-DDS.git"
@@ -27,6 +36,7 @@ MAX_OUTPUT = 262144
 TOTAL_TIMEOUT = 1800.0
 MAX_JOBS = 2
 REPORT = "native_build_report.json"
+REPORT_EXCERPT = 4096
 
 
 class Blocked(RuntimeError):
@@ -75,6 +85,7 @@ def isolated_environment(source: Mapping[str, str] | None = None) -> dict[str, s
                 "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
                 "GIT_ASKPASS": "/bin/false", "GIT_CONFIG_COUNT": "0",
                 "GIT_PROTOCOL_FROM_USER": "0", "GIT_OPTIONAL_LOCKS": "0",
+                "GIT_NO_REPLACE_OBJECTS": "1",
                 "CMAKE_BUILD_PARALLEL_LEVEL": "2"})
     return env
 
@@ -128,35 +139,14 @@ def validate_source(source: Path, runner: Callable) -> dict:
     """Validate a regular, clean, detached checkout at the exact official identity."""
     _validate_chain(source)
     _owned_directory(source)
-    git_dir = source / ".git"
-    _owned_directory(git_dir)
-    for entry in source.rglob("*"):
-        info = entry.lstat()
-        if stat.S_ISLNK(info.st_mode) or not (stat.S_ISDIR(info.st_mode) or stat.S_ISREG(info.st_mode)):
-            raise Blocked(f"unsafe source entry: {entry.relative_to(source)}")
-        if stat.S_ISREG(info.st_mode) and info.st_nlink != 1:
-            raise Blocked(f"hard-linked source entry: {entry.relative_to(source)}")
-        if entry.name == ".git" and entry != git_dir:
-            raise Blocked(f"nested Git administration: {entry.relative_to(source)}")
-    for bad in (git_dir / "objects/info/alternates", git_dir / "objects/info/http-alternates",
-                git_dir / "refs/replace"):
-        if bad.exists():
-            raise Blocked(f"unsafe Git administration: {bad.name}")
-    for required in (git_dir / "HEAD", git_dir / "config"):
-        if required.is_symlink() or not required.is_file():
-            raise Blocked(f"unsafe Git administration file: {required.name}")
-    config = configparser.ConfigParser(interpolation=None, strict=True)
     try:
-        config.read(git_dir / "config", encoding="utf-8")
-    except (OSError, UnicodeError, configparser.Error) as exc:
-        raise Blocked("invalid local Git configuration") from exc
-    dangerous = {"core.hookspath", "core.fsmonitor", "core.sshcommand", "core.worktree",
-                 "include.path", "includeif.path", "http.proxy", "https.proxy"}
-    for section in config.sections():
-        for key, _ in config.items(section):
-            qualified = f"{section.split(' ', 1)[0].lower()}.{key.lower()}"
-            if qualified in dangerous or section.lower().startswith("url "):
-                raise Blocked(f"unsafe local Git configuration: {qualified}")
+        # Reuse the acquired-source audit so packed refs and local config have
+        # exactly the same fail-closed policy before identity queries run.
+        source_fetch._validate_git_admin(source)
+        source_fetch._validate_source_tree(source)
+        source_fetch._validate_local_config(source)
+    except source_fetch.Blocked as exc:
+        raise Blocked(str(exc)) from exc
     remote = _git(source, ["remote", "get-url", "origin"], runner)
     head = _git(source, ["rev-parse", "--verify", "HEAD"], runner)
     tag = _git(source, ["rev-parse", "--verify", f"refs/tags/{TAG}^{{commit}}"], runner)
@@ -190,6 +180,24 @@ def _one_regular(candidates: Sequence[Path], label: str) -> Path:
     return found[0]
 
 
+def tinyxml2_version_matches(text: str) -> bool:
+    """Return whether text has one exact active TinyXML2 9.0.0 macro triplet.
+
+    The input is header text. Missing, duplicate, malformed, commented-out, or
+    non-numeric authoritative definitions are rejected.
+    """
+    expected = {"MAJOR": "9", "MINOR": "0", "PATCH": "0"}
+    definitions = {key: [] for key in expected}
+    pattern = re.compile(
+        r"^[\t ]*#[\t ]*define[\t ]+TINYXML2_(MAJOR|MINOR|PATCH)_VERSION(?:[\t ]+(.*))?$"
+    )
+    for line in text.splitlines():
+        match = pattern.fullmatch(line)
+        if match:
+            definitions[match.group(1)].append((match.group(2) or "").strip())
+    return all(definitions[key] == [value] for key, value in expected.items())
+
+
 def validate_dependencies(base: Path) -> dict:
     """Verify pinned archives and required system dependency versions without commands."""
     fastcdr_candidates = [path for directory in (base / "fastcdr2/install/lib",
@@ -211,8 +219,7 @@ def validate_dependencies(base: Path) -> dict:
         raise Blocked("missing system dependency headers") from exc
     if "#define ASIO_VERSION 101801" not in asio_text:
         raise Blocked("system Asio is not 1.18.1")
-    if not all(f"#define TIXML2_{key} {value}" in tiny_text for key, value in
-               (("MAJOR_VERSION", 9), ("MINOR_VERSION", 0), ("PATCH_VERSION", 0))):
+    if not tinyxml2_version_matches(tiny_text):
         raise Blocked("system TinyXML2 is not 9.0.0")
     openssl = list(Path("/usr/lib").glob("**/libssl.so"))
     sqlite = list(Path("/usr/lib").glob("**/libsqlite3.so"))
@@ -429,7 +436,11 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
                 raise Blocked("cumulative build timeout")
             code, raw = runner(command, root, remaining, isolated_environment(), MAX_OUTPUT)
             report["stages"].append({"name": name, "returncode": code,
-                                     "output": raw.decode("utf-8", "replace")})
+                                     "output_bytes": len(raw),
+                                     "output_sha256": hashlib.sha256(raw).hexdigest(),
+                                     "output_excerpt": raw[:REPORT_EXCERPT].decode(
+                                         "utf-8", "replace"),
+                                     "output_truncated": len(raw) > REPORT_EXCERPT})
             if code:
                 raise Blocked(f"{name} failed ({code})")
         report["elf"] = validate_elf(install, runner)

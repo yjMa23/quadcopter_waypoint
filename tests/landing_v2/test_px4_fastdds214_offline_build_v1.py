@@ -4,11 +4,13 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 from unittest import mock
 
 SCRIPT = Path(__file__).parents[2] / "scripts/landing/px4_fastdds214_offline_build_v1.py"
+sys.path.insert(0, str(SCRIPT.parent))
 SPEC = importlib.util.spec_from_file_location("fastdds_offline", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
@@ -47,6 +49,50 @@ class OfflineBuildTests(unittest.TestCase):
             (Path(name) / "bad").write_bytes(b"wrong")
             with self.assertRaises(MODULE.Blocked):
                 MODULE.validate_dependencies(Path(name))
+
+    def test_tinyxml2_header_and_fail_closed_cases(self):
+        """Accept Ubuntu header forms and reject invalid authoritative macros."""
+        good = ("static const int TIXML2_MAJOR_VERSION = 9;\n"
+                "#define TINYXML2_MAJOR_VERSION 9\n#define TINYXML2_MINOR_VERSION 0\n"
+                "#define TINYXML2_PATCH_VERSION 0\n")
+        self.assertTrue(MODULE.tinyxml2_version_matches(good))
+        self.assertTrue(MODULE.tinyxml2_version_matches(
+            good.replace("\n", "\r\n").replace("#define ", "#  define\t")))
+        for bad in (good.replace("PATCH_VERSION 0", "PATCH_VERSION 1"),
+                    good.replace("#define TINYXML2_MINOR_VERSION 0\n", ""),
+                    good + "#define TINYXML2_MAJOR_VERSION 9\n",
+                    good + "#define TINYXML2_MAJOR_VERSION malformed\n",
+                    good.replace("VERSION 9", "VERSION nine"),
+                    "// #define TINYXML2_MAJOR_VERSION 9\n"
+                    "#define TINYXML2_MINOR_VERSION 0\n#define TINYXML2_PATCH_VERSION 0\n"):
+            with self.subTest(header=bad):
+                self.assertFalse(MODULE.tinyxml2_version_matches(bad))
+
+    def test_source_guards_delegate_before_identity_git(self):
+        """Run all accepted source guards in order before identity Git queries."""
+        calls = []
+        patches = [mock.patch.object(MODULE.source_fetch, name,
+                   side_effect=lambda *args, n=name: calls.append(n)) for name in
+                   ("_validate_git_admin", "_validate_source_tree", "_validate_local_config")]
+        responses = iter((MODULE.URL, MODULE.COMMIT, MODULE.COMMIT, "HEAD", ""))
+        runner = lambda *args: (0, next(responses).encode())
+        with mock.patch.object(MODULE, "_validate_chain"), \
+                mock.patch.object(MODULE, "_owned_directory"), \
+                patches[0], patches[1], patches[2]:
+            MODULE.validate_source(Path("/source"), runner)
+        self.assertEqual(calls, ["_validate_git_admin", "_validate_source_tree",
+                                 "_validate_local_config"])
+
+    def test_source_guard_failure_prevents_identity_git(self):
+        """A delegated replacement or config rejection prevents identity Git."""
+        runner = mock.Mock()
+        with mock.patch.object(MODULE, "_validate_chain"), \
+                mock.patch.object(MODULE, "_owned_directory"), \
+                mock.patch.object(MODULE.source_fetch, "_validate_git_admin",
+                    side_effect=MODULE.source_fetch.Blocked("packed replacement")):
+            with self.assertRaises(MODULE.Blocked):
+                MODULE.validate_source(Path("/source"), runner)
+        runner.assert_not_called()
 
     def test_nonempty_output_is_blocked(self):
         """Preserved output content is rejected rather than reused."""
@@ -121,6 +167,28 @@ class OfflineBuildTests(unittest.TestCase):
             result = MODULE.execute(Path("/tmp/x"), runner=runner, clock=lambda: 0.0)
         self.assertEqual(result["status"], "BLOCKED")
         self.assertEqual(len(calls), 2)
+
+    def test_stage_report_records_bounded_output_evidence(self):
+        """Store stage counts and digests with only a bounded excerpt."""
+        plan = MODULE.build_plan(Path("/tmp/x"))
+        ready = plan | {"status": "READY", "reason": ""}
+        raw = b"x" * (MODULE.MAX_OUTPUT - 1)
+        runner = mock.Mock(side_effect=[(0, b""), (0, raw), (0, raw), (0, raw)])
+        with mock.patch.object(MODULE, "preflight", return_value=ready), \
+                mock.patch.object(MODULE, "_write_report"), \
+                mock.patch.object(MODULE, "validate_elf", return_value={}), \
+                mock.patch.object(MODULE, "_cache_evidence", return_value={}), \
+                mock.patch.object(Path, "mkdir"), \
+                mock.patch.object(Path, "is_dir", return_value=True), \
+                mock.patch.object(Path, "is_symlink", return_value=False):
+            result = MODULE.execute(Path("/tmp/x"), runner=runner, clock=lambda: 0.0)
+        stage = result["stages"][0]
+        self.assertEqual(stage["output_bytes"], len(raw))
+        self.assertEqual(stage["output_sha256"], __import__("hashlib").sha256(raw).hexdigest())
+        self.assertEqual(len(stage["output_excerpt"]), MODULE.REPORT_EXCERPT)
+        self.assertTrue(stage["output_truncated"])
+        self.assertNotIn("output", stage)
+        self.assertLess(len(__import__("json").dumps(result).encode()), MODULE.MAX_OUTPUT)
 
     def test_bad_elf_dependency_is_blocked(self):
         """Fast-CDR 1 or absence of Fast-CDR 2 invalidates the install."""
