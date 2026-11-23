@@ -22,6 +22,10 @@ def _commands(text: str) -> tuple[list[tuple[str, str]], bool]:
     commands: list[tuple[str, str]] = []
     index = 0
     ambiguous = False
+    # CMake permits variable expansion in command positions, which prevents a
+    # static audit from knowing what operation will run.
+    if re.search(r"\$\{[^}\r\n]+\}\s*\(", text):
+        ambiguous = True
     while index < len(text):
         if text[index] == "#":
             end = text.find("\n", index)
@@ -167,6 +171,8 @@ def inspect_source(root: Path) -> dict:
         return _report("BLOCKED", [f"GRAPH: traversal failed: {type(exc).__name__}"])
 
     findings: list[str] = []
+    if not cmake_files:
+        return _report("BLOCKED", ["SOURCE: no CMake source graph found"])
     for path in sorted(cmake_files, key=lambda item: str(item.relative_to(root))):
         try:
             text = path.read_text(encoding="utf-8")

@@ -51,6 +51,11 @@ class XrceSourceGateTests(unittest.TestCase):
         """Reject unbalanced CMake syntax."""
         self.assertTrue(any("AMBIGUOUS" in x for x in gate.audit_cmake_text("project(x")))
 
+    def test_dynamic_command_name(self):
+        """Reject variable expansion where a CMake command name is required."""
+        result = gate.audit_cmake_text("${cmd}(COMMAND evil)")
+        self.assertTrue(any("AMBIGUOUS" in x for x in result))
+
     def test_missing_source_and_fences(self):
         """Keep missing source blocked and qualification fields immutable."""
         result = gate.inspect_source(Path("/unlikely-xrce-missing-test-v1"))
@@ -63,6 +68,14 @@ class XrceSourceGateTests(unittest.TestCase):
             root = Path(name)
             (root / "target").write_text("", encoding="utf-8")
             os.symlink(root / "target", root / "link")
+            self.assertEqual("BLOCKED", gate.inspect_source(root)["status"])
+
+    def test_empty_and_non_cmake_source(self):
+        """Reject trees that do not contain a recognizable CMake source graph."""
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            self.assertEqual("BLOCKED", gate.inspect_source(root)["status"])
+            (root / "README.md").write_text("source", encoding="utf-8")
             self.assertEqual("BLOCKED", gate.inspect_source(root)["status"])
 
     def test_file_count_limit(self):
