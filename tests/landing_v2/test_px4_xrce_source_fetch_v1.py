@@ -51,6 +51,12 @@ class FetchRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(MODULE.Blocked, "unsafe local"):
                 MODULE._validate_local_config(Path("/unused"))
 
+    def test_local_config_rejects_dangerous_allowed_key_value(self):
+        """Even a recognized key is blocked when its value changes repository behavior."""
+        with mock.patch.object(MODULE, "_git", return_value="core.bare\ntrue"):
+            with self.assertRaisesRegex(MODULE.Blocked, "unsafe local"):
+                MODULE._validate_local_config(Path("/unused"))
+
     def test_git_always_injects_empty_hooks_path_in_argv(self):
         """The shared Git wrapper isolates hooks without relying on environment config."""
         with mock.patch.object(MODULE, "run_bounded", return_value=(0, b"ok")) as run:
@@ -136,6 +142,60 @@ class FetchRunnerTests(unittest.TestCase):
             git.assert_not_called()
             self.assertIn("external object store", result["reason"])
             self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_replace_refs_rejected(self):
+        """Object replacement refs cannot redefine the meaning of the pinned commit."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            replacement = source / ".git" / "refs" / "replace" / ("a" * 40)
+            replacement.parent.mkdir(parents=True)
+            replacement.write_text("b" * 40, encoding="ascii")
+            with self.assertRaisesRegex(MODULE.Blocked, "replace|unexpected"):
+                MODULE._validate_git_admin(source)
+
+    def test_native_git_admin_layout_is_accepted(self):
+        """A template-free native repository remains inside the bounded whitelist."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            subprocess.run(["git", "init", "--template=", str(source)], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            MODULE._validate_git_admin(source)
+
+    def test_hostile_and_executable_sample_hooks_rejected(self):
+        """Only inert, non-executable sample hook files are permitted."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            hooks = source / ".git" / "hooks"
+            hooks.mkdir(parents=True)
+            hook = hooks / "post-checkout.sample"
+            hook.write_text("exit 0\n", encoding="ascii")
+            os.chmod(hook, 0o700)
+            with self.assertRaisesRegex(MODULE.Blocked, "hook|unexpected"):
+                MODULE._validate_git_admin(source)
+
+    def test_nested_git_entries_rejected_in_checkout(self):
+        """Both nested .git directories and symlinks are rejected before traversal."""
+        for as_link in (False, True):
+            with self.subTest(as_link=as_link), tempfile.TemporaryDirectory() as tmp:
+                source = Path(tmp) / "source"
+                nested = source / "sub" / ".git"
+                nested.parent.mkdir(parents=True)
+                if as_link:
+                    nested.symlink_to(Path(tmp))
+                else:
+                    nested.mkdir()
+                with self.assertRaisesRegex(MODULE.Blocked, "nested .git"):
+                    MODULE._validate_source_tree(source)
+
+    def test_checkout_hardlink_rejected(self):
+        """A checked-out regular file with another name is not trusted as immutable input."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            first = source / "first"
+            first.write_text("data", encoding="ascii")
+            os.link(first, source / "second")
+            with self.assertRaisesRegex(MODULE.Blocked, "unsafe checked-out"):
+                MODULE._validate_source_tree(source)
 
     def test_post_checkout_symlink_blocks_verified_identity(self):
         """A link introduced by checkout is rejected before observed provenance."""

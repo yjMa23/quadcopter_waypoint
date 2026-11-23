@@ -21,16 +21,21 @@ configuration is disabled, and existing local configuration is accepted only for
 repository and exact origin metadata. The fetch uses the literal official HTTPS URL and
 an HTTPS-only protocol policy; local rewrites, proxies, helpers, hooks, and filters fail
 closed before network access. Every Git argv includes `-c core.hooksPath=/dev/null`.
-Before Git can inspect a preserved repository, its administration tree is checked without
-following links: external alternates, symlinks, special files, unexpected top-level
-artifacts, executable hooks, and hooks other than non-executable `*.sample` files are
-rejected. Blocked partial source is left byte-for-byte available for inspection.
+Before Git can inspect a preserved repository, its complete administration tree is checked
+without following links against a bounded native-layout whitelist. Replacement refs,
+external alternates, object-injection artifacts, symlinks, special or hardlinked files,
+unexpected descendants, executable hooks, and hooks other than non-executable `*.sample`
+files are rejected. Local configuration keys and values must match the inert repository and
+exact origin metadata. Blocked partial source is never deleted, reset, or cleaned and remains
+available for inspection; only the fail-closed provenance report may be replaced.
 
 Provenance always labels URL, tag, and SHA as expected. It records an observed commit
 only after the official remote, peeled tag, and detached HEAD all match. A successful
-HEAD match is followed by a fresh no-follow inspection of the actual checkout; symlinks
-and non-regular tree entries block provenance before `identity_verified` or an observed
-commit can be recorded. A successful identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains
+HEAD match is followed by a fresh no-follow inspection of the actual checkout. Only the
+source root's own `.git` administration directory is excluded: every nested `.git` path,
+including a symlink, is rejected before it is followed or read. All other symlinks, special
+entries, and hardlinked regular files also block provenance before `identity_verified` or
+an observed commit can be recorded. A successful identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains
 `BLOCKED_REQUIREMENTS`, and R3 native Agent/DDS remains `NOT_RUN`.
 
 This software job performs no real fetch, CMake, submodule operation, Agent build,

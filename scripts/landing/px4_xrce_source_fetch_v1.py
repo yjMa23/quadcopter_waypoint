@@ -175,7 +175,7 @@ def _git(source: Path, args: Sequence[str], timeout: float = 30.0) -> str:
 
 
 def _validate_git_admin(source: Path) -> None:
-    """Reject links, external object stores, unsafe hooks, and unknown admin entries."""
+    """Accept only bounded native Git metadata and reject injection mechanisms."""
     git_dir = source / ".git"
     try:
         if not stat.S_ISDIR(git_dir.lstat().st_mode):
@@ -183,8 +183,9 @@ def _validate_git_admin(source: Path) -> None:
     except FileNotFoundError:
         raise Blocked("missing Git admin directory") from None
 
-    allowed_top = {"FETCH_HEAD", "HEAD", "ORIG_HEAD", "config", "description", "hooks",
+    allowed_top = {"FETCH_HEAD", "HEAD", "ORIG_HEAD", "branches", "config", "description", "hooks",
                    "index", "info", "logs", "objects", "packed-refs", "refs", "shallow"}
+    top_directories = {"branches", "hooks", "info", "logs", "objects", "refs"}
     for entry in git_dir.iterdir():
         if entry.name not in allowed_top:
             raise Blocked(f"unexpected Git admin artifact: {entry.name}")
@@ -194,39 +195,78 @@ def _validate_git_admin(source: Path) -> None:
                 (stat.S_ISREG(mode) and entry.lstat().st_nlink != 1)):
             raise Blocked(f"unsafe Git admin entry: {entry.relative_to(git_dir)}")
 
-    for name in ("alternates", "http-alternates"):
-        if (git_dir / "objects" / "info" / name).exists():
-            raise Blocked(f"external object store rejected: {name}")
-    hooks = git_dir / "hooks"
-    if hooks.exists():
-        for hook in hooks.iterdir():
-            mode = hook.lstat().st_mode
-            if (not stat.S_ISREG(mode) or not hook.name.endswith(".sample") or
-                    mode & 0o111):
-                raise Blocked(f"unsafe Git hook: {hook.name}")
+        relative = entry.relative_to(git_dir)
+        parts = relative.parts
+        if len(parts) == 1:
+            expected_directory = entry.name in top_directories
+            if expected_directory != stat.S_ISDIR(mode):
+                raise Blocked(f"unexpected Git admin type: {relative}")
+            continue
+        if parts[:2] == ("objects", "info") and len(parts) == 3 and \
+                parts[2] in {"alternates", "http-alternates"}:
+            raise Blocked(f"external object store rejected: {parts[2]}")
+        accepted = False
+        if parts[0] == "hooks":
+            accepted = (len(parts) == 2 and stat.S_ISREG(mode) and
+                        parts[1].endswith(".sample") and not mode & 0o111)
+        elif parts[0] == "info":
+            accepted = len(parts) == 2 and parts[1] == "exclude"
+        elif parts[0] == "refs":
+            # Replacement refs alter object identity and are never a native fetch result.
+            accepted = (len(parts) >= 2 and parts[1] in {"heads", "tags", "remotes"} and
+                        all(part not in {"", ".", ".."} for part in parts[2:]))
+        elif parts[0] == "logs":
+            accepted = (parts == ("logs", "HEAD") or
+                        (len(parts) >= 3 and parts[1] == "refs" and
+                         parts[2] in {"heads", "remotes"}))
+        elif parts[0] == "objects":
+            if len(parts) == 2:
+                accepted = parts[1] in {"info", "pack"} or _is_hex(parts[1], 2)
+            elif parts[1] == "pack" and len(parts) == 3:
+                name = parts[2]
+                accepted = (name.startswith("pack-") and
+                            name.rsplit(".", 1)[-1] in {"pack", "idx", "rev"} and
+                            _is_hex(name[5:].split(".", 1)[0], 40))
+            elif parts[1] == "info" and len(parts) == 3:
+                accepted = parts[2] in {"packs", "commit-graph"}
+            elif _is_hex(parts[1], 2) and len(parts) == 3:
+                accepted = _is_hex(parts[2], 38)
+            else:
+                accepted = False
+        if not accepted:
+            raise Blocked(f"unexpected Git admin artifact: {relative}")
+
+
+def _is_hex(value: str, length: int) -> bool:
+    """Return whether value is an exact-length lowercase hexadecimal component."""
+    return len(value) == length and all(character in "0123456789abcdef" for character in value)
 
 
 def _validate_source_tree(source: Path) -> None:
-    """Inspect the checked-out tree with lstat and reject links or special entries."""
+    """Reject nested Git admins, links, special files, and hardlinks after checkout."""
     for entry in source.rglob("*"):
         if entry.parent == source and entry.name == ".git":
             continue
-        if ".git" in entry.relative_to(source).parts:
-            continue
+        relative = entry.relative_to(source)
+        if ".git" in relative.parts:
+            raise Blocked(f"nested .git rejected: {relative}")
         mode = entry.lstat().st_mode
         if (stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)) or
                 (stat.S_ISREG(mode) and entry.lstat().st_nlink != 1)):
-            raise Blocked(f"unsafe checked-out entry: {entry.relative_to(source)}")
+            raise Blocked(f"unsafe checked-out entry: {relative}")
 
 
 def _validate_local_config(source: Path) -> None:
-    """Reject repository-local behavior beyond Git's inert initialization keys."""
+    """Require exact inert repository values and the fixed origin configuration."""
     output = _git(source, ["config", "--local", "--null", "--list"])
-    allowed = {"core.repositoryformatversion", "core.filemode", "core.bare",
-               "core.logallrefupdates", "remote.origin.url", "remote.origin.fetch"}
+    allowed = {"core.repositoryformatversion": {"0"}, "core.filemode": {"true", "false"},
+               "core.bare": {"false"}, "core.logallrefupdates": {"true"},
+               "remote.origin.url": {URL},
+               "remote.origin.fetch": {"+refs/heads/*:refs/remotes/origin/*"}}
     for record in filter(None, output.split("\0")):
-        key = record.split("\n", 1)[0].lower()
-        if key not in allowed:
+        key, separator, value = record.partition("\n")
+        key = key.lower()
+        if not separator or key not in allowed or value not in allowed[key]:
             raise Blocked(f"unsafe local Git configuration: {key}")
 
 
@@ -250,9 +290,8 @@ def _validate_existing_root(root: Path) -> None:
         git_dir = source / ".git"
         if not source.is_dir() or git_dir.is_symlink() or not git_dir.is_dir():
             raise Blocked("partial source is not a Git staging directory")
-        for child in source.rglob("*"):
-            if child.is_symlink():
-                raise Blocked("symlink in partial source")
+        # This complete audit occurs before any Git command reads preserved state.
+        _validate_git_admin(source)
 
 
 def _base_report(status: str, reason: str = "") -> dict:
