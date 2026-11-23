@@ -1,0 +1,61 @@
+{
+  "airframe_scope": "TRANSPORT_TEST_AIRFRAME_ONLY",
+  "experiments": {
+    "physics_samples": 0,
+    "policy_inference": 0,
+    "rl_attempts": 0,
+    "training": 0
+  },
+  "final_method": "NOT_COMPLETE",
+  "goal": "PX4_SITL_ENVIRONMENT_QUALIFICATION_V1",
+  "native_build": "NOT_RUN",
+  "native_transport": "NOT_RUN",
+  "observations": {
+    "executables": {
+      "MicroXRCEAgent": null,
+      "gz": null,
+      "px4": null,
+      "ros2": null
+    },
+    "os": {
+      "id": "ubuntu",
+      "kernel": "6.8.0-149-generic",
+      "pretty_name": "Ubuntu 22.04.5 LTS",
+      "version_id": "22.04"
+    },
+    "ros_humble_setup": {
+      "environment_distro": null,
+      "path": "/opt/ros/humble/setup.bash",
+      "present": true
+    },
+    "source_dirs_explicit": [],
+    "source_heads": {
+      "agent": null,
+      "px4": null,
+      "px4_msgs": null
+    }
+  },
+  "pinned_revisions": {
+    "agent": "73622810d984349b80bbac0ef55fc0b694d62222",
+    "px4": "6ea3539157ca358c70a515878b77077af7d4611d",
+    "px4_msgs": "392e831c1f659429ca83902e66820d7094591410"
+  },
+  "schema_version": 1,
+  "sitl_flight": "NOT_RUN",
+  "source_components": {
+    "agent": "MISSING",
+    "px4": "MISSING",
+    "px4_msgs": "MISSING"
+  },
+  "source_identity_status": "MISSING",
+  "terminal_handover": "NOT_RUN",
+  "unmet_prerequisites": [
+    "Pinned local PX4, px4_msgs, and Agent source checkouts are not all verified.",
+    "ros2 is absent from the current PATH.",
+    "px4 is absent from the current PATH.",
+    "MicroXRCEAgent is absent from the current PATH.",
+    "gz is absent from the current PATH.",
+    "No native build was performed by this preflight.",
+    "DDS transport, genuine PX4 telemetry, SITL flight, and terminal handover were not run."
+  ]
+}
