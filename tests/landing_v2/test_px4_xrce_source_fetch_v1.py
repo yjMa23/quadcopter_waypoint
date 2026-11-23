@@ -35,6 +35,27 @@ class FetchRunnerTests(unittest.TestCase):
         self.assertEqual((result["GIT_CONFIG_NOSYSTEM"], result["GIT_CONFIG_GLOBAL"],
                           result["GIT_TERMINAL_PROMPT"]), ("1", "/dev/null", "0"))
 
+    def test_environment_removes_git_injection(self):
+        """Numbered config and executable injection cannot reach child Git."""
+        result = MODULE.git_environment({"PATH": "/bin", "GIT_CONFIG_KEY_0": "url.x.insteadOf",
+                                         "GIT_SSH_COMMAND": "evil"})
+        self.assertEqual(result["PATH"], "/bin")
+        self.assertNotIn("GIT_CONFIG_KEY_0", result)
+        self.assertNotIn("GIT_SSH_COMMAND", result)
+
+    def test_local_config_rejects_transport_rewrite(self):
+        """A repository-local URL rewrite is rejected before fetch."""
+        with mock.patch.object(MODULE, "_git", return_value="url.ssh://evil/.insteadof\nhttps://github.com/"):
+            with self.assertRaisesRegex(MODULE.Blocked, "unsafe local"):
+                MODULE._validate_local_config(Path("/unused"))
+
+    def test_owner_mismatch_rejected(self):
+        """Execution directories owned by another uid fail closed."""
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(MODULE.os, "fstat", return_value=mock.Mock(st_uid=-1)):
+            with self.assertRaisesRegex(MODULE.Blocked, "not owned"):
+                MODULE._open_owned_directory(Path(tmp))
+
     def test_symlink_ancestor_rejected(self):
         """A symlink anywhere below the repository root fails closed."""
         with tempfile.TemporaryDirectory() as tmp:
@@ -78,7 +99,7 @@ class FetchRunnerTests(unittest.TestCase):
             repo = Path(tmp)
             source = repo / MODULE.RELATIVE_ROOT / "source"
             (source / ".git").mkdir(parents=True)
-            outputs = iter([MODULE.URL, "", "0" * 40])
+            outputs = iter(["core.repositoryformatversion\n0", MODULE.URL, "", "0" * 40])
             with mock.patch.object(MODULE.shutil, "disk_usage", return_value=mock.Mock(free=MODULE.MIN_FREE)), \
                     mock.patch.object(MODULE, "_git", side_effect=lambda *args, **kwargs: next(outputs)):
                 result = MODULE.execute(repo)
@@ -128,7 +149,8 @@ class FetchRunnerTests(unittest.TestCase):
             repo = Path(tmp)
             source = repo / MODULE.RELATIVE_ROOT / "source"
             (source / ".git").mkdir(parents=True)
-            outputs = iter([MODULE.URL, "", MODULE.COMMIT, "", MODULE.COMMIT])
+            outputs = iter(["core.repositoryformatversion\n0", MODULE.URL, "", MODULE.COMMIT,
+                            "", MODULE.COMMIT])
             with mock.patch.object(MODULE.shutil, "disk_usage", return_value=mock.Mock(free=MODULE.MIN_FREE)), \
                     mock.patch.object(MODULE, "_git", side_effect=lambda *args, **kwargs: next(outputs)):
                 result = MODULE.execute(repo)

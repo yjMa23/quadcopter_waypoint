@@ -14,6 +14,14 @@ Git configuration and prompts are isolated. The one fetch is bounded to 300 seco
 combined output is bounded to 256 KiB, with process-group cleanup. Failures and partial
 source are preserved for inspection, never reset, cleaned, or deleted.
 
+Execution requires every staging directory to be owned by the invoking effective user.
+Directory creation and report replacement use no-follow directory handles so an ancestor
+rename cannot redirect writes. All inherited Git variables are removed, system/global
+configuration is disabled, and existing local configuration is accepted only for inert
+repository and exact origin metadata. The fetch uses the literal official HTTPS URL and
+an HTTPS-only protocol policy; local rewrites, proxies, helpers, hooks, and filters fail
+closed before network access.
+
 Provenance always labels URL, tag, and SHA as expected. It records an observed commit
 only after the official remote, peeled tag, and detached HEAD all match. A successful
 identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains

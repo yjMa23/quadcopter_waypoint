@@ -33,9 +33,13 @@ def pinned_source_plan() -> dict:
 
 def git_environment(input_env: dict) -> dict:
     """Copy an environment and disable system/global Git config and prompting."""
-    result = dict(input_env)
+    # Git accepts configuration injection through several numbered and legacy
+    # environment variables, so retaining arbitrary GIT_* values is unsafe.
+    result = {key: value for key, value in input_env.items()
+              if not key.startswith("GIT_")}
     result.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
-                   "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"})
+                   "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
+                   "GIT_OPTIONAL_LOCKS": "0", "GIT_CONFIG_COUNT": "0"})
     return result
 
 
@@ -71,6 +75,34 @@ def dedicated_root(repo: Path) -> Path:
     root = repo / RELATIVE_ROOT
     _validate_chain(root, allow_missing=True)
     return root
+
+
+def _open_owned_directory(path: Path, create: bool = False) -> int:
+    """Open an absolute directory through no-follow dirfds and require current ownership."""
+    if not path.is_absolute():
+        raise Blocked("path is not absolute")
+    fd = os.open(path.anchor, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        for part in path.parts[1:]:
+            try:
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
+                                os.O_CLOEXEC, dir_fd=fd)
+            except FileNotFoundError:
+                if not create:
+                    raise Blocked(f"missing path component: {part}") from None
+                os.mkdir(part, mode=0o700, dir_fd=fd)
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW |
+                                os.O_CLOEXEC, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        if os.fstat(fd).st_uid != os.geteuid():
+            raise Blocked("execution root is not owned by the current owner")
+        return fd
+    except (OSError, Blocked) as exc:
+        os.close(fd)
+        if isinstance(exc, Blocked):
+            raise
+        raise Blocked(f"unsafe directory path: {exc}") from exc
 
 
 def _kill_group(process: subprocess.Popen) -> None:
@@ -139,9 +171,21 @@ def _git(source: Path, args: Sequence[str], timeout: float = 30.0) -> str:
         raise Blocked("malformed Git output") from exc
 
 
+def _validate_local_config(source: Path) -> None:
+    """Reject repository-local behavior beyond Git's inert initialization keys."""
+    output = _git(source, ["config", "--local", "--null", "--list"])
+    allowed = {"core.repositoryformatversion", "core.filemode", "core.bare",
+               "core.logallrefupdates", "remote.origin.url", "remote.origin.fetch"}
+    for record in filter(None, output.split("\0")):
+        key = record.split("\n", 1)[0].lower()
+        if key not in allowed:
+            raise Blocked(f"unsafe local Git configuration: {key}")
+
+
 def _validate_existing_root(root: Path) -> None:
     """Accept only empty roots or recognizable partial staging without symlinks."""
-    _validate_chain(root)
+    if not str(root).startswith("/proc/self/fd/"):
+        _validate_chain(root)
     if not root.is_dir():
         raise Blocked("dedicated root is not a directory")
     allowed = {"source", "provenance.json"}
@@ -153,8 +197,10 @@ def _validate_existing_root(root: Path) -> None:
         raise Blocked("report is not a regular file")
     source = root / "source"
     if source.exists():
-        _validate_chain(source)
-        if not source.is_dir() or not (source / ".git").is_dir():
+        if not str(root).startswith("/proc/self/fd/"):
+            _validate_chain(source)
+        git_dir = source / ".git"
+        if not source.is_dir() or git_dir.is_symlink() or not git_dir.is_dir():
             raise Blocked("partial source is not a Git staging directory")
         for child in source.rglob("*"):
             if child.is_symlink():
@@ -172,45 +218,64 @@ def _base_report(status: str, reason: str = "") -> dict:
             "policy_inference": 0, "rl_episodes": 0, "physics_samples": 0, "training": 0}
 
 
-def _write_report(root: Path, report: Mapping) -> None:
+def _write_report(root: Path, report: Mapping, root_fd: int | None = None) -> None:
     """Atomically write a regular provenance file after no-follow validation."""
-    target = root / "provenance.json"
-    if target.exists() and (target.is_symlink() or not target.is_file()):
-        raise Blocked("unsafe report target")
-    fd, temporary = tempfile.mkstemp(prefix=".provenance-", dir=root)
+    owned_fd = root_fd is None
+    root_fd = _open_owned_directory(root) if root_fd is None else root_fd
+    temporary = f".provenance-{os.getpid()}-{time.monotonic_ns()}"
     try:
+        try:
+            existing = os.stat("provenance.json", dir_fd=root_fd, follow_symlinks=False)
+            if not stat.S_ISREG(existing.st_mode):
+                raise Blocked("unsafe report target")
+        except FileNotFoundError:
+            pass
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=root_fd)
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(dict(report), stream, sort_keys=True, indent=2)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, target)
+        os.replace(temporary, "provenance.json", src_dir_fd=root_fd, dst_dir_fd=root_fd)
     finally:
         try:
-            os.unlink(temporary)
+            os.unlink(temporary, dir_fd=root_fd)
         except FileNotFoundError:
             pass
+        if owned_fd:
+            os.close(root_fd)
 
 
 def execute(repo: Path) -> dict:
     """Acquire exactly one pinned tag, verify its peeled identity, and check it out detached."""
     root = dedicated_root(repo)
-    root.mkdir(parents=True, exist_ok=True)
-    _validate_existing_root(root)
-    if shutil.disk_usage(root).free < MIN_FREE:
-        raise Blocked("less than 5 GiB free")
-    source = root / "source"
-    source.mkdir(exist_ok=True)
+    root_fd = _open_owned_directory(root, create=True)
     try:
+        _validate_existing_root(Path(f"/proc/self/fd/{root_fd}"))
+        if shutil.disk_usage(root_fd).free < MIN_FREE:
+            raise Blocked("less than 5 GiB free")
+        try:
+            os.mkdir("source", mode=0o700, dir_fd=root_fd)
+        except FileExistsError:
+            pass
+        source_fd = os.open("source", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                            dir_fd=root_fd)
+        if os.fstat(source_fd).st_uid != os.geteuid():
+            os.close(source_fd)
+            raise Blocked("source is not owner-owned")
+        source = Path(f"/proc/self/fd/{source_fd}")
         if not (source / ".git").exists():
             if any(source.iterdir()):
                 raise Blocked("foreign source content")
             _git(source, ["init"])
             _git(source, ["remote", "add", "origin", URL])
+        _validate_local_config(source)
         if _git(source, ["remote", "get-url", "origin"]) != URL:
             raise Blocked("wrong remote")
         # The only network-capable command is a single, explicitly pinned tag fetch.
-        _git(source, ["fetch", "--no-tags", "--depth=1", "origin",
+        _git(source, ["-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+                      "fetch", "--no-tags", "--depth=1", URL,
                       f"refs/tags/{TAG}:refs/tags/{TAG}"], timeout=FETCH_TIMEOUT)
         peeled = _git(source, ["rev-parse", "--verify", f"refs/tags/{TAG}^{{commit}}"])
         if peeled != COMMIT:
@@ -222,12 +287,19 @@ def execute(repo: Path) -> dict:
         report = _base_report("BLOCKED", "source identity verified; qualification remains blocked")
         report.update({"identity_verified": True, "observed_commit": head,
                        "observed_url": URL, "observed_tag": TAG})
-        _write_report(root, report)
+        _write_report(root, report, root_fd)
+        os.close(source_fd)
         return report
     except Blocked as exc:
         report = _base_report("BLOCKED", str(exc))
-        _write_report(root, report)
+        _write_report(root, report, root_fd)
         return report
+    finally:
+        try:
+            os.close(source_fd)
+        except (NameError, OSError):
+            pass
+        os.close(root_fd)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
