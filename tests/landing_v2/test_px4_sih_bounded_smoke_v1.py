@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 MODULE_PATH = Path(__file__).parents[2] / "scripts/landing/px4_sih_bounded_smoke_v1.py"
 SPEC = importlib.util.spec_from_file_location("px4_sih_bounded_smoke_v1", MODULE_PATH)
@@ -59,6 +60,13 @@ class BoundedSihTests(unittest.TestCase):
         environment = {"PATH": "", "PYTHONUNBUFFERED": "1"}
         return runner.supervise([sys.executable, "-c", code], self.target, environment,
                                 max_seconds=seconds, max_output_bytes=cap)
+
+    def stubborn_tree(self) -> str:
+        """Return a fake parent that creates a TERM-ignoring pipe holder."""
+        return ("import os,signal,time\n"
+                "signal.signal(signal.SIGTERM,signal.SIG_IGN)\n"
+                "if os.fork()==0:\n time.sleep(10)\n"
+                "else:\n os.write(1,b'ready')\n time.sleep(10)\n")
 
     def test_import_is_safe_and_default_is_preflight(self) -> None:
         """Import must not launch a child and empty CLI arguments select preflight."""
@@ -159,6 +167,80 @@ class BoundedSihTests(unittest.TestCase):
                 "else:\n time.sleep(.05)\n")
         result = self.synthetic(code, seconds=0.15)
         self.assertIn("SIGKILL", result["termination_trace"])
+        self.assertTrue(result["cleanup"]["complete"])
+
+    def test_selector_failure_cleans_stubborn_session(self) -> None:
+        """A register exception kills the launched session and is reported."""
+        real_selector = runner.selectors.DefaultSelector()
+
+        def fail_register(*args, **kwargs):
+            """Allow the fake child to fork before injecting registration failure."""
+            time.sleep(0.1)
+            raise RuntimeError("injected register failure")
+
+        with mock.patch.object(real_selector, "register", side_effect=fail_register), \
+                mock.patch.object(runner.selectors, "DefaultSelector", return_value=real_selector):
+            result = self.synthetic(self.stubborn_tree())
+        self.assertEqual("supervision_error", result["stop_reason"])
+        self.assertEqual("RuntimeError", result["exception"]["type"])
+        self.assertIn("SIGKILL", result["termination_trace"])
+        self.assertIsNotNone(result["returncode"])
+        self.assertTrue(result["cleanup"]["complete"])
+        self.assertLessEqual(result["bytes_retained"]["total"], 4096)
+
+    def test_supervision_error_from_select_is_bounded(self) -> None:
+        """A select exception cannot escape or leave the synthetic tree alive."""
+        real_selector = runner.selectors.DefaultSelector()
+
+        def fail_select(*args, **kwargs):
+            """Delay fault injection until the descendant has joined the session."""
+            time.sleep(0.1)
+            raise OSError("injected select failure")
+
+        with mock.patch.object(real_selector, "select", side_effect=fail_select), \
+                mock.patch.object(runner.selectors, "DefaultSelector", return_value=real_selector):
+            result = self.synthetic(self.stubborn_tree())
+        self.assertEqual("OSError", result["exception"]["type"])
+        self.assertIn("SIGKILL", result["termination_trace"])
+        self.assertTrue(result["cleanup"]["complete"])
+        self.assertLess(result["duration_seconds"], 2.0)
+
+    def test_read_failure_cleans_stubborn_session(self) -> None:
+        """An os.read exception is structured after TERM/KILL cleanup."""
+        with mock.patch.object(runner, "_read_pipe", side_effect=OSError("injected read failure")):
+            result = self.synthetic(self.stubborn_tree())
+        self.assertEqual("supervision_error", result["stop_reason"])
+        self.assertEqual("OSError", result["exception"]["type"])
+        self.assertIn("SIGKILL", result["termination_trace"])
+        self.assertTrue(result["cleanup"]["complete"])
+        self.assertLessEqual(result["bytes_retained"]["total"], 4096)
+
+    def test_spawn_failure_does_not_stop_any_group(self) -> None:
+        """A Popen failure returns JSON-safe state without unrelated cleanup."""
+        with mock.patch.object(runner.subprocess, "Popen", side_effect=OSError("spawn denied")), \
+                mock.patch.object(runner, "_stop_group") as stop_group:
+            result = self.synthetic("pass")
+        stop_group.assert_not_called()
+        self.assertFalse(result["process_started"])
+        self.assertEqual("NOT_QUALIFIED", result["verdict"])
+        self.assertEqual([], result["termination_trace"])
+        self.assertEqual([], result["cleanup"]["remaining_session_members"])
+        json.loads(runner.stable_json(result))
+
+    def test_selector_close_failure_is_structured(self) -> None:
+        """A close fault is retained as a supervision error, not raised."""
+        real_selector = runner.selectors.DefaultSelector()
+
+        def fail_close():
+            """Close the real descriptor before injecting the synthetic fault."""
+            real_selector.__class__.close(real_selector)
+            raise OSError("injected close failure")
+
+        with mock.patch.object(real_selector, "close", side_effect=fail_close), \
+                mock.patch.object(runner.selectors, "DefaultSelector", return_value=real_selector):
+            result = self.synthetic("print('done')")
+        self.assertEqual("supervision_error", result["stop_reason"])
+        self.assertEqual("OSError", result["exception"]["type"])
         self.assertTrue(result["cleanup"]["complete"])
 
     def test_stable_json_is_canonical(self) -> None:

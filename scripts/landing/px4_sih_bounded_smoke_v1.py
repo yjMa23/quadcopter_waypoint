@@ -233,6 +233,11 @@ def _stop_group(process: subprocess.Popen[bytes], trace: list[str]) -> None:
             time.sleep(0.01)
 
 
+def _read_pipe(file_descriptor: int) -> bytes:
+    """Read one bounded chunk from a ready nonblocking output pipe."""
+    return os.read(file_descriptor, 65536)
+
+
 def evaluate_evidence(output: bytes, returncode: int | None, stop_reason: str | None,
                       cleanup_complete: bool) -> dict[str, Any]:
     """Classify untrusted console clues without treating printed claims as proof."""
@@ -260,21 +265,28 @@ def evaluate_evidence(output: bytes, returncode: int | None, stop_reason: str | 
 
 def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_seconds: float = MAX_SECONDS,
               max_output_bytes: int = MAX_OUTPUT_BYTES) -> dict[str, Any]:
-    """Launch without a PTY and supervise both streams under one byte/time cap."""
+    """Launch and fail-closed supervise one process session within fixed caps."""
     started = time.monotonic()
-    process = subprocess.Popen(argv, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
-    selector = selectors.DefaultSelector()
+    process: subprocess.Popen[bytes] | None = None
+    selector: selectors.BaseSelector | None = None
     captured = {"stdout": bytearray(), "stderr": bytearray()}
     observed = {"stdout": 0, "stderr": 0}
-    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
-        if stream is None:
-            raise RuntimeError(f"missing {name} pipe")
-        os.set_blocking(stream.fileno(), False)
-        selector.register(stream, selectors.EVENT_READ, name)
-    stop_reason = None
+    stop_reason: str | None = None
     trace: list[str] = []
+    exception: dict[str, str] | None = None
+    cleanup_errors: list[dict[str, str]] = []
+    returncode: int | None = None
+
     try:
+        process = subprocess.Popen(argv, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                   start_new_session=True)
+        selector = selectors.DefaultSelector()
+        for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+            if stream is None:
+                raise RuntimeError(f"missing {name} pipe")
+            os.set_blocking(stream.fileno(), False)
+            selector.register(stream, selectors.EVENT_READ, name)
         while selector.get_map():
             remaining = max_seconds - (time.monotonic() - started)
             if remaining <= 0:
@@ -282,7 +294,7 @@ def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_secon
                 break
             events = selector.select(min(0.05, remaining))
             for key, _ in events:
-                chunk = os.read(key.fileobj.fileno(), 65536)
+                chunk = _read_pipe(key.fileobj.fileno())
                 if not chunk:
                     selector.unregister(key.fileobj)
                     continue
@@ -304,32 +316,79 @@ def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_secon
                 continue
         if stop_reason or _session_members(process.pid):
             _stop_group(process, trace)
+    except Exception as exc:
+        stop_reason = "supervision_error"
+        exception = {"type": type(exc).__name__, "message": str(exc)}
+        # Once Popen succeeds, every exceptional path must stop only that new
+        # session before descriptor cleanup can obscure the original failure.
+        if process is not None:
+            try:
+                _stop_group(process, trace)
+            except Exception as cleanup_exc:
+                cleanup_errors.append({"operation": "stop_group", "type": type(cleanup_exc).__name__,
+                                       "message": str(cleanup_exc)})
     finally:
-        selector.close()
-        for stream in (process.stdout, process.stderr):
-            if stream:
-                stream.close()
-    try:
-        returncode = process.wait(timeout=GRACE_SECONDS)
-    except subprocess.TimeoutExpired:
-        _stop_group(process, trace)
+        if selector is not None:
+            try:
+                selector.close()
+            except Exception as cleanup_exc:
+                if exception is None:
+                    stop_reason = "supervision_error"
+                    exception = {"type": type(cleanup_exc).__name__, "message": str(cleanup_exc)}
+                cleanup_errors.append({"operation": "selector_close",
+                                       "type": type(cleanup_exc).__name__, "message": str(cleanup_exc)})
+        if process is not None:
+            for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except Exception as cleanup_exc:
+                        if exception is None:
+                            stop_reason = "supervision_error"
+                            exception = {"type": type(cleanup_exc).__name__, "message": str(cleanup_exc)}
+                        cleanup_errors.append({"operation": f"{name}_close",
+                                               "type": type(cleanup_exc).__name__,
+                                               "message": str(cleanup_exc)})
+
+    if process is not None:
         try:
             returncode = process.wait(timeout=GRACE_SECONDS)
         except subprocess.TimeoutExpired:
-            returncode = None
-    members = _session_members(process.pid)
+            try:
+                _stop_group(process, trace)
+            except Exception as cleanup_exc:
+                cleanup_errors.append({"operation": "wait_stop_group",
+                                       "type": type(cleanup_exc).__name__, "message": str(cleanup_exc)})
+            try:
+                returncode = process.wait(timeout=GRACE_SECONDS)
+            except Exception as cleanup_exc:
+                if exception is None:
+                    stop_reason = "supervision_error"
+                    exception = {"type": type(cleanup_exc).__name__, "message": str(cleanup_exc)}
+                cleanup_errors.append({"operation": "wait", "type": type(cleanup_exc).__name__,
+                                       "message": str(cleanup_exc)})
+        except Exception as cleanup_exc:
+            if exception is None:
+                stop_reason = "supervision_error"
+                exception = {"type": type(cleanup_exc).__name__, "message": str(cleanup_exc)}
+            cleanup_errors.append({"operation": "wait", "type": type(cleanup_exc).__name__,
+                                   "message": str(cleanup_exc)})
+    members = _session_members(process.pid) if process is not None else []
     retained = bytes(captured["stdout"] + captured["stderr"])
-    evidence = evaluate_evidence(retained, returncode, stop_reason, not members)
+    cleanup_complete = process is None or (not members and returncode is not None)
+    evidence = evaluate_evidence(retained, returncode, stop_reason, cleanup_complete)
     return {
         "duration_seconds": round(time.monotonic() - started, 6), "returncode": returncode,
         "exit_signal": -returncode if returncode is not None and returncode < 0 else None,
-        "stop_reason": stop_reason, "termination_trace": trace,
+        "process_started": process is not None, "stop_reason": stop_reason,
+        "exception": exception, "termination_trace": trace,
         "bytes_observed": observed | {"total": observed["stdout"] + observed["stderr"]},
         "bytes_retained": {"stdout": len(captured["stdout"]), "stderr": len(captured["stderr"]),
                            "total": len(retained)},
         "truncated": observed["stdout"] + observed["stderr"] > len(retained),
         "output": {name: bytes(value).decode("utf-8", "replace") for name, value in captured.items()},
-        "cleanup": {"remaining_session_members": members, "complete": not members},
+        "cleanup": {"remaining_session_members": members, "complete": cleanup_complete,
+                    "errors": cleanup_errors},
         "evidence": evidence, "verdict": "NOT_QUALIFIED",
     }
 
@@ -344,7 +403,8 @@ def execute() -> dict[str, Any]:
     environment = os.environ.copy()
     environment.update(contract["environment"])
     gate["attempt"] = supervise(contract["argv"], Path(contract["cwd"]), environment)
-    gate["status"] = "COMPLETED"
+    gate["status"] = ("BLOCKED" if not gate["attempt"]["process_started"]
+                      or gate["attempt"]["stop_reason"] == "supervision_error" else "COMPLETED")
     gate["verdict"] = gate["attempt"]["verdict"]
     return gate
 
@@ -361,7 +421,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """Print one canonical report and fail closed unless the selected mode qualifies."""
     args = parse_args(argv)
-    report = execute() if args.execute else preflight()
+    try:
+        report = execute() if args.execute else preflight()
+    except Exception as exc:
+        report = {
+            "schema_version": 1, "goal": "PX4_NONINTERACTIVE_SIH_LOG_BOUNDED_SMOKE_V1",
+            "mode": "EXECUTE" if args.execute else "PREFLIGHT", "status": "BLOCKED",
+            "verdict": "NOT_QUALIFIED", "stop_reason": "supervision_error",
+            "exception": {"type": type(exc).__name__, "message": str(exc)},
+            "final_method": "NOT_COMPLETE",
+        }
     sys.stdout.write(stable_json(report))
     return 0 if report["status"] == "QUALIFIED" or report["verdict"] == "SIH_SMOKE_PASS" else 2
 

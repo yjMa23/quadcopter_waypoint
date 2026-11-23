@@ -47,7 +47,18 @@ Canonical JSON records the exact argv/cwd/environment overlay, observed
 identities, failed gates, per-stream and total observed/retained bytes,
 truncation, stop reason, exit status or signal, termination trace, descendant
 cleanup, and verdict. Preflight and runtime are always `NOT_QUALIFIED`. The
-report records console clues for the `simulator_sih` module, simulator
+same fail-closed contract covers spawn and supervision exceptions. A `Popen`
+failure is reported as structured `BLOCKED`/`NOT_QUALIFIED` state with
+`process_started=false`; it has no process session to signal and never causes
+an unrelated process-group kill. After a successful spawn, exceptions from
+pipe setup, selector registration or selection, reads, unregister/close, or
+wait trigger bounded session `SIGTERM`/`SIGKILL` cleanup. The report preserves
+the original exception type and message, `supervision_error` stop reason,
+return code, cleanup errors, and remaining-session evidence. Cleanup failures
+cannot replace the original exception or escape as a traceback. Any exception
+or incomplete cleanup remains `NOT_QUALIFIED` and can never prove SIH.
+
+The report records console clues for the `simulator_sih` module, simulator
 connection, and nonzero time/step/update values, but stdout and stderr are
 controlled by the launched process and cannot authenticate PX4 internal state.
 Even a clean zero exit printing every expected marker therefore cannot pass.
