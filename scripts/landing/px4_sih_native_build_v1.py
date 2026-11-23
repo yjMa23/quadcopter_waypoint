@@ -21,6 +21,7 @@ MAX_WORKERS = 2
 BUILD_TIMEOUT = 1200
 CLONE_TIMEOUT = 300
 SUBMODULE_TIMEOUT = 900
+AUDIT_TIMEOUT = 120
 MIN_FREE_BYTES = 10 * 1024**3
 MIN_MEMORY_BYTES = 2 * 1024**3
 ALLOWED_ROOT_ENTRIES = {SOURCE_DIR, "audit.json", "build.log"}
@@ -164,10 +165,21 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
         elif not (source / ".git").exists():
             report["reason"] = "existing source is not a Git checkout"
             return report
+        remote = command(["git", "remote", "get-url", "origin"], AUDIT_TIMEOUT)
+        report["source_remote"] = remote.stdout.strip()
+        if remote.returncode or report["source_remote"] != SOURCE_URL:
+            report["reason"] = "source remote does not match frozen repository"
+            return report
         head = command(["git", "rev-parse", "HEAD"], 30)
         report["head"] = head.stdout.strip()
         if head.returncode or report["head"] != SOURCE_COMMIT:
             report["reason"] = "source HEAD does not match frozen commit"
+            return report
+        superproject_clean = command(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"], AUDIT_TIMEOUT)
+        report["superproject_status"] = superproject_clean.stdout
+        if superproject_clean.returncode or superproject_clean.stdout.strip():
+            report["reason"] = "superproject worktree is not clean"
             return report
         update = command(["git", "submodule", "update", "--init", "--recursive", "--jobs", str(MAX_WORKERS)],
                          SUBMODULE_TIMEOUT)
@@ -179,6 +191,14 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
         errors = parse_submodules(status.stdout)
         if status.returncode or errors:
             report.update(status="FAIL", reason="submodule gitlinks are not aligned", submodule_errors=errors)
+            return report
+        submodules_clean = command(
+            ["git", "submodule", "foreach", "--quiet", "--recursive",
+             'test -z "$(git status --porcelain=v1 --untracked-files=all)"'],
+            AUDIT_TIMEOUT,
+        )
+        if submodules_clean.returncode:
+            report.update(status="FAIL", reason="submodule worktree is not clean")
             return report
         # This is build-only `make px4_sitl_default`; no SIH launch target is permitted.
         built = command(["make", "-j", str(MAX_WORKERS), "px4_sitl_default"], BUILD_TIMEOUT)

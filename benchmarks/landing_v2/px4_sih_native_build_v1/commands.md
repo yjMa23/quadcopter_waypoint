@@ -13,9 +13,10 @@ The owner alone may explicitly run the guarded build:
 ```
 
 The runner performs the equivalent bounded audit sequence only after its
-preflight checks: `git rev-parse HEAD`, pinned recursive `git submodule update`,
-`git submodule status --recursive`, and build-only `make px4_sitl_default`.
-It never invokes the SIH launch target.
+preflight checks: `git remote get-url origin`, `git rev-parse HEAD`, clean
+superproject status, pinned recursive `git submodule update`, aligned gitlink
+status, recursive submodule worktree cleanliness, and build-only
+`make px4_sitl_default`. It never invokes the SIH launch target.
 
 Offline targeted verification:
 

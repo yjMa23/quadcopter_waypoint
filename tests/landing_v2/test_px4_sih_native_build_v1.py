@@ -20,9 +20,13 @@ REAL_CHECK_PREREQUISITES = MOD.check_prerequisites
 class FakeRun:
     """Record subprocess calls and return configured offline results."""
 
-    def __init__(self, root, head=MOD.SOURCE_COMMIT, submodules=" 1234567 modules/a (heads/main)\n", build=0):
+    def __init__(self, root, head=MOD.SOURCE_COMMIT, submodules=" 1234567 modules/a (heads/main)\n",
+                 build=0, remote=MOD.SOURCE_URL, superproject_status="", submodules_clean=True):
         """Configure fake checkout responses and build status."""
         self.root, self.head, self.submodules, self.build = root, head, submodules, build
+        self.remote = remote
+        self.superproject_status = superproject_status
+        self.submodules_clean = submodules_clean
         self.calls = []
 
     def __call__(self, argv, **kwargs):
@@ -32,10 +36,16 @@ class FakeRun:
         if argv[:2] == ["git", "clone"]:
             (source / ".git").mkdir(parents=True)
         stdout, code = "", 0
-        if argv[:3] == ["git", "rev-parse", "HEAD"]:
+        if argv[:4] == ["git", "remote", "get-url", "origin"]:
+            stdout = self.remote + "\n"
+        elif argv[:3] == ["git", "rev-parse", "HEAD"]:
             stdout = self.head + "\n"
+        elif argv[:2] == ["git", "status"]:
+            stdout = self.superproject_status
         elif argv[:3] == ["git", "submodule", "status"]:
             stdout = self.submodules
+        elif argv[:3] == ["git", "submodule", "foreach"]:
+            code = 0 if self.submodules_clean else 1
         elif argv[0] == "make":
             code = self.build
             if not code:
@@ -174,6 +184,31 @@ class NativeBuildTests(unittest.TestCase):
         argvs = [call[0] for call in fake.calls]
         self.assertLess(argvs.index(["git", "rev-parse", "HEAD"]),
                         next(i for i, argv in enumerate(argvs) if argv[:3] == ["git", "submodule", "update"]))
+
+    def test_wrong_remote_blocks_before_head_and_build(self):
+        """An existing checkout must identify the exact frozen repository."""
+        self.checkout()
+        fake = FakeRun(self.root, remote="https://example.invalid/fork.git")
+        result = MOD.execute_build(fake)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(any(call[0][:2] == ["git", "rev-parse"] for call in fake.calls))
+        self.assertFalse(any(call[0][0] == "make" for call in fake.calls))
+
+    def test_dirty_superproject_blocks_before_submodules(self):
+        """Tracked or untracked superproject changes block acquisition and build."""
+        self.checkout()
+        fake = FakeRun(self.root, superproject_status=" M src/main.cpp\n")
+        result = MOD.execute_build(fake)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(any(call[0][:2] == ["git", "submodule"] for call in fake.calls))
+
+    def test_dirty_submodule_fails_before_build(self):
+        """A recursively dirty submodule cannot qualify a pinned native build."""
+        self.checkout()
+        fake = FakeRun(self.root, submodules_clean=False)
+        result = MOD.execute_build(fake)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertFalse(any(call[0][0] == "make" for call in fake.calls))
 
     def test_mismatched_head_stops_without_fetch(self):
         """Existing mismatched checkout is blocked and never fetched/repaired."""

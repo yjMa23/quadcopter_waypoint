@@ -8,18 +8,22 @@ execute the fixed ignored leaf.
 
 The source is frozen to the official
 `https://github.com/PX4/PX4-Autopilot.git` tag `v1.16.0`, peeled commit
-`6ea3539157ca358c70a515878b77077af7d4611d`. HEAD is checked before recursive
-submodule acquisition. Submodules must exactly match the superproject's pinned
-gitlinks. The only build is `make px4_sitl_default`; it does not start a
+`6ea3539157ca358c70a515878b77077af7d4611d`. The `origin` URL, HEAD, and clean
+superproject worktree are checked before recursive submodule acquisition.
+Submodules must exactly match the superproject's pinned gitlinks and every
+recursive submodule worktree must be clean. The only build is
+`make px4_sitl_default`; it does not start a
 simulator. The later official SIH procedure is documented at
 https://docs.px4.io/v1.16/en/sim_sih/index but is deliberately not run here.
 
 The runner fails closed. Missing tools, disk or memory, clone/network/SSL
-errors, timeouts and a mismatched HEAD are `BLOCKED`. Misaligned gitlinks,
-build failure, and a missing or non-executable artifact are `FAIL`. Only a real
+errors, timeouts, a mismatched repository/HEAD, and a dirty superproject are
+`BLOCKED`. Misaligned gitlinks, dirty submodules, build failure, and a missing
+or non-executable artifact are `FAIL`. Only a real
 executable `build/px4_sitl_default/bin/px4` after all preceding checks qualifies
-`native_px4_binary=PASS`. Audit JSON records prerequisites, HEAD, recursive
-submodule status, and full bounded command results under the dedicated root.
+`native_px4_binary=PASS`. Audit JSON records prerequisites, repository URL,
+HEAD, superproject status, recursive submodule status, and full bounded command
+results under the dedicated root.
 No package installation, global PATH edit, cleanup, reset, fetch of an existing
 checkout, or repair is attempted.
 
