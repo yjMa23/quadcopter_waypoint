@@ -1,0 +1,31 @@
+{
+  "SOFTWARE_TRANSPORT": "PASS",
+  "NATIVE_TRANSPORT": "NOT_RUN",
+  "SITL_FLYING_LOOP": "NOT_RUN",
+  "TERMINAL_HANDOVER": "NOT_RUN",
+  "REAL_REPLAY": "BLOCKED_NO_NATIVE_EVIDENCE",
+  "FINAL_METHOD": "NOT_COMPLETE",
+  "commands": [
+    {
+      "command": "PYTHONNOUSERSITE=1 QUADCOPTER_TASK_SET=landing_v2 CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1 /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -B -m pytest -p no:cacheprovider -q tests/landing_v2/test_px4_transport.py tests/landing_v2/test_px4_contract.py",
+      "exit_code": 0,
+      "result": "10 passed"
+    },
+    {
+      "command": "/usr/bin/python3 -B /home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/verifiers/check_px4_transport_v1.py",
+      "exit_code": 0,
+      "result": "PASS; 8 frozen checks"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -B scripts/landing/check_px4.py --mode contract --output-dir .tmp_px4_check",
+      "exit_code": 0,
+      "result": "SOFTWARE_TRANSPORT PASS; native gates NOT_RUN"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 /home/wlsea1/aa-workspace/active-adaptation/venv/isaac51/.venv/bin/python -B scripts/landing/check_px4.py --mode sitl --output-dir .tmp_px4_check",
+      "exit_code": 2,
+      "result": "Expected non-success without native SITL evidence"
+    }
+  ],
+  "next_prerequisite": "Match PX4 v1.16 firmware and px4_msgs, identify local SITL and XRCE Agent, confirm topics and clock synchronization, load target-airframe gains/feedforward, then capture independent closed-loop and terminal-handover logs."
+}
