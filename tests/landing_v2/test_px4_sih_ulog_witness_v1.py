@@ -36,6 +36,21 @@ def fixture(extra: bytes = b"") -> bytes:
     return raw + extra
 
 
+class NonSeekableBytes:
+    """Expose reads and consumed bytes without seek support."""
+
+    def __init__(self, data: bytes) -> None:
+        """Store the byte source and initialize its read cursor."""
+        self.data = data
+        self.position = 0
+
+    def read(self, size: int) -> bytes:
+        """Return at most size bytes and record physical consumption."""
+        result = self.data[self.position:self.position + size]
+        self.position += len(result)
+        return result
+
+
 class ScanTests(unittest.TestCase):
     """Exercise successful decoding and fail-closed boundaries."""
 
@@ -45,6 +60,51 @@ class ScanTests(unittest.TestCase):
         self.assertEqual("PASS", report["structural_status"])
         self.assertEqual(1, report["topics"]["actuator_armed"]["armed_true_samples"])
         self.assertEqual(1, report["topics"]["actuator_motors"]["nonzero_samples"])
+        self.assertEqual(0, report["topics"]["actuator_motors"]["nonfinite_samples"])
+        self.assertTrue(report["topics"]["actuator_motors"]["motor_activity_exhaustive"])
+
+    def test_nonfinite_motor_samples_are_typed_observations(self) -> None:
+        """Count NaN and Inf samples without converting them to structural errors."""
+        extra = message("D", struct.pack("<HQ2f", 3, 13, float("nan"), 0.0))
+        extra += message("D", struct.pack("<HQ2f", 3, 14, float("inf"), 0.0))
+        report = MODULE.scan_ulog(io.BytesIO(fixture(extra)))
+        motors = report["topics"]["actuator_motors"]
+        self.assertEqual("PASS", report["structural_status"])
+        self.assertEqual(2, motors["nonfinite_samples"])
+        self.assertEqual(1, motors["nonzero_samples"])
+        self.assertFalse(motors["motor_activity_exhaustive"])
+
+    def test_mixed_nonfinite_and_finite_nonzero_motor_sample(self) -> None:
+        """Preserve finite activity when the same array also contains NaN."""
+        extra = message("D", struct.pack("<HQ2f", 3, 13, float("nan"), -0.25))
+        report = MODULE.scan_ulog(io.BytesIO(fixture(extra)))
+        motors = report["topics"]["actuator_motors"]
+        self.assertEqual("PASS", report["structural_status"])
+        self.assertEqual(2, motors["nonzero_samples"])
+        self.assertEqual(1, motors["nonfinite_samples"])
+
+    def test_finite_zero_motor_sample_does_not_add_activity(self) -> None:
+        """Keep the activity count unchanged for a finite all-zero array."""
+        extra = message("D", struct.pack("<HQ2f", 3, 13, 0.0, -0.0))
+        report = MODULE.scan_ulog(io.BytesIO(fixture(extra)))
+        motors = report["topics"]["actuator_motors"]
+        self.assertEqual(1, motors["nonzero_samples"])
+        self.assertEqual(0, motors["nonfinite_samples"])
+        self.assertTrue(motors["motor_activity_exhaustive"])
+
+    def test_nonseekable_exact_budget_does_not_overread(self) -> None:
+        """Fail at an exact budget boundary without consuming the next byte."""
+        raw = fixture()
+        stream = NonSeekableBytes(raw + b"sentinel")
+        report = MODULE.scan_ulog(stream, max_bytes=len(raw))
+        self.assertEqual("FAIL", report["structural_status"])
+        self.assertEqual(len(raw), stream.position)
+
+    def test_extended_flags_payload_is_compatible(self) -> None:
+        """Accept and ignore compatible bytes after the defined B prefix."""
+        header = fixture()[:16]
+        raw = header + message("B", bytes(40) + b"compatible-tail")
+        self.assertEqual("PASS", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
 
     def test_invalid_header(self) -> None:
         """Reject invalid magic and version bytes."""

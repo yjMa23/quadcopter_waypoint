@@ -102,21 +102,23 @@ def _layout(name: str, formats: dict, visiting: set[str]) -> tuple[int, dict]:
     return offset, result
 
 
-def _typed_metric(topic: str, layout: dict, data: bytes) -> tuple[str, bool] | None:
-    """Decode only the two explicitly authorized, fully typed state metrics."""
+def _typed_metric(topic: str, layout: dict, data: bytes) -> dict[str, int | bool] | None:
+    """Decode authorized typed metrics without treating values as structure."""
     if topic == "actuator_armed":
         field = layout.get("armed")
         if field is None or field[1:3] != ("bool", 1):
             raise ULogError("unverifiable actuator_armed.armed layout")
-        return "armed_true_samples", bool(data[field[0]])
+        return {"armed_true_samples": int(bool(data[field[0]]))}
     if topic == "actuator_motors":
         field = layout.get("control")
         if field is None or field[1] != "float" or field[2] < 1:
             raise ULogError("unverifiable actuator_motors.control layout")
         values = struct.unpack_from("<" + str(field[2]) + "f", data, field[0])
-        if not all(math.isfinite(value) for value in values):
-            raise ULogError("non-finite actuator motor value")
-        return "nonzero_samples", any(value != 0.0 for value in values)
+        finite = [value for value in values if math.isfinite(value)]
+        nonfinite = len(finite) != len(values)
+        return {"nonzero_samples": int(any(value != 0.0 for value in finite)),
+                "nonfinite_samples": int(nonfinite),
+                "motor_activity_exhaustive": not nonfinite}
     return None
 
 
@@ -145,6 +147,10 @@ def scan_ulog(stream: BinaryIO, *, max_bytes: int = 33554432,
         saw_flags = False
         appended_offsets = (0, 0, 0)
         while True:
+            # Do not probe for EOF when the byte budget is exhausted: a
+            # nonseekable source must never lose the first out-of-budget byte.
+            if used[0] >= max_bytes:
+                raise ULogError("max_bytes exceeded")
             first = stream.read(1)
             if first == b"":
                 break
@@ -202,9 +208,13 @@ def scan_ulog(stream: BinaryIO, *, max_bytes: int = 33554432,
                 seen_ids.add(msg_id)
                 subscriptions[msg_id] = {"name": name, "size": expected,
                                          "layout": layout, "last": None}
-                report["topics"].setdefault(name, {"samples": 0, "start_us": None,
-                                                    "end_us": None,
-                                                    "timestamp_reversals": 0})
+                topic_report = report["topics"].setdefault(
+                    name, {"samples": 0, "start_us": None, "end_us": None,
+                           "timestamp_reversals": 0})
+                if name == "actuator_motors":
+                    topic_report.setdefault("nonzero_samples", 0)
+                    topic_report.setdefault("nonfinite_samples", 0)
+                    topic_report.setdefault("motor_activity_exhaustive", True)
             elif kind == "R":
                 if len(payload) != 2:
                     raise ULogError("malformed unsubscribe")
@@ -242,8 +252,11 @@ def scan_ulog(stream: BinaryIO, *, max_bytes: int = 33554432,
                 topic["end_us"] = stamp if topic["end_us"] is None else max(topic["end_us"], stamp)
                 metric = _typed_metric(sub["name"], sub["layout"], data)
                 if metric:
-                    key, observed = metric
-                    topic[key] = topic.get(key, 0) + int(observed)
+                    for key, observed in metric.items():
+                        if key == "motor_activity_exhaustive":
+                            topic[key] = topic.get(key, True) and observed
+                        else:
+                            topic[key] = topic.get(key, 0) + int(observed)
             # Unknown message kinds are forward-compatible only at framing level.
         if not saw_flags:
             raise ULogError("missing B message")
