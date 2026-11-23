@@ -134,8 +134,9 @@ def command_contract(binary: Path = BINARY, rootfs: Path = ROOTFS, target: Path 
 def prepare_target(owner_root: Path = OWNER_ROOT, target: Path = TARGET) -> dict[str, Any]:
     """Create only the fixed empty target and return a fail-closed report.
 
-    The existing owner root defines the required uid and gid. This function
-    never creates parents, repairs existing state, cleans, or removes anything.
+    The opened owner-root descriptor confines all leaf operations and defines
+    the required uid and gid. This function never creates parents, repairs
+    existing state, cleans, or removes anything.
     """
     errors: list[str] = []
     outcome = "BLOCKED"
@@ -154,42 +155,86 @@ def prepare_target(owner_root: Path = OWNER_ROOT, target: Path = TARGET) -> dict
     except OSError as exc:
         errors.append(f"owner root unavailable: {exc}")
         owner_stat = None
-    if not errors:
+    owner_fd: int | None = None
+    if not errors and owner_stat is not None:
         try:
-            target_stat = target.lstat()
-        except FileNotFoundError:
-            try:
-                # Only this dedicated leaf may be created; a race always blocks.
-                target.mkdir(mode=0o700, parents=False)
-                outcome = "CREATED"
-            except OSError as exc:
-                errors.append(f"target creation failed or raced: {exc}")
-            try:
-                target_stat = target.lstat()
-            except OSError as exc:
-                errors.append(f"created target cannot be inspected: {exc}")
-                target_stat = None
+            flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+            owner_fd = os.open(owner_root, flags)
+            opened_owner_stat = os.fstat(owner_fd)
+            if (opened_owner_stat.st_dev, opened_owner_stat.st_ino) != \
+                    (owner_stat.st_dev, owner_stat.st_ino):
+                errors.append("owner root changed while opening")
         except OSError as exc:
-            errors.append(f"target cannot be inspected: {exc}")
-            target_stat = None
-        else:
-            outcome = "ALREADY_PREPARED"
-        if target_stat is not None and not errors:
-            permissions = stat.S_IMODE(target_stat.st_mode)
-            observed["target"] = {"uid": target_stat.st_uid, "gid": target_stat.st_gid,
-                                  "permissions": oct(permissions)}
-            if stat.S_ISLNK(target_stat.st_mode) or not stat.S_ISDIR(target_stat.st_mode):
-                errors.append("target is not a non-symlink directory")
-            elif permissions != 0o700:
-                errors.append("target permissions are not 0o700")
-            elif (target_stat.st_uid, target_stat.st_gid) != (owner_stat.st_uid, owner_stat.st_gid):
-                errors.append("target owner does not match owner root")
-            else:
+            errors.append(f"owner root cannot be opened safely: {exc}")
+    if not errors and owner_fd is not None:
+        target_fd: int | None = None
+        try:
+            try:
+                target_stat = os.stat(TARGET.name, dir_fd=owner_fd, follow_symlinks=False)
+            except FileNotFoundError:
                 try:
-                    if any(target.iterdir()):
-                        errors.append("target directory is not empty")
+                    # dir_fd confines creation to the already verified owner root.
+                    os.mkdir(TARGET.name, mode=0o700, dir_fd=owner_fd)
+                    outcome = "CREATED"
                 except OSError as exc:
-                    errors.append(f"target emptiness cannot be inspected: {exc}")
+                    errors.append(f"target creation failed or raced: {exc}")
+                target_stat = None
+            except OSError as exc:
+                errors.append(f"target cannot be inspected: {exc}")
+                target_stat = None
+            else:
+                outcome = "ALREADY_PREPARED"
+            if not errors:
+                try:
+                    target_fd = os.open(TARGET.name, flags, dir_fd=owner_fd)
+                    target_stat = os.fstat(target_fd)
+                    named_target_stat = os.stat(
+                        TARGET.name, dir_fd=owner_fd, follow_symlinks=False)
+                    if (named_target_stat.st_dev, named_target_stat.st_ino) != \
+                            (target_stat.st_dev, target_stat.st_ino):
+                        errors.append("target changed while opening")
+                except OSError as exc:
+                    errors.append(f"target cannot be opened safely: {exc}")
+            if target_stat is not None and not errors:
+                permissions = stat.S_IMODE(target_stat.st_mode)
+                observed["target"] = {"uid": target_stat.st_uid, "gid": target_stat.st_gid,
+                                      "permissions": oct(permissions)}
+                if not stat.S_ISDIR(target_stat.st_mode):
+                    errors.append("target is not a non-symlink directory")
+                elif permissions != 0o700:
+                    errors.append("target permissions are not 0o700")
+                elif (target_stat.st_uid, target_stat.st_gid) != (owner_stat.st_uid, owner_stat.st_gid):
+                    errors.append("target owner does not match owner root")
+                else:
+                    try:
+                        if os.listdir(target_fd):
+                            errors.append("target directory is not empty")
+                    except OSError as exc:
+                        errors.append(f"target emptiness cannot be inspected: {exc}")
+            if target_fd is not None:
+                try:
+                    final_target_stat = os.stat(
+                        TARGET.name, dir_fd=owner_fd, follow_symlinks=False)
+                    opened_target_stat = os.fstat(target_fd)
+                    if (final_target_stat.st_dev, final_target_stat.st_ino) != \
+                            (opened_target_stat.st_dev, opened_target_stat.st_ino):
+                        errors.append("target changed during preparation")
+                except OSError as exc:
+                    errors.append(f"target cannot be re-inspected: {exc}")
+            try:
+                final_owner_stat = owner_root.lstat()
+                if (final_owner_stat.st_dev, final_owner_stat.st_ino) != \
+                        (owner_stat.st_dev, owner_stat.st_ino):
+                    errors.append("owner root changed during preparation")
+            except OSError as exc:
+                errors.append(f"owner root cannot be re-inspected: {exc}")
+        finally:
+            if target_fd is not None:
+                os.close(target_fd)
+            os.close(owner_fd)
+            owner_fd = None
+    if owner_fd is not None:
+        os.close(owner_fd)
     if errors:
         outcome = "BLOCKED"
     return {

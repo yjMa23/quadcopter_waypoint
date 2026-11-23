@@ -275,16 +275,66 @@ class BoundedSihTests(unittest.TestCase):
     def test_prepare_target_creation_race_blocks(self) -> None:
         """A competing creator blocks even when it installs a directory."""
         target = self.root / "bounded_smoke_v1"
+        real_mkdir = os.mkdir
 
         def race(*args, **kwargs):
             """Simulate another actor winning the leaf creation race."""
-            os.mkdir(target, 0o700)
+            real_mkdir(*args, **kwargs)
             raise FileExistsError("race")
 
-        with mock.patch.object(Path, "mkdir", side_effect=race):
+        with mock.patch.object(runner.os, "mkdir", side_effect=race):
             report = self.prepare(target)
         self.assertEqual("BLOCKED", report["status"])
         self.assertTrue(any("raced" in error for error in report["errors"]))
+
+    def test_prepare_target_parent_replacement_race_blocks(self) -> None:
+        """Replacing the owner-root pathname after open fails the stable-parent gate."""
+        target = self.root / "bounded_smoke_v1"
+        displaced = self.root.with_name(self.root.name + "-displaced")
+        real_open = os.open
+        replaced = False
+
+        def replace_parent(path, flags, *args, **kwargs):
+            """Open the verified root, then substitute its pathname before creation."""
+            nonlocal replaced
+            descriptor = real_open(path, flags, *args, **kwargs)
+            if Path(path) == self.root and not replaced:
+                replaced = True
+                self.root.rename(displaced)
+                self.root.mkdir()
+            return descriptor
+
+        try:
+            with mock.patch.object(runner.os, "open", side_effect=replace_parent):
+                report = self.prepare(target)
+        finally:
+            self.root.rmdir()
+            displaced.rename(self.root)
+        self.assertEqual("BLOCKED", report["status"])
+        self.assertTrue(any("owner root changed" in error for error in report["errors"]))
+
+    def test_prepare_target_leaf_replacement_race_blocks(self) -> None:
+        """Replacing the target after no-follow open fails its inode identity gate."""
+        target = self.root / "bounded_smoke_v1"
+        target.mkdir(mode=0o700)
+        displaced = self.root / "displaced-target"
+        real_open = os.open
+        replaced = False
+
+        def replace_target(path, flags, *args, **kwargs):
+            """Open the target descriptor, then replace the named leaf."""
+            nonlocal replaced
+            descriptor = real_open(path, flags, *args, **kwargs)
+            if path == runner.TARGET.name and not replaced:
+                replaced = True
+                target.rename(displaced)
+                target.mkdir(mode=0o700)
+            return descriptor
+
+        with mock.patch.object(runner.os, "open", side_effect=replace_target):
+            report = self.prepare(target)
+        self.assertEqual("BLOCKED", report["status"])
+        self.assertIn("target changed while opening", report["errors"])
 
     def test_prepare_target_rejects_nonempty_directory(self) -> None:
         """Provisioning never cleans or accepts an occupied target."""
