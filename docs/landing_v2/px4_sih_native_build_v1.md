@@ -24,6 +24,11 @@ executable `build/px4_sitl_default/bin/px4` after all preceding checks qualifies
 `native_px4_binary=PASS`. Audit JSON records prerequisites, repository URL,
 HEAD, superproject status, recursive submodule status, and full bounded command
 results under the dedicated root.
+Audit persistence rejects symlink and non-regular `audit.json` destinations
+without dereferencing, replacing, or otherwise modifying them or their targets.
+For a missing or ordinary audit file, deterministic JSON is written to an
+isolated ordinary temporary file under the owner root and atomically replaced
+only after the destination is checked again.
 No package installation, global PATH edit, cleanup, reset, fetch of an existing
 checkout, or repair is attempted.
 

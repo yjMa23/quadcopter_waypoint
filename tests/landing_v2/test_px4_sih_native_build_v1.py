@@ -135,6 +135,36 @@ class NativeBuildTests(unittest.TestCase):
         (self.root / "build.log").symlink_to(self.root / "audit.json")
         MOD.validate_root_contents(self.root)
 
+    def test_external_audit_symlink_preserves_target(self):
+        """An external audit symlink blocks without changing either link or target."""
+        self.root.mkdir()
+        sentinel = Path(self.temp.name) / "sentinel"
+        sentinel.write_text("keep", encoding="utf-8")
+        audit = self.root / "audit.json"
+        audit.symlink_to(sentinel)
+        fake = FakeRun(self.root)
+
+        result = MOD.execute_build(fake)
+
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertNotEqual(result["status"], "PASS")
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
+        self.assertTrue(audit.is_symlink())
+        self.assertEqual(audit.readlink(), sentinel)
+        self.assertFalse(fake.calls)
+
+    def test_ordinary_audit_is_persisted(self):
+        """A pre-existing regular audit file is atomically replaced by the report."""
+        self.root.mkdir()
+        audit = self.root / "audit.json"
+        audit.write_text("old", encoding="utf-8")
+        fake = FakeRun(self.root)
+
+        result = MOD.execute_build(fake)
+
+        self.assertEqual(audit.read_text(encoding="utf-8"), MOD.stable_json(result))
+        self.assertFalse(audit.is_symlink())
+
     def test_missing_prerequisite_blocks_before_commands(self):
         """Missing dependencies are reported without invoking subprocesses."""
         fake = FakeRun(self.root)

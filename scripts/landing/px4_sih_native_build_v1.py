@@ -8,7 +8,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
+import tempfile
 from typing import Any, Callable
 
 SOURCE_URL = "https://github.com/PX4/PX4-Autopilot.git"
@@ -54,6 +56,35 @@ def build_plan(work_root: Path = OWNER_ROOT) -> dict[str, Any]:
 def stable_json(value: Any) -> str:
     """Serialize JSON deterministically for CLI and audit output."""
     return json.dumps(value, indent=2, sort_keys=True) + "\n"
+
+
+def persist_audit(root: Path, report: dict[str, Any]) -> None:
+    """Atomically persist report unless audit.json is a symlink or non-regular file."""
+    destination = root / "audit.json"
+    try:
+        mode = destination.lstat().st_mode
+    except FileNotFoundError:
+        mode = None
+    if mode is not None and not stat.S_ISREG(mode):
+        raise ValueError("audit path is a symlink or non-regular file")
+
+    descriptor, temporary_name = tempfile.mkstemp(prefix=".audit-", suffix=".tmp", dir=root)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(stable_json(report))
+        try:
+            mode = destination.lstat().st_mode
+        except FileNotFoundError:
+            mode = None
+        if mode is not None and not stat.S_ISREG(mode):
+            raise ValueError("audit path changed to a symlink or non-regular file")
+        os.replace(temporary, destination)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def validate_work_root(root: Path, expected: Path = OWNER_ROOT) -> None:
@@ -219,7 +250,12 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
         report.update(status="BLOCKED", reason=str(exc))
         return report
     finally:
-        (root / "audit.json").write_text(stable_json(report), encoding="utf-8")
+        try:
+            persist_audit(root, report)
+        except (OSError, ValueError) as exc:
+            report["status"] = "BLOCKED"
+            report.setdefault("reason", str(exc))
+            report["audit_persistence_error"] = str(exc)
 
 
 def main(argv: list[str] | None = None) -> int:
