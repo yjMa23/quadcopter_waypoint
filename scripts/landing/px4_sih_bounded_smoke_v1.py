@@ -131,6 +131,74 @@ def command_contract(binary: Path = BINARY, rootfs: Path = ROOTFS, target: Path 
     }
 
 
+def prepare_target(owner_root: Path = OWNER_ROOT, target: Path = TARGET) -> dict[str, Any]:
+    """Create only the fixed empty target and return a fail-closed report.
+
+    The existing owner root defines the required uid and gid. This function
+    never creates parents, repairs existing state, cleans, or removes anything.
+    """
+    errors: list[str] = []
+    outcome = "BLOCKED"
+    observed: dict[str, Any] = {}
+    if owner_root != OWNER_ROOT or target != owner_root / TARGET.name:
+        errors.append("foreign owner root or target path")
+    boundary_problem = _safe_boundary(owner_root)
+    if boundary_problem:
+        errors.append(boundary_problem)
+    try:
+        owner_stat = owner_root.lstat()
+        if stat.S_ISLNK(owner_stat.st_mode) or not stat.S_ISDIR(owner_stat.st_mode):
+            errors.append("owner root is not a non-symlink directory")
+        else:
+            observed["expected_owner"] = {"uid": owner_stat.st_uid, "gid": owner_stat.st_gid}
+    except OSError as exc:
+        errors.append(f"owner root unavailable: {exc}")
+        owner_stat = None
+    if not errors:
+        try:
+            target_stat = target.lstat()
+        except FileNotFoundError:
+            try:
+                # Only this dedicated leaf may be created; a race always blocks.
+                target.mkdir(mode=0o700, parents=False)
+                outcome = "CREATED"
+            except OSError as exc:
+                errors.append(f"target creation failed or raced: {exc}")
+            try:
+                target_stat = target.lstat()
+            except OSError as exc:
+                errors.append(f"created target cannot be inspected: {exc}")
+                target_stat = None
+        except OSError as exc:
+            errors.append(f"target cannot be inspected: {exc}")
+            target_stat = None
+        else:
+            outcome = "ALREADY_PREPARED"
+        if target_stat is not None and not errors:
+            permissions = stat.S_IMODE(target_stat.st_mode)
+            observed["target"] = {"uid": target_stat.st_uid, "gid": target_stat.st_gid,
+                                  "permissions": oct(permissions)}
+            if stat.S_ISLNK(target_stat.st_mode) or not stat.S_ISDIR(target_stat.st_mode):
+                errors.append("target is not a non-symlink directory")
+            elif permissions != 0o700:
+                errors.append("target permissions are not 0o700")
+            elif (target_stat.st_uid, target_stat.st_gid) != (owner_stat.st_uid, owner_stat.st_gid):
+                errors.append("target owner does not match owner root")
+            else:
+                try:
+                    if any(target.iterdir()):
+                        errors.append("target directory is not empty")
+                except OSError as exc:
+                    errors.append(f"target emptiness cannot be inspected: {exc}")
+    if errors:
+        outcome = "BLOCKED"
+    return {
+        "schema_version": 1, "goal": "PX4_NONINTERACTIVE_SIH_LOG_BOUNDED_SMOKE_V1",
+        "mode": "PREPARE_TARGET", "status": outcome, "verdict": "NOT_QUALIFIED",
+        "errors": errors, "observed": observed, "final_method": "NOT_COMPLETE",
+    }
+
+
 def preflight(source: Path = SOURCE_ROOT, build: Path = BUILD_ROOT, binary: Path = BINARY,
               rootfs: Path = ROOTFS, target: Path = TARGET, check_runtime: bool = True,
               expected_commit: str = SOURCE_COMMIT, expected_sha256: str = BINARY_SHA256) -> dict[str, Any]:
@@ -410,10 +478,12 @@ def execute() -> dict[str, Any]:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Parse the mutually exclusive default-preflight and explicit execute modes."""
+    """Parse mutually exclusive preflight, target preparation, and execute modes."""
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--preflight", action="store_true", help="run the default read-only checks")
+    modes.add_argument("--prepare-target", action="store_true",
+                       help="owner-only: create the fixed isolated target")
     modes.add_argument("--execute", action="store_true", help="owner-only: make one bounded attempt")
     return parser.parse_args(argv)
 
@@ -422,11 +492,13 @@ def main(argv: list[str] | None = None) -> int:
     """Print one canonical report and fail closed unless the selected mode qualifies."""
     args = parse_args(argv)
     try:
-        report = execute() if args.execute else preflight()
+        report = (execute() if args.execute else prepare_target()
+                  if args.prepare_target else preflight())
     except Exception as exc:
         report = {
             "schema_version": 1, "goal": "PX4_NONINTERACTIVE_SIH_LOG_BOUNDED_SMOKE_V1",
-            "mode": "EXECUTE" if args.execute else "PREFLIGHT", "status": "BLOCKED",
+            "mode": ("EXECUTE" if args.execute else "PREPARE_TARGET"
+                     if args.prepare_target else "PREFLIGHT"), "status": "BLOCKED",
             "verdict": "NOT_QUALIFIED", "stop_reason": "supervision_error",
             "exception": {"type": type(exc).__name__, "message": str(exc)},
             "final_method": "NOT_COMPLETE",

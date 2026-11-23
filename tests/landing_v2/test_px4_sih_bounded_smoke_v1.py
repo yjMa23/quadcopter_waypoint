@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,6 +61,13 @@ class BoundedSihTests(unittest.TestCase):
         environment = {"PATH": "", "PYTHONUNBUFFERED": "1"}
         return runner.supervise([sys.executable, "-c", code], self.target, environment,
                                 max_seconds=seconds, max_output_bytes=cap)
+
+    def prepare(self, target: Path | None = None):
+        """Run provisioning with the temporary directory treated as the pinned root."""
+        selected = target or self.root / "bounded_smoke_v1"
+        with mock.patch.object(runner, "OWNER_ROOT", self.root), \
+                mock.patch.object(runner, "TARGET", self.root / "bounded_smoke_v1"):
+            return runner.prepare_target(self.root, selected)
 
     def stubborn_tree(self) -> str:
         """Return a fake parent that creates a TERM-ignoring pipe holder."""
@@ -248,6 +256,76 @@ class BoundedSihTests(unittest.TestCase):
         encoded = runner.stable_json({"z": 1, "a": 2})
         self.assertEqual('{"a":2,"z":1}\n', encoded)
         self.assertEqual({"a": 2, "z": 1}, json.loads(encoded))
+
+    def test_prepare_target_creates_restrictive_empty_directory(self) -> None:
+        """Explicit preparation creates exactly one empty 0700 leaf."""
+        target = self.root / "bounded_smoke_v1"
+        report = self.prepare(target)
+        self.assertEqual("CREATED", report["status"])
+        self.assertEqual(0o700, target.stat().st_mode & 0o777)
+        self.assertEqual([], list(target.iterdir()))
+        self.assertEqual("NOT_QUALIFIED", report["verdict"])
+
+    def test_prepare_target_safe_reentry_is_already_prepared(self) -> None:
+        """Only a safe empty owner directory receives ALREADY_PREPARED."""
+        target = self.root / "bounded_smoke_v1"
+        target.mkdir(mode=0o700)
+        self.assertEqual("ALREADY_PREPARED", self.prepare(target)["status"])
+
+    def test_prepare_target_creation_race_blocks(self) -> None:
+        """A competing creator blocks even when it installs a directory."""
+        target = self.root / "bounded_smoke_v1"
+
+        def race(*args, **kwargs):
+            """Simulate another actor winning the leaf creation race."""
+            os.mkdir(target, 0o700)
+            raise FileExistsError("race")
+
+        with mock.patch.object(Path, "mkdir", side_effect=race):
+            report = self.prepare(target)
+        self.assertEqual("BLOCKED", report["status"])
+        self.assertTrue(any("raced" in error for error in report["errors"]))
+
+    def test_prepare_target_rejects_nonempty_directory(self) -> None:
+        """Provisioning never cleans or accepts an occupied target."""
+        target = self.root / "bounded_smoke_v1"
+        target.mkdir(mode=0o700)
+        (target / "foreign").write_text("keep", encoding="utf-8")
+        self.assertEqual("BLOCKED", self.prepare(target)["status"])
+        self.assertTrue((target / "foreign").exists())
+
+    def test_prepare_target_rejects_symlink(self) -> None:
+        """A target symlink is rejected without following or replacing it."""
+        destination = self.root / "destination"
+        destination.mkdir()
+        target = self.root / "bounded_smoke_v1"
+        target.symlink_to(destination, target_is_directory=True)
+        self.assertEqual("BLOCKED", self.prepare(target)["status"])
+        self.assertTrue(target.is_symlink())
+
+    def test_prepare_target_rejects_wrong_permissions(self) -> None:
+        """An existing directory must have exact owner-only permissions."""
+        target = self.root / "bounded_smoke_v1"
+        target.mkdir(mode=0o755)
+        report = self.prepare(target)
+        self.assertEqual("BLOCKED", report["status"])
+        self.assertEqual(0o755, target.stat().st_mode & 0o777)
+
+    def test_prepare_target_rejects_foreign_path(self) -> None:
+        """The API cannot provision a different leaf under the owner root."""
+        foreign = self.root / "foreign"
+        self.assertEqual("BLOCKED", self.prepare(foreign)["status"])
+        self.assertFalse(foreign.exists())
+
+    def test_preflight_and_execute_never_create_target(self) -> None:
+        """Read-only preflight and execute do not invoke directory creation."""
+        self.target.rmdir()
+        with mock.patch.object(Path, "mkdir") as mkdir:
+            self.assertEqual("BLOCKED", self.gate()["status"])
+            with mock.patch.object(runner, "preflight", return_value={
+                    "status": "BLOCKED", "mode": "PREFLIGHT", "verdict": "NOT_QUALIFIED"}):
+                runner.execute()
+        mkdir.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -21,6 +21,21 @@ The default command is read-only:
 python3 scripts/landing/px4_sih_bounded_smoke_v1.py --preflight
 ```
 
+If the dedicated target is absent, the owner may explicitly provision it:
+
+```sh
+python3 scripts/landing/px4_sih_bounded_smoke_v1.py --prepare-target
+```
+
+Preparation accepts only the fixed `bounded_smoke_v1` leaf beneath the pinned,
+already-existing owner root. It creates only that leaf with exact `0o700`
+permissions: no recursive parent creation, cleanup, replacement, or deletion.
+All existing boundaries must be non-symlinked, and the target must be empty and
+have the owner root's uid/gid. Safe empty re-entry reports `ALREADY_PREPARED`.
+Nonempty, symlinked, wrong-permission, wrong-owner, foreign, unreadable, and
+creation-raced states are blocked unchanged. Its canonical report remains
+`NOT_QUALIFIED` with `FINAL_METHOD=NOT_COMPLETE`.
+
 Only the owner, after independent review, may request the single attempt:
 
 ```sh
@@ -32,6 +47,7 @@ hash, regular executable ELF identity, rootfs startup file, saved Ninja
 generator, an existing empty isolated target, process/instance isolation, and
 required UDP endpoint availability. Missing, unreadable, or ambiguous state
 blocks execution. It does not create or repair directories.
+Neither preflight (default or explicit) nor execute provisions the target.
 
 ## Runtime bounds and report
 
