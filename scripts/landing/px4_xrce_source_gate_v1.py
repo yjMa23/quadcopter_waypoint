@@ -97,19 +97,36 @@ def audit_cmake_text(text: str) -> list[str]:
                 continue
             declarations.add(plain[0].lower())
             if "url" in lowered:
+                fetch_keywords = {
+                    "url", "url_hash", "url_md5", "download_name", "download_no_extract",
+                    "download_no_progress", "timeout", "http_username", "http_password",
+                    "http_header", "tls_verify", "tls_cainfo", "netrc", "netrc_file",
+                    "git_repository", "git_tag", "git_remote_name", "git_submodules",
+                    "git_submodules_recurse", "git_shallow", "git_progress", "git_config",
+                    "svn_repository", "svn_revision", "svn_username", "svn_password",
+                    "svn_trust_cert", "hg_repository", "hg_tag", "cvs_repository",
+                    "cvs_module", "cvs_tag", "source_dir", "binary_dir", "subbuild_dir",
+                    "source_subdir", "exclude_from_all", "system", "override_find_package",
+                    "find_package_args",
+                }
                 if lowered.count("url") != 1 or lowered.count("url_hash") != 1:
                     findings.append("AMBIGUOUS: URL dependency pin is not uniquely declared")
                 try:
-                    url = plain[lowered.index("url") + 1]
+                    url_index = lowered.index("url") + 1
+                    url = plain[url_index]
                 except IndexError:
                     url = ""
-                if not url or "$" in url:
+                if not url or url.lower() in fetch_keywords:
+                    findings.append("AMBIGUOUS: FetchContent URL has no literal value")
+                elif "$" in url:
                     findings.append("DYNAMIC: FetchContent URL is not a static literal")
                 try:
-                    url_hash = plain[lowered.index("url_hash") + 1]
+                    hash_index = lowered.index("url_hash") + 1
+                    url_hash = plain[hash_index]
                 except (ValueError, IndexError):
                     url_hash = ""
-                if not re.fullmatch(r"SHA256=[0-9a-fA-F]{64}", url_hash):
+                if (not url_hash or url_hash.lower() in fetch_keywords or
+                        not re.fullmatch(r"SHA256=[0-9a-fA-F]{64}", url_hash)):
                     findings.append("UNPINNED: URL dependency lacks an exact SHA256 digest")
                 if any("$" in token for token in plain[1:]):
                     findings.append("DYNAMIC: URL dependency contains dynamic input")

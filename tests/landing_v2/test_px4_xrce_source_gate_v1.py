@@ -73,6 +73,12 @@ class XrceSourceGateTests(unittest.TestCase):
         pinned = f"FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH SHA256={digest})"
         self.assertEqual([], gate.audit_cmake_text(pinned))
 
+    def test_url_rejects_missing_value_before_hash_keyword(self):
+        """Reject a URL keyword whose next token starts another argument."""
+        digest = "c" * 64
+        text = f"FetchContent_Declare(dep URL URL_HASH SHA256={digest})"
+        self.assertTrue(any("AMBIGUOUS" in item for item in gate.audit_cmake_text(text)))
+
     def test_malformed(self):
         """Reject unbalanced CMake syntax."""
         self.assertTrue(any("AMBIGUOUS" in x for x in gate.audit_cmake_text("project(x")))
