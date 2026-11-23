@@ -8,7 +8,9 @@ execute the fixed ignored leaf.
 
 The source is frozen to the official
 `https://github.com/PX4/PX4-Autopilot.git` tag `v1.16.0`, peeled commit
-`6ea3539157ca358c70a515878b77077af7d4611d`. The `origin` URL, HEAD, and clean
+`6ea3539157ca358c70a515878b77077af7d4611d`. Git subprocesses ignore global and
+system Git configuration and disable terminal prompts. The raw local `origin`
+URL, HEAD, and clean
 superproject worktree are checked before recursive submodule acquisition.
 Submodules must exactly match the superproject's pinned gitlinks and every
 recursive submodule worktree must be clean. The only build is
@@ -29,8 +31,21 @@ without dereferencing, replacing, or otherwise modifying them or their targets.
 For a missing or ordinary audit file, deterministic JSON is written to an
 isolated ordinary temporary file under the owner root and atomically replaced
 only after the destination is checked again.
-No package installation, global PATH edit, cleanup, reset, fetch of an existing
-checkout, or repair is attempted.
+No package installation, global PATH/config edit, cleanup, reset, or repair is
+attempted. An existing checkout is fetched only when it is demonstrably an
+interrupted clone: `.git` is a directory, the raw origin is the exact official
+HTTPS URL, HEAD is absent, and no worktree content exists outside `.git`. The
+checkout must also contain no refs. The bounded fetch is limited to `v1.16.0`;
+its commit is verified before detached
+checkout and HEAD is verified again before submodules. Failure or timeout is
+audited without deleting partial objects. A valid mismatched HEAD or any
+foreign content blocks without fetch.
+
+Root, ancestor, `audit.json`, unknown top-level, and outbound symlinks remain
+blocked. Git-tracked symlinks below the source directory are allowed only when
+their targets resolve strictly inside that source directory; loops, missing
+targets, and special files are rejected. The coordinator must review and rerun
+the offline checks before any separately bounded owner-side attempt.
 
 Even after a successful firmware build, `native_sih_runtime`,
 `native_dds_transport`, and `flight_response` remain `NOT_RUN` and the final

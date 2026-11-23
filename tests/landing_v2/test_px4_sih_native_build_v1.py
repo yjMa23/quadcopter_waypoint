@@ -21,12 +21,15 @@ class FakeRun:
     """Record subprocess calls and return configured offline results."""
 
     def __init__(self, root, head=MOD.SOURCE_COMMIT, submodules=" 1234567 modules/a (heads/main)\n",
-                 build=0, remote=MOD.SOURCE_URL, superproject_status="", submodules_clean=True):
+                 build=0, remote=MOD.SOURCE_URL, superproject_status="", submodules_clean=True,
+                 incomplete=False):
         """Configure fake checkout responses and build status."""
         self.root, self.head, self.submodules, self.build = root, head, submodules, build
         self.remote = remote
         self.superproject_status = superproject_status
         self.submodules_clean = submodules_clean
+        self.incomplete = incomplete
+        self.checked_out = not incomplete
         self.calls = []
 
     def __call__(self, argv, **kwargs):
@@ -36,10 +39,19 @@ class FakeRun:
         if argv[:2] == ["git", "clone"]:
             (source / ".git").mkdir(parents=True)
         stdout, code = "", 0
-        if argv[:4] == ["git", "remote", "get-url", "origin"]:
+        if argv[:5] == ["git", "config", "--local", "--get", "remote.origin.url"]:
             stdout = self.remote + "\n"
-        elif argv[:3] == ["git", "rev-parse", "HEAD"]:
-            stdout = self.head + "\n"
+        elif argv[:4] == ["git", "rev-parse", "--verify", "HEAD"]:
+            if self.incomplete and not self.checked_out:
+                code = 128
+            else:
+                stdout = self.head + "\n"
+        elif argv[:4] == ["git", "rev-parse", "--verify", "FETCH_HEAD"]:
+            stdout = MOD.SOURCE_COMMIT + "\n"
+        elif argv[:3] == ["git", "show-ref", "--head"]:
+            code = 1
+        elif argv[:3] == ["git", "checkout", "--detach"]:
+            self.checked_out = True
         elif argv[:2] == ["git", "status"]:
             stdout = self.superproject_status
         elif argv[:3] == ["git", "submodule", "status"]:
@@ -135,6 +147,22 @@ class NativeBuildTests(unittest.TestCase):
         (self.root / "build.log").symlink_to(self.root / "audit.json")
         MOD.validate_root_contents(self.root)
 
+    def test_internal_source_symlink_allowed(self):
+        """A source symlink resolving strictly inside the checkout is allowed."""
+        source = self.root / MOD.SOURCE_DIR
+        source.mkdir(parents=True)
+        (source / "target").write_text("data")
+        (source / "link").symlink_to("target")
+        MOD.validate_root_contents(self.root)
+
+    def test_external_source_symlink_blocked(self):
+        """A source symlink resolving outside the checkout is blocked."""
+        source = self.root / MOD.SOURCE_DIR
+        source.mkdir(parents=True)
+        (source / "link").symlink_to(Path(self.temp.name) / "outside")
+        with self.assertRaises(ValueError):
+            MOD.validate_root_contents(self.root)
+
     def test_external_audit_symlink_preserves_target(self):
         """An external audit symlink blocks without changing either link or target."""
         self.root.mkdir()
@@ -206,13 +234,50 @@ class NativeBuildTests(unittest.TestCase):
         self.assertEqual(argv[:7], ["git", "clone", "--depth=1", "--single-branch", "--branch", MOD.SOURCE_REF, "--"])
         self.assertEqual(kwargs["timeout"], MOD.CLONE_TIMEOUT)
 
+    def test_git_config_isolation(self):
+        """Every Git subprocess ignores host config and interactive prompts."""
+        self.checkout()
+        fake = FakeRun(self.root)
+        MOD.execute_build(fake)
+        for argv, kwargs in fake.calls:
+            if argv[0] == "git":
+                self.assertEqual(kwargs["env"]["GIT_CONFIG_GLOBAL"], "/dev/null")
+                self.assertEqual(kwargs["env"]["GIT_CONFIG_NOSYSTEM"], "1")
+                self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+
+    def test_resume_incomplete_checkout(self):
+        """An empty-worktree partial clone resumes at the exact frozen commit."""
+        self.checkout()
+        fake = FakeRun(self.root, incomplete=True)
+        MOD.execute_build(fake)
+        argvs = [call[0] for call in fake.calls]
+        self.assertIn(["git", "fetch", "--depth=1", "origin", MOD.SOURCE_REF], argvs)
+        self.assertIn(["git", "checkout", "--detach", MOD.SOURCE_COMMIT], argvs)
+        self.assertLess(argvs.index(["git", "show-ref", "--head"]),
+                        argvs.index(["git", "fetch", "--depth=1", "origin", MOD.SOURCE_REF]))
+        checkout = argvs.index(["git", "checkout", "--detach", MOD.SOURCE_COMMIT])
+        self.assertLess(argvs.index(["git", "rev-parse", "--verify", "FETCH_HEAD"]), checkout)
+        self.assertLess(checkout, next(i for i, argv in enumerate(argvs)
+                                      if argv[:3] == ["git", "submodule", "update"]))
+
+    def test_incomplete_checkout_with_foreign_content_blocks(self):
+        """A partial clone with worktree content is preserved and not resumed."""
+        self.checkout()
+        foreign = self.root / MOD.SOURCE_DIR / "keep.txt"
+        foreign.write_text("keep")
+        fake = FakeRun(self.root, incomplete=True)
+        result = MOD.execute_build(fake)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(foreign.read_text(), "keep")
+        self.assertFalse(any(call[0][:2] == ["git", "fetch"] for call in fake.calls))
+
     def test_head_precedes_every_submodule_command(self):
         """Frozen HEAD verification occurs before submodule acquisition."""
         self.checkout()
         fake = FakeRun(self.root)
         MOD.execute_build(fake)
         argvs = [call[0] for call in fake.calls]
-        self.assertLess(argvs.index(["git", "rev-parse", "HEAD"]),
+        self.assertLess(argvs.index(["git", "rev-parse", "--verify", "HEAD"]),
                         next(i for i, argv in enumerate(argvs) if argv[:3] == ["git", "submodule", "update"]))
 
     def test_wrong_remote_blocks_before_head_and_build(self):

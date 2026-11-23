@@ -101,20 +101,32 @@ def validate_work_root(root: Path, expected: Path = OWNER_ROOT) -> None:
 
 
 def validate_root_contents(root: Path) -> None:
-    """Allow only the checkout and dedicated audit/log entries under root."""
+    """Reject unsafe root state while allowing source-internal symlinks."""
     unknown = {entry.name for entry in root.iterdir()} - ALLOWED_ROOT_ENTRIES
     if unknown:
         raise ValueError(f"unknown work-root entries: {sorted(unknown)}")
+    source = root / SOURCE_DIR
+    if source.exists() and (source.is_symlink() or not source.is_dir()):
+        raise ValueError("source path is a symlink or non-directory")
     for entry in root.rglob("*"):
-        if not entry.is_symlink():
+        if entry.is_symlink():
+            if entry == root / "build.log":
+                boundary = root.resolve()
+            elif source in entry.parents:
+                boundary = source.resolve()
+            else:
+                raise ValueError(f"unexpected symlink: {entry}")
+            try:
+                target = entry.resolve(strict=True)
+                target.relative_to(boundary)
+                if boundary == source.resolve() and target == boundary:
+                    raise ValueError("source symlink targets source root")
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise ValueError(f"symlink escapes authorized boundary: {entry}") from exc
             continue
-        if entry != root / "build.log":
-            raise ValueError(f"unexpected symlink: {entry}")
-        target = entry.resolve(strict=False)
-        try:
-            target.relative_to(root.resolve())
-        except ValueError as exc:
-            raise ValueError("build log symlink escapes work root") from exc
+        mode = entry.lstat().st_mode
+        if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+            raise ValueError(f"unsafe non-regular entry: {entry}")
 
 
 def _memory_bytes() -> int:
@@ -171,6 +183,10 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
         env = os.environ.copy()
         env["PATH"] = f"{NINJA.parent}{os.pathsep}{env.get('PATH', '')}"
         env["PYTHONNOUSERSITE"] = "1"
+        # Git isolation prevents user/system URL rewrites and interactive prompts.
+        env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_TERMINAL_PROMPT"] = "0"
 
         def command(argv: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
             """Run one bounded command and append its full result to the audit."""
@@ -193,16 +209,42 @@ def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subproc
             if clone.returncode:
                 report.update(status="BLOCKED", reason="source clone failed")
                 return report
-        elif not (source / ".git").exists():
+        elif not (source / ".git").is_dir():
             report["reason"] = "existing source is not a Git checkout"
             return report
-        remote = command(["git", "remote", "get-url", "origin"], AUDIT_TIMEOUT)
+        remote = command(["git", "config", "--local", "--get", "remote.origin.url"], AUDIT_TIMEOUT)
         report["source_remote"] = remote.stdout.strip()
         if remote.returncode or report["source_remote"] != SOURCE_URL:
             report["reason"] = "source remote does not match frozen repository"
             return report
-        head = command(["git", "rev-parse", "HEAD"], 30)
+        head = command(["git", "rev-parse", "--verify", "HEAD"], 30)
         report["head"] = head.stdout.strip()
+        if head.returncode:
+            refs = command(["git", "show-ref", "--head"], 30)
+            report["source_refs"] = refs.stdout
+            if refs.returncode not in (0, 1) or refs.stdout.strip():
+                report["reason"] = "incomplete checkout contains existing refs"
+                return report
+            foreign = [entry.name for entry in source.iterdir() if entry.name != ".git"]
+            if foreign:
+                report["reason"] = "incomplete checkout contains foreign worktree content"
+                return report
+            fetched = command(
+                ["git", "fetch", "--depth=1", "origin", SOURCE_REF], CLONE_TIMEOUT)
+            if fetched.returncode:
+                report["reason"] = "source resume fetch failed"
+                return report
+            fetched_head = command(["git", "rev-parse", "--verify", "FETCH_HEAD"], 30)
+            report["fetched_head"] = fetched_head.stdout.strip()
+            if fetched_head.returncode or report["fetched_head"] != SOURCE_COMMIT:
+                report["reason"] = "fetched source does not match frozen commit"
+                return report
+            checkout = command(["git", "checkout", "--detach", SOURCE_COMMIT], AUDIT_TIMEOUT)
+            if checkout.returncode:
+                report["reason"] = "source resume checkout failed"
+                return report
+            head = command(["git", "rev-parse", "--verify", "HEAD"], 30)
+            report["head"] = head.stdout.strip()
         if head.returncode or report["head"] != SOURCE_COMMIT:
             report["reason"] = "source HEAD does not match frozen commit"
             return report
