@@ -58,6 +58,20 @@ class ScanTests(unittest.TestCase):
         altered = raw[:start + 8] + b"\x80" + raw[start + 9:]
         self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(altered))["structural_status"])
 
+    def test_appended_offsets(self) -> None:
+        """Require a packed nonempty offset prefix when DATA_APPENDED is set."""
+        header = fixture()[:16]
+        flags = bytearray(40)
+        flags[8] = 1
+        empty = header + message("B", bytes(flags))
+        self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(empty))["structural_status"])
+        struct.pack_into("<3Q", flags, 16, 16, 0, 17)
+        sparse = header + message("B", bytes(flags))
+        self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(sparse))["structural_status"])
+        struct.pack_into("<3Q", flags, 16, 16, 0, 0)
+        packed = header + message("B", bytes(flags))
+        self.assertEqual("PASS", MODULE.scan_ulog(io.BytesIO(packed))["structural_status"])
+
     def test_flags_first_and_length(self) -> None:
         """Require one full B record in the first position."""
         header = fixture()[:16]
@@ -102,6 +116,14 @@ class ScanTests(unittest.TestCase):
         raw += message("A", struct.pack("<BH", 0, 7) + b"actuator_armed")
         raw += message("D", struct.pack("<HQB", 7, 1, 1))
         self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
+
+    def test_numbered_final_padding_may_be_omitted(self) -> None:
+        """Accept omission of any valid numbered final padding field."""
+        header = fixture()[:16] + message("B", bytes(40))
+        raw = header + message("F", b"sample:uint64_t timestamp;uint8_t[4] _padding1;")
+        raw += message("A", struct.pack("<BH", 0, 9) + b"sample")
+        raw += message("D", struct.pack("<HQ", 9, 123))
+        self.assertEqual("PASS", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
 
 
 if __name__ == "__main__":

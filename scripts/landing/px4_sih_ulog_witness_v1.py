@@ -171,9 +171,16 @@ def scan_ulog(stream: BinaryIO, *, max_bytes: int = 33554432,
                     raise ULogError("unknown incompatibility flag")
                 appended_offsets = struct.unpack_from("<3Q", payload, 16)
                 nonzero_offsets = [value for value in appended_offsets if value]
-                if incompat & 1 and (any(value < 16 for value in nonzero_offsets)
-                                     or nonzero_offsets != sorted(nonzero_offsets)):
-                    raise ULogError("invalid appended-data offset")
+                if incompat & 1:
+                    # Appended sections form a packed prefix; a zero terminates
+                    # the list, so later nonzero offsets would be ambiguous.
+                    first_zero = next((index for index, value in enumerate(appended_offsets)
+                                       if value == 0), len(appended_offsets))
+                    if (not nonzero_offsets
+                            or any(appended_offsets[first_zero:])
+                            or any(value < 16 for value in nonzero_offsets)
+                            or nonzero_offsets != sorted(nonzero_offsets)):
+                        raise ULogError("invalid appended-data offset")
                 if not incompat & 1 and any(appended_offsets):
                     raise ULogError("appended offsets without flag")
             elif kind == "F":
@@ -215,7 +222,9 @@ def scan_ulog(stream: BinaryIO, *, max_bytes: int = 33554432,
                 data = payload[2:]
                 # Only final padding bytes may be absent from D records.
                 required = sub["size"]
-                padding = sub["layout"].get("_padding0")
+                final_name = next(reversed(sub["layout"]), None)
+                padding = (sub["layout"].get(final_name)
+                           if final_name and final_name.startswith("_padding") else None)
                 minimum = padding[0] if padding and padding[0] + padding[2] == required else required
                 if not minimum <= len(data) <= required:
                     raise ULogError("data length does not match format")
