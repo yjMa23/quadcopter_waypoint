@@ -21,8 +21,13 @@ configuration is disabled, and existing local configuration is accepted only for
 repository and exact origin metadata. The fetch uses the literal official HTTPS URL and
 an HTTPS-only protocol policy; local rewrites, proxies, helpers, hooks, and filters fail
 closed before network access. Every Git argv includes `-c core.hooksPath=/dev/null`.
-Before Git can inspect a preserved repository, its complete administration tree is checked
-without following links against a bounded native-layout whitelist. Replacement refs,
+Before Git can inspect a preserved repository, both its complete administration tree and
+preserved working tree are checked without following links. The administration audit uses
+a bounded native-layout whitelist. `packed-refs` is read only as a single-link regular file,
+with explicit 256 KiB and 4096-line limits, strict syntax and object IDs, and only the pinned
+`refs/tags/v2.4.3` plus normal `refs/heads/...` and `refs/remotes/...` namespaces. Standard
+annotated-tag peeled lines are accepted only after that pinned tag. Packed or loose
+replacement refs, malformed or oversized packed refs,
 external alternates, object-injection artifacts, symlinks, special or hardlinked files,
 unexpected descendants, executable hooks, and hooks other than non-executable `*.sample`
 files are rejected. Local configuration keys and values must match the inert repository and

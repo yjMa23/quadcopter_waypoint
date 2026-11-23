@@ -23,6 +23,8 @@ RELATIVE_ROOT = Path(".dual_ai_runtime/rl_campaign/native_builds/xrce_agent_v1")
 MAX_OUTPUT = 256 * 1024
 FETCH_TIMEOUT = 300.0
 MIN_FREE = 5 * 1024**3
+MAX_PACKED_REFS_BYTES = 256 * 1024
+MAX_PACKED_REFS_LINES = 4096
 
 
 def pinned_source_plan() -> dict:
@@ -235,6 +237,78 @@ def _validate_git_admin(source: Path) -> None:
                 accepted = False
         if not accepted:
             raise Blocked(f"unexpected Git admin artifact: {relative}")
+    _validate_packed_refs(git_dir / "packed-refs")
+
+
+def _validate_packed_refs(path: Path) -> None:
+    """Validate a bounded regular packed-refs file and its permitted ref namespaces."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return
+    except OSError as exc:
+        raise Blocked(f"unsafe packed-refs file: {exc}") from exc
+    try:
+        metadata = os.fstat(fd)
+        if (not stat.S_ISREG(metadata.st_mode) or metadata.st_nlink != 1 or
+                metadata.st_size > MAX_PACKED_REFS_BYTES):
+            raise Blocked("unsafe or oversized packed-refs file")
+        raw = os.read(fd, MAX_PACKED_REFS_BYTES + 1)
+        if len(raw) > MAX_PACKED_REFS_BYTES or os.read(fd, 1):
+            raise Blocked("oversized packed-refs file")
+    finally:
+        os.close(fd)
+    try:
+        contents = raw.decode("ascii", "strict")
+    except UnicodeDecodeError as exc:
+        raise Blocked("malformed packed-refs encoding") from exc
+    if "\r" in contents or "\0" in contents:
+        raise Blocked("malformed packed-refs line encoding")
+    lines = contents.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    if len(lines) > MAX_PACKED_REFS_LINES:
+        raise Blocked("too many packed-refs lines")
+
+    seen = set()
+    previous_ref = None
+    header_seen = False
+    header_features = set()
+    for number, line in enumerate(lines):
+        if line.startswith("#"):
+            if (number != 0 or header_seen or
+                    not line.startswith("# pack-refs with: ")):
+                raise Blocked("malformed packed-refs header")
+            features = line.removeprefix("# pack-refs with: ").split()
+            if (not features or len(features) != len(set(features)) or
+                    any(feature not in {"peeled", "fully-peeled", "sorted"}
+                        for feature in features)):
+                raise Blocked("malformed packed-refs header")
+            header_features = set(features)
+            header_seen = True
+            previous_ref = None
+            continue
+        if line.startswith("^"):
+            if (previous_ref != f"refs/tags/{TAG}" or
+                    not header_features.intersection({"peeled", "fully-peeled"}) or
+                    not _is_hex(line[1:], 40)):
+                raise Blocked("malformed packed-refs peeled line")
+            previous_ref = None
+            continue
+        object_id, separator, ref_name = line.partition(" ")
+        if not separator or " " in ref_name or not _is_hex(object_id, 40):
+            raise Blocked("malformed packed-refs entry")
+        if ref_name.startswith("refs/replace/"):
+            raise Blocked("packed replacement ref rejected")
+        parts = ref_name.split("/")
+        allowed_tag = ref_name == f"refs/tags/{TAG}"
+        allowed_branch = (len(parts) >= 3 and parts[:2] == ["refs", "heads"])
+        allowed_remote = (len(parts) >= 4 and parts[:2] == ["refs", "remotes"])
+        if (not (allowed_tag or allowed_branch or allowed_remote) or
+                not _valid_ref_name(ref_name) or ref_name in seen):
+            raise Blocked(f"unexpected packed ref: {ref_name}")
+        seen.add(ref_name)
+        previous_ref = ref_name
 
 
 def _is_hex(value: str, length: int) -> bool:
@@ -242,12 +316,26 @@ def _is_hex(value: str, length: int) -> bool:
     return len(value) == length and all(character in "0123456789abcdef" for character in value)
 
 
+def _valid_ref_name(value: str) -> bool:
+    """Return whether a fully qualified ref obeys the relevant Git name restrictions."""
+    forbidden = set(" ~^:?*[\\")
+    parts = value.split("/")
+    return (value.startswith("refs/") and ".." not in value and "@{" not in value and
+            not value.endswith(".") and all(
+                part not in {"", ".", ".."} and not part.startswith(".") and
+                not part.endswith(".lock") and
+                all(ord(character) >= 32 and ord(character) != 127 and
+                    character not in forbidden for character in part)
+                for part in parts))
+
+
 def _validate_source_tree(source: Path) -> None:
     """Reject nested Git admins, links, special files, and hardlinks after checkout."""
     for entry in source.rglob("*"):
-        if entry.parent == source and entry.name == ".git":
-            continue
         relative = entry.relative_to(source)
+        # The root administration tree is validated separately before this walk.
+        if relative.parts[0] == ".git":
+            continue
         if ".git" in relative.parts:
             raise Blocked(f"nested .git rejected: {relative}")
         mode = entry.lstat().st_mode
@@ -292,6 +380,7 @@ def _validate_existing_root(root: Path) -> None:
             raise Blocked("partial source is not a Git staging directory")
         # This complete audit occurs before any Git command reads preserved state.
         _validate_git_admin(source)
+        _validate_source_tree(source)
 
 
 def _base_report(status: str, reason: str = "") -> dict:

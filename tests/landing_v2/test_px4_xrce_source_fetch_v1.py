@@ -153,6 +153,75 @@ class FetchRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(MODULE.Blocked, "replace|unexpected"):
                 MODULE._validate_git_admin(source)
 
+    def test_safe_preserved_source_passes_complete_pre_git_audit(self):
+        """A regular partial source passes both admin and working-tree validation."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source"
+            subprocess.run(["git", "init", "--template=", str(source)], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            (source / "partial-marker").write_text("keep", encoding="ascii")
+            MODULE._validate_existing_root(root)
+
+    def test_preserved_worktree_symlink_blocks_before_git(self):
+        """A preserved link blocks every Git read while evidence remains available."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            root = repo / MODULE.RELATIVE_ROOT
+            source = root / "source"
+            (source / ".git").mkdir(parents=True)
+            marker = source / "partial-marker"
+            marker.write_text("keep", encoding="ascii")
+            (source / "escape").symlink_to(repo)
+            with mock.patch.object(MODULE.shutil, "disk_usage",
+                                   return_value=mock.Mock(free=MODULE.MIN_FREE)), \
+                    mock.patch.object(MODULE, "_git") as git:
+                report = MODULE.execute(repo)
+            git.assert_not_called()
+            self.assertEqual(marker.read_text(encoding="ascii"), "keep")
+            self.assertTrue((source / "escape").is_symlink())
+            self.assertFalse(report["identity_verified"])
+            self.assertNotIn("observed_commit", report)
+            self.assertEqual((report["R2"], report["R8"], report["final_method"]),
+                             ("BLOCKED_DATA", "BLOCKED_REQUIREMENTS", "NOT_COMPLETE"))
+
+    def test_packed_replacement_ref_rejected_without_loose_refs(self):
+        """A packed replacement ref cannot bypass absence of a loose replace directory."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            git_dir = source / ".git"
+            git_dir.mkdir()
+            (git_dir / "packed-refs").write_text(
+                f"{'a' * 40} refs/replace/{'b' * 40}\n", encoding="ascii")
+            with self.assertRaisesRegex(MODULE.Blocked, "replacement|unexpected packed ref"):
+                MODULE._validate_git_admin(source)
+
+    def test_malformed_and_bounded_packed_refs_rejected(self):
+        """Malformed, byte-oversized, and line-oversized packed refs fail closed."""
+        cases = {
+            "malformed": "not-an-object refs/heads/main\n",
+            "bytes": "x" * (MODULE.MAX_PACKED_REFS_BYTES + 1),
+            "lines": "\n" * (MODULE.MAX_PACKED_REFS_LINES + 1),
+        }
+        for name, contents in cases.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "packed-refs"
+                path.write_text(contents, encoding="ascii")
+                with self.assertRaises(MODULE.Blocked):
+                    MODULE._validate_packed_refs(path)
+
+    def test_standard_annotated_tag_packed_refs_accepted(self):
+        """The pinned annotated tag and its standard peeled commit are accepted."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "packed-refs"
+            path.write_text(
+                "# pack-refs with: peeled fully-peeled sorted \n"
+                f"{'a' * 40} refs/heads/main\n"
+                f"{'b' * 40} refs/remotes/origin/main\n"
+                f"{'c' * 40} refs/tags/{MODULE.TAG}\n"
+                f"^{MODULE.COMMIT}\n", encoding="ascii")
+            MODULE._validate_packed_refs(path)
+
     def test_native_git_admin_layout_is_accepted(self):
         """A template-free native repository remains inside the bounded whitelist."""
         with tempfile.TemporaryDirectory() as tmp:
