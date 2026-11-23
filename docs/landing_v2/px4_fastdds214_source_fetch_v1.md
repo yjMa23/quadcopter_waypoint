@@ -28,5 +28,10 @@ existing allowed capabilities. The owner must then audit Fast-DDS dependencies b
 planning a separate offline build. Existing failed Agent build artifacts and provenance must
 be preserved. No permission relaxation is authorized.
 
+Offline verification used
+`PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B tests/landing_v2/test_px4_fastdds214_source_fetch_v1.py`:
+`Ran 29 tests` and `OK`. These tests use local fakes and do not perform source acquisition
+or network access.
+
 The acquisition result remains unqualified and incomplete: `NOT_RUN` and
 `FINAL_METHOD=NOT_COMPLETE`.
