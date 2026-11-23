@@ -1,0 +1,27 @@
+# Pinned XRCE Agent owner-side acquisition
+
+This runner is a separately reviewable, owner-side staging tool. It pins the official
+`https://github.com/eProsima/Micro-XRCE-DDS-Agent.git` tag `v2.4.3` to peeled commit
+`73622810d984349b80bbac0ef55fc0b694d62222`. Its result remains `NOT_QUALIFIED` and
+`NOT_COMPLETE`.
+
+Run `python3 -B scripts/landing/px4_xrce_source_fetch_v1.py` for the default read-only
+preflight. An owner may use `--execute` only after separate review and explicit approval
+of the DevSpace build/package path. Execution is confined to
+`.dual_ai_runtime/rl_campaign/native_builds/xrce_agent_v1`; it rejects symlink ancestors,
+foreign staging content, a wrong remote, malformed Git output, and less than 5 GiB free.
+Git configuration and prompts are isolated. The one fetch is bounded to 300 seconds and
+combined output is bounded to 256 KiB, with process-group cleanup. Failures and partial
+source are preserved for inspection, never reset, cleaned, or deleted.
+
+Provenance always labels URL, tag, and SHA as expected. It records an observed commit
+only after the official remote, peeled tag, and detached HEAD all match. A successful
+identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains
+`BLOCKED_REQUIREMENTS`, and R3 native Agent/DDS remains `NOT_RUN`.
+
+This software job performs no real fetch, CMake, submodule operation, Agent build,
+PX4/SIH, DDS, flight, or arming. The earlier XRCE CMake static gate is diagnosis only,
+not execution safety or source-identity proof. Frozen research state is retained:
+28.2g model, 39D, DecisionB, u020 SHA, and all negative results. Policy inference, RL
+episodes, physics samples, and training remain zero. Real acquisition requires this
+script to be reviewed separately and an explicitly approved DevSpace path.
