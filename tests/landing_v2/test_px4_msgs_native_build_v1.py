@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -145,7 +146,19 @@ class NativeBuildTests(unittest.TestCase):
             self.assertEqual(observed["timeout"], 360)
             self.assertEqual(observed["cwd"], root)
             self.assertEqual(observed["env"]["CMAKE_BUILD_PARALLEL_LEVEL"], "2")
-            self.assertIn("source /opt/ros/humble/setup.bash && colcon build", calls[-1][2])
+            self.assertIn("source /opt/ros/humble/setup.bash && colcon --log-base log build", calls[-1][2])
+
+    def test_injected_build_argv_places_global_log_option_before_verb(self):
+        """The assembled shell command places colcon's global option before build."""
+        with tempfile.TemporaryDirectory() as temp:
+            root, calls = self._checkout(temp)
+            self._execute(root, calls)
+            self.assertEqual(calls[1][:2], ["bash", "-lc"])
+            argv = shlex.split(calls[1][2])
+            colcon = argv.index("colcon")
+            self.assertEqual(argv[colcon:colcon + 5], ["colcon", "--log-base", "log", "build",
+                                                       "--packages-select"])
+            self.assertEqual(argv.count("--log-base"), 1)
 
     def test_success_requires_real_artifact(self):
         """A zero build exit is still failure until the artifact exists."""

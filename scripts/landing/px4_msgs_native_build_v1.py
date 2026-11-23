@@ -133,8 +133,8 @@ def execute_build(work_root: Path, *, run=subprocess.run, which=shutil.which,
         _write_report(root, report)
         return report
 
-    build_text = ("source /opt/ros/humble/setup.bash && colcon build --packages-select px4_msgs "
-                  "--base-paths src --build-base build --install-base install --log-base log "
+    build_text = ("source /opt/ros/humble/setup.bash && colcon --log-base log build "
+                  "--packages-select px4_msgs --base-paths src --build-base build --install-base install "
                   "--executor sequential")
     build = _run_phase(["bash", "-lc", build_text], root, 360, env, run)
     report["phases"].append(build)
