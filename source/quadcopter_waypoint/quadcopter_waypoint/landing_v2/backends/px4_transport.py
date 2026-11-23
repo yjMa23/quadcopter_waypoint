@@ -54,23 +54,39 @@ class Px4Transport:
 
     @staticmethod
     def _new_stream():
-        """Return isolated storage and monotonic high-water marks for one stream."""
-        return {"data": None, "source_high": None, "receive_high": None, "regressed": False}
+        """Return accepted evidence, watermarks, and rejection state for one stream."""
+        return {"data": None, "source_high": None, "receive_high": None, "rejection": None}
 
     def _receive(self, name, source_us, values):
-        """Copy a packet, rejecting clock regression without lowering either watermark."""
+        """Validate a packet before replacing accepted evidence or advancing watermarks."""
         received_s = self.node.get_clock().now().nanoseconds * 1e-9
         stream = self._streams[name]
         source_s = float(source_us) * 1e-6
         source_high, receive_high = stream["source_high"], stream["receive_high"]
-        if ((source_high is not None and source_s < source_high) or
-                (receive_high is not None and received_s < receive_high)):
-            stream["regressed"] = True
+        rejection = None
+        if not math.isfinite(source_s):
+            rejection = "source_nonfinite"
+        elif not math.isfinite(received_s):
+            rejection = "receive_nonfinite"
+        elif (self.clock_offset_s is not None and math.isfinite(self.clock_offset_s)
+              and source_s + self.clock_offset_s > received_s):
+            rejection = "source_after_receive"
+        elif source_high is not None and source_s < source_high:
+            rejection = "source_regressed"
+        elif receive_high is not None and received_s < receive_high:
+            rejection = "receive_regressed"
+        elif name == "local_position":
+            if not all(values[key] for key in ("xy_valid", "z_valid", "v_xy_valid", "v_z_valid")):
+                rejection = "invalid"
+            elif not all(math.isfinite(values[key]) for key in ("x", "y", "z", "vx", "vy", "vz")):
+                rejection = "nonfinite"
+        if rejection is not None:
+            stream["rejection"] = rejection
             return
         stream["source_high"] = source_s if source_high is None else max(source_high, source_s)
         stream["receive_high"] = received_s if receive_high is None else max(receive_high, received_s)
         stream["data"] = dict(values, source_s=source_s, received_s=received_s)
-        stream["regressed"] = False
+        stream["rejection"] = None
 
     def _receive_local_position(self, message):
         """Copy the PX4 local-position measurement and its validity flags."""
@@ -85,6 +101,8 @@ class Px4Transport:
 
     def publish_reference(self, command, now_s):
         """Validate and publish exactly one heartbeat and trajectory message."""
+        if not all(math.isfinite(value) for value in (command.time_s, command.valid_until_s, now_s)):
+            raise ValueError("command and publication times must be finite")
         encoded = encode_px4_command(command, now_s)
         messages = {}
         for key in ("offboard", "trajectory"):
@@ -108,15 +126,17 @@ class Px4Transport:
             if data is None:
                 reasons.append(f"{name}_missing")
                 continue
-            if stream["regressed"]:
-                reasons.append(f"{name}_clock_regressed")
+            if stream["rejection"] is not None:
+                reasons.append(f"{name}_{stream['rejection']}")
             mapped = data["source_s"] + self.clock_offset_s if self.clock_offset_s is not None else math.nan
             for clock, value in (("source", mapped), ("receive", data["received_s"])):
                 if not math.isfinite(value):
                     reasons.append(f"{name}_{clock}_nonfinite")
                 elif value > now_s:
                     reasons.append(f"{name}_{clock}_future")
-                elif now_s - value > max_age_s:
+                # Absorb only subtraction representation error at the inclusive boundary.
+                elif now_s - value > max_age_s + 4 * max(
+                        math.ulp(now_s), math.ulp(value), math.ulp(max_age_s)):
                     reasons.append(f"{name}_{clock}_stale")
         position = self._streams["local_position"]["data"]
         status = self._streams["status"]["data"]
