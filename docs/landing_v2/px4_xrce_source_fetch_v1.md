@@ -20,11 +20,17 @@ rename cannot redirect writes. All inherited Git variables are removed, system/g
 configuration is disabled, and existing local configuration is accepted only for inert
 repository and exact origin metadata. The fetch uses the literal official HTTPS URL and
 an HTTPS-only protocol policy; local rewrites, proxies, helpers, hooks, and filters fail
-closed before network access.
+closed before network access. Every Git argv includes `-c core.hooksPath=/dev/null`.
+Before Git can inspect a preserved repository, its administration tree is checked without
+following links: external alternates, symlinks, special files, unexpected top-level
+artifacts, executable hooks, and hooks other than non-executable `*.sample` files are
+rejected. Blocked partial source is left byte-for-byte available for inspection.
 
 Provenance always labels URL, tag, and SHA as expected. It records an observed commit
 only after the official remote, peeled tag, and detached HEAD all match. A successful
-identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains
+HEAD match is followed by a fresh no-follow inspection of the actual checkout; symlinks
+and non-regular tree entries block provenance before `identity_verified` or an observed
+commit can be recorded. A successful identity check is not qualification: R2 remains `BLOCKED_DATA`, R8 remains
 `BLOCKED_REQUIREMENTS`, and R3 native Agent/DDS remains `NOT_RUN`.
 
 This software job performs no real fetch, CMake, submodule operation, Agent build,

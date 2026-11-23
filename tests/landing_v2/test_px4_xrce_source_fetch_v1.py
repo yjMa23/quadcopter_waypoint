@@ -4,7 +4,9 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -49,6 +51,30 @@ class FetchRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(MODULE.Blocked, "unsafe local"):
                 MODULE._validate_local_config(Path("/unused"))
 
+    def test_git_always_injects_empty_hooks_path_in_argv(self):
+        """The shared Git wrapper isolates hooks without relying on environment config."""
+        with mock.patch.object(MODULE, "run_bounded", return_value=(0, b"ok")) as run:
+            self.assertEqual(MODULE._git(Path("/repo"), ["config", "--list"]), "ok")
+        self.assertEqual(run.call_args.args[0][:3],
+                         ["git", "-c", "core.hooksPath=/dev/null"])
+
+    def test_preexisting_post_checkout_hook_never_runs(self):
+        """A real offline checkout cannot execute a preexisting malicious hook."""
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            subprocess.run(["git", "init", "--template=", str(source)], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@invalid",
+                            "commit", "--allow-empty", "-m", "offline"], cwd=source, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            marker = source / "hook-ran"
+            hook = source / ".git" / "hooks" / "post-checkout"
+            hook.parent.mkdir(exist_ok=True)
+            hook.write_text(f"#!/bin/sh\ntouch '{marker}'\n", encoding="utf-8")
+            os.chmod(hook, 0o700)
+            MODULE._git(source, ["checkout", "--detach", "HEAD"])
+            self.assertFalse(marker.exists())
+
     def test_owner_mismatch_rejected(self):
         """Execution directories owned by another uid fail closed."""
         with tempfile.TemporaryDirectory() as tmp, \
@@ -92,6 +118,48 @@ class FetchRunnerTests(unittest.TestCase):
                 result = MODULE.execute(repo)
             self.assertFalse(result["identity_verified"])
             self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_alternates_rejected_without_touching_partial_markers(self):
+        """External object storage blocks before Git and preserves partial evidence."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            source = repo / MODULE.RELATIVE_ROOT / "source"
+            info = source / ".git" / "objects" / "info"
+            info.mkdir(parents=True)
+            (info / "alternates").write_text("/external/objects\n", encoding="utf-8")
+            marker = source / "partial"
+            marker.write_text("keep", encoding="utf-8")
+            with mock.patch.object(MODULE.shutil, "disk_usage",
+                                   return_value=mock.Mock(free=MODULE.MIN_FREE)), \
+                    mock.patch.object(MODULE, "_git") as git:
+                result = MODULE.execute(repo)
+            git.assert_not_called()
+            self.assertIn("external object store", result["reason"])
+            self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+    def test_post_checkout_symlink_blocks_verified_identity(self):
+        """A link introduced by checkout is rejected before observed provenance."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            source = repo / MODULE.RELATIVE_ROOT / "source"
+            (source / ".git").mkdir(parents=True)
+            outputs = iter(["core.repositoryformatversion\n0", MODULE.URL, "", MODULE.COMMIT,
+                            "", MODULE.COMMIT])
+
+            def fake_git(_source, args, **_kwargs):
+                """Return deterministic Git output and emulate a hostile checkout."""
+                output = next(outputs)
+                if args[:2] == ["checkout", "--detach"]:
+                    (source / "escape").symlink_to(Path(tmp).parent)
+                return output
+
+            with mock.patch.object(MODULE.shutil, "disk_usage",
+                                   return_value=mock.Mock(free=MODULE.MIN_FREE)), \
+                    mock.patch.object(MODULE, "_git", side_effect=fake_git):
+                result = MODULE.execute(repo)
+            self.assertFalse(result["identity_verified"])
+            self.assertNotIn("observed_commit", result)
+            self.assertTrue((source / "escape").is_symlink())
 
     def test_peeled_identity_rejected_without_observed_commit(self):
         """A mismatched peeled SHA never becomes observed provenance."""

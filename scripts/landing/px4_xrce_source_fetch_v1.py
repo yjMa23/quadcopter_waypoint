@@ -158,17 +158,65 @@ def run_bounded(argv: Sequence[str], cwd: Path, timeout: float = FETCH_TIMEOUT,
     finally:
         selector.close()
         _kill_group(process)
+        if process.stdout is not None:
+            process.stdout.close()
 
 
 def _git(source: Path, args: Sequence[str], timeout: float = 30.0) -> str:
-    """Run a bounded Git command and return strict UTF-8 output on success."""
-    code, raw = run_bounded(["git", *args], source, timeout=timeout)
+    """Run Git with argv-level hook isolation and return strict UTF-8 output."""
+    code, raw = run_bounded(["git", "-c", "core.hooksPath=/dev/null", *args],
+                            source, timeout=timeout)
     if code:
         raise Blocked(f"git failed ({code})")
     try:
         return raw.decode("utf-8", "strict").strip()
     except UnicodeDecodeError as exc:
         raise Blocked("malformed Git output") from exc
+
+
+def _validate_git_admin(source: Path) -> None:
+    """Reject links, external object stores, unsafe hooks, and unknown admin entries."""
+    git_dir = source / ".git"
+    try:
+        if not stat.S_ISDIR(git_dir.lstat().st_mode):
+            raise Blocked("Git admin path is not a real directory")
+    except FileNotFoundError:
+        raise Blocked("missing Git admin directory") from None
+
+    allowed_top = {"FETCH_HEAD", "HEAD", "ORIG_HEAD", "config", "description", "hooks",
+                   "index", "info", "logs", "objects", "packed-refs", "refs", "shallow"}
+    for entry in git_dir.iterdir():
+        if entry.name not in allowed_top:
+            raise Blocked(f"unexpected Git admin artifact: {entry.name}")
+    for entry in git_dir.rglob("*"):
+        mode = entry.lstat().st_mode
+        if (stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)) or
+                (stat.S_ISREG(mode) and entry.lstat().st_nlink != 1)):
+            raise Blocked(f"unsafe Git admin entry: {entry.relative_to(git_dir)}")
+
+    for name in ("alternates", "http-alternates"):
+        if (git_dir / "objects" / "info" / name).exists():
+            raise Blocked(f"external object store rejected: {name}")
+    hooks = git_dir / "hooks"
+    if hooks.exists():
+        for hook in hooks.iterdir():
+            mode = hook.lstat().st_mode
+            if (not stat.S_ISREG(mode) or not hook.name.endswith(".sample") or
+                    mode & 0o111):
+                raise Blocked(f"unsafe Git hook: {hook.name}")
+
+
+def _validate_source_tree(source: Path) -> None:
+    """Inspect the checked-out tree with lstat and reject links or special entries."""
+    for entry in source.rglob("*"):
+        if entry.parent == source and entry.name == ".git":
+            continue
+        if ".git" in entry.relative_to(source).parts:
+            continue
+        mode = entry.lstat().st_mode
+        if (stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)) or
+                (stat.S_ISREG(mode) and entry.lstat().st_nlink != 1)):
+            raise Blocked(f"unsafe checked-out entry: {entry.relative_to(source)}")
 
 
 def _validate_local_config(source: Path) -> None:
@@ -251,6 +299,7 @@ def execute(repo: Path) -> dict:
     """Acquire exactly one pinned tag, verify its peeled identity, and check it out detached."""
     root = dedicated_root(repo)
     root_fd = _open_owned_directory(root, create=True)
+    source_fd = None
     try:
         _validate_existing_root(Path(f"/proc/self/fd/{root_fd}"))
         if shutil.disk_usage(root_fd).free < MIN_FREE:
@@ -262,14 +311,17 @@ def execute(repo: Path) -> dict:
         source_fd = os.open("source", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
                             dir_fd=root_fd)
         if os.fstat(source_fd).st_uid != os.geteuid():
-            os.close(source_fd)
             raise Blocked("source is not owner-owned")
         source = Path(f"/proc/self/fd/{source_fd}")
         if not (source / ".git").exists():
             if any(source.iterdir()):
                 raise Blocked("foreign source content")
-            _git(source, ["init"])
+            _git(source, ["init", "--template="])
+            _validate_git_admin(source)
             _git(source, ["remote", "add", "origin", URL])
+        else:
+            # Preserved repositories are audited before Git can read their objects/config.
+            _validate_git_admin(source)
         _validate_local_config(source)
         if _git(source, ["remote", "get-url", "origin"]) != URL:
             raise Blocked("wrong remote")
@@ -284,21 +336,20 @@ def execute(repo: Path) -> dict:
         head = _git(source, ["rev-parse", "--verify", "HEAD"])
         if head != COMMIT:
             raise Blocked("checked-out HEAD mismatch")
+        _validate_git_admin(source)
+        _validate_source_tree(source)
         report = _base_report("BLOCKED", "source identity verified; qualification remains blocked")
         report.update({"identity_verified": True, "observed_commit": head,
                        "observed_url": URL, "observed_tag": TAG})
         _write_report(root, report, root_fd)
-        os.close(source_fd)
         return report
     except Blocked as exc:
         report = _base_report("BLOCKED", str(exc))
         _write_report(root, report, root_fd)
         return report
     finally:
-        try:
+        if source_fd is not None:
             os.close(source_fd)
-        except (NameError, OSError):
-            pass
         os.close(root_fd)
 
 
