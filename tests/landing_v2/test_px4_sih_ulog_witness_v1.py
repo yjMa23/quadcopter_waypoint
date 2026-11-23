@@ -36,6 +36,15 @@ def fixture(extra: bytes = b"") -> bytes:
     return raw + extra
 
 
+def padding_fixture(formats: list[tuple[str, str]], topic: str, data: bytes) -> bytes:
+    """Build a synthetic stream for one topic and its optional nested formats."""
+    raw = fixture()[:16] + message("B", bytes(40))
+    for name, schema in formats:
+        raw += message("F", f"{name}:{schema}".encode())
+    raw += message("A", struct.pack("<BH", 0, 9) + topic.encode())
+    return raw + message("D", struct.pack("<H", 9) + data)
+
+
 class NonSeekableBytes:
     """Expose reads and consumed bytes without seek support."""
 
@@ -184,6 +193,58 @@ class ScanTests(unittest.TestCase):
         raw += message("A", struct.pack("<BH", 0, 9) + b"sample")
         raw += message("D", struct.pack("<HQ", 9, 123))
         self.assertEqual("PASS", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
+
+    def test_internal_uint8_padding_preserves_following_offset(self) -> None:
+        """Count internal uint8_t padding before a typed timestamp."""
+        raw = padding_fixture(
+            [("sample", "uint8_t value;uint8_t[3] _padding0;uint64_t timestamp;")],
+            "sample", struct.pack("<B3xQ", 7, 123))
+        report = MODULE.scan_ulog(io.BytesIO(raw))
+        self.assertEqual("PASS", report["structural_status"])
+        self.assertEqual(123, report["topics"]["sample"]["start_us"])
+
+    def test_internal_char_padding_and_multiple_padding_fields(self) -> None:
+        """Count multiple supported internal padding declarations."""
+        raw = padding_fixture(
+            [("sample", "char[2] _padding1;uint8_t value;uint8_t[3] _padding2;uint64_t timestamp;")],
+            "sample", struct.pack("<2xB3xQ", 7, 456))
+        self.assertEqual("PASS", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
+
+    def test_missing_internal_padding_fails(self) -> None:
+        """Reject data shortened by an internal padding field."""
+        raw = padding_fixture(
+            [("sample", "uint64_t timestamp;uint8_t[4] _padding1;uint32_t value;")],
+            "sample", struct.pack("<QI", 123, 7))
+        self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
+
+    def test_nested_padding_preserves_parent_following_offset(self) -> None:
+        """Include nested final padding when locating a parent timestamp."""
+        raw = padding_fixture(
+            [("child", "uint8_t value;uint8_t[3] _padding0;"),
+             ("sample", "child nested;uint64_t timestamp;")],
+            "sample", struct.pack("<B3xQ", 7, 789))
+        report = MODULE.scan_ulog(io.BytesIO(raw))
+        self.assertEqual("PASS", report["structural_status"])
+        self.assertEqual(789, report["topics"]["sample"]["start_us"])
+
+    def test_nested_final_padding_cannot_be_omitted(self) -> None:
+        """Reject omission of nested padding that is internal to its parent."""
+        raw = padding_fixture(
+            [("child", "uint64_t timestamp;uint8_t[4] _padding0;"),
+             ("sample", "child nested;uint32_t value;")],
+            "sample", struct.pack("<QI", 123, 7))
+        self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
+
+    def test_unsupported_padding_declarations_fail(self) -> None:
+        """Reject missing, nonnumeric, pseudo, and non-byte padding forms."""
+        schemas = ("uint8_t _padding;uint64_t timestamp;",
+                   "uint8_t _paddingx;uint64_t timestamp;",
+                   "uint8_t _padding1x;uint64_t timestamp;",
+                   "uint16_t _padding1;uint64_t timestamp;")
+        for schema in schemas:
+            with self.subTest(schema=schema):
+                raw = padding_fixture([("sample", schema)], "sample", struct.pack("<Q", 1))
+                self.assertEqual("FAIL", MODULE.scan_ulog(io.BytesIO(raw))["structural_status"])
 
 
 if __name__ == "__main__":

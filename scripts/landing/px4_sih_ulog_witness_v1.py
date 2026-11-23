@@ -76,7 +76,19 @@ def _parse_format(payload: bytes) -> tuple[str, list[tuple[str, str, int]]]:
 
 
 def _layout(name: str, formats: dict, visiting: set[str]) -> tuple[int, dict]:
-    """Resolve an unaligned format recursively, rejecting cycles and ambiguity."""
+    """Resolve an unaligned format, including strictly declared padding bytes.
+
+    Args:
+        name: Format name to resolve.
+        formats: Parsed format declarations keyed by name.
+        visiting: Names in the current recursion path for cycle detection.
+    Returns:
+        The packed byte size and field offsets for the format.
+
+    Padding participates in all offsets. Only the D-record length check may
+    omit a top-level final padding field; nested padding remains part of its
+    enclosing field's packed size.
+    """
     if name in visiting:
         raise ULogError("cyclic format declaration")
     if name not in formats:
@@ -85,12 +97,11 @@ def _layout(name: str, formats: dict, visiting: set[str]) -> tuple[int, dict]:
     offset = 0
     result = {}
     fields = formats[name]
-    for index, (type_name, field_name, count) in enumerate(fields):
+    for type_name, field_name, count in fields:
         if field_name.startswith("_padding"):
             suffix = field_name[len("_padding"):]
-            if (index != len(fields) - 1 or (suffix and not suffix.isdigit())
-                    or type_name not in ("uint8_t", "char")):
-                raise ULogError("padding must be a valid final field")
+            if not suffix.isdigit() or type_name not in ("uint8_t", "char"):
+                raise ULogError("unsupported padding field")
         if type_name in PRIMITIVES:
             unit, code = PRIMITIVES[type_name]
             result[field_name] = (offset, type_name, count, code)
