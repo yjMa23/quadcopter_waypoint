@@ -96,6 +96,25 @@ def audit_cmake_text(text: str) -> list[str]:
                 findings.append("AMBIGUOUS: invalid FetchContent declaration name")
                 continue
             declarations.add(plain[0].lower())
+            if "url" in lowered:
+                if lowered.count("url") != 1 or lowered.count("url_hash") != 1:
+                    findings.append("AMBIGUOUS: URL dependency pin is not uniquely declared")
+                try:
+                    url = plain[lowered.index("url") + 1]
+                except IndexError:
+                    url = ""
+                if not url or "$" in url:
+                    findings.append("DYNAMIC: FetchContent URL is not a static literal")
+                try:
+                    url_hash = plain[lowered.index("url_hash") + 1]
+                except (ValueError, IndexError):
+                    url_hash = ""
+                if not re.fullmatch(r"SHA256=[0-9a-fA-F]{64}", url_hash):
+                    findings.append("UNPINNED: URL dependency lacks an exact SHA256 digest")
+                if any("$" in token for token in plain[1:]):
+                    findings.append("DYNAMIC: URL dependency contains dynamic input")
+            if "url_md5" in lowered:
+                findings.append("UNPINNED: URL_MD5 is not an accepted immutable digest")
             if "git_repository" in lowered:
                 try:
                     tag = plain[lowered.index("git_tag") + 1]

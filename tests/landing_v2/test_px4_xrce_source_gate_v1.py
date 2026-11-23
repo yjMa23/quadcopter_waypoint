@@ -47,6 +47,32 @@ class XrceSourceGateTests(unittest.TestCase):
         result = gate.audit_cmake_text("FetchContent_Declare(x GIT_REPOSITORY y GIT_TAG main)")
         self.assertTrue(any("UNPINNED" in x for x in result))
 
+    def test_url_rejects_missing_weak_short_and_legacy_hashes(self):
+        """Reject URL declarations unless they carry an exact SHA256 digest."""
+        cases = [
+            "FetchContent_Declare(dep URL https://example.invalid/a.zip)",
+            "FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH MD5=" + "a" * 32 + ")",
+            "FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH SHA256=abc)",
+            "FetchContent_Declare(dep URL https://example.invalid/a.zip URL_MD5 " + "a" * 32 + ")",
+        ]
+        for text in cases:
+            with self.subTest(text=text):
+                self.assertTrue(any("UNPINNED" in item for item in gate.audit_cmake_text(text)))
+
+    def test_url_rejects_dynamic_values_and_accepts_exact_pin(self):
+        """Reject dynamic URL inputs while accepting a fully literal SHA256 pin."""
+        digest = "b" * 64
+        dynamic_cases = [
+            f"FetchContent_Declare(dep URL ${{url}} URL_HASH SHA256={digest})",
+            "FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH SHA256=${dynamic})",
+            f"FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH SHA256={digest} URL ${{other}})",
+        ]
+        for text in dynamic_cases:
+            with self.subTest(text=text):
+                self.assertTrue(gate.audit_cmake_text(text))
+        pinned = f"FetchContent_Declare(dep URL https://example.invalid/a.zip URL_HASH SHA256={digest})"
+        self.assertEqual([], gate.audit_cmake_text(pinned))
+
     def test_malformed(self):
         """Reject unbalanced CMake syntax."""
         self.assertTrue(any("AMBIGUOUS" in x for x in gate.audit_cmake_text("project(x")))
