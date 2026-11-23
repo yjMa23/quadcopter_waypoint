@@ -137,6 +137,21 @@ def _git(source: Path, args: Sequence[str], runner: Callable, timeout: float = 3
         raise Blocked("invalid Git output") from exc
 
 
+def _tag_exists(source: Path, runner: Callable) -> bool:
+    """Return whether the pinned tag exists, accepting only Git's missing-ref status."""
+    argv = ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
+            "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
+            "show-ref", "--verify", f"refs/tags/{TAG}"]
+    code, output = runner(argv, source, 30.0, isolated_environment())
+    if code == 1 and not output:
+        return False
+    if code:
+        raise Blocked(f"git command failed ({code})")
+    if not output:
+        raise Blocked("Git reported an ambiguous tag state")
+    return True
+
+
 def _kill_group(process: subprocess.Popen) -> None:
     """Terminate and reap a whole child process group, escalating if necessary."""
     if process.poll() is not None:
@@ -295,8 +310,7 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
                              "remote.origin.fetch", f"+refs/tags/{TAG}:refs/tags/{TAG}"],
                     source, 30, runner, env)
         _validate_git_state(source, runner)
-        refs = _git(source, ["show-ref", "--verify", f"refs/tags/{TAG}"], runner)
-        if not refs:
+        if not _tag_exists(source, runner):
             _record(report, ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
                              "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
                              "fetch", "--no-tags", "--depth=1", URL,

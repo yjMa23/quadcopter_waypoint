@@ -45,6 +45,8 @@ class FastCdrNativeTests(unittest.TestCase):
                 if argv[:2] == ["git", "-c"] and "init" in argv:
                     (Path(cwd) / ".git").mkdir()
                     (Path(cwd) / ".git" / "config").write_text("", encoding="utf-8")
+                if "show-ref" in argv:
+                    return 0, f"{MODULE.COMMIT} refs/tags/{MODULE.TAG}\n".encode()
                 return 0, b""
             with mock.patch.object(MODULE, "_validate_git_state"), \
                  mock.patch.object(MODULE, "_git", side_effect=["", MODULE.URL, "0" * 40]):
@@ -54,6 +56,42 @@ class FastCdrNativeTests(unittest.TestCase):
             self.assertFalse(result["identity_verified"])
             self.assertFalse(result["source_verified"])
             self.assertFalse(result["build_verified"])
+
+    def test_fresh_execute_fetches_verifies_and_builds(self) -> None:
+        """A fresh mocked repository must fetch before a fully verified PASS."""
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = self._repo(temporary)
+            commands = []
+
+            def runner(argv, cwd, timeout, env):
+                """Model Git/CMake effects locally without network access or compilation."""
+                commands.append(list(argv))
+                path = Path(cwd)
+                if "init" in argv:
+                    (path / ".git").mkdir()
+                    (path / ".git" / "config").write_text("", encoding="utf-8")
+                if "show-ref" in argv:
+                    return 1, b""
+                if argv[:2] == ["cmake", "--install"]:
+                    install = repo / MODULE.RELATIVE_ROOT / MODULE.INSTALL_NAME
+                    (install / "lib" / "cmake" / "fastcdr").mkdir(parents=True)
+                    (install / "lib" / "libfastcdr.so").touch()
+                    (install / "include" / "fastcdr").mkdir(parents=True)
+                return 0, b""
+
+            with mock.patch.object(MODULE, "_validate_git_state"), \
+                 mock.patch.object(MODULE, "_git",
+                                   side_effect=[MODULE.URL, MODULE.COMMIT, MODULE.COMMIT]):
+                result = MODULE.execute(repo, runner=runner, which=lambda _: "/bin/true",
+                                        disk_usage=lambda _: mock.Mock(free=MODULE.MIN_FREE + 1))
+
+            self.assertEqual("PASS", result["status"])
+            self.assertTrue(result["identity_verified"])
+            self.assertTrue(result["source_verified"])
+            self.assertTrue(result["build_verified"])
+            fetches = [argv for argv in commands if "fetch" in argv]
+            self.assertEqual(1, len(fetches))
+            self.assertIn(f"refs/tags/{MODULE.TAG}:refs/tags/{MODULE.TAG}", fetches[0])
 
     def test_symlink_ancestor_is_rejected(self) -> None:
         """A symlink anywhere in the fixed staging ancestry is unsafe."""
