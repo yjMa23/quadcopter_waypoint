@@ -1,0 +1,569 @@
+{
+  "cases": [
+    {
+      "dwell_reset_evidence": {
+        "estimated_qualified": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": false,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 24235,
+            "time_s": 6.87
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": true,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 24294,
+            "time_s": 7.46
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": true,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 24300,
+            "time_s": 7.5200000000000005
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": false,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 24364,
+            "time_s": 8.16
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": true,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 24370,
+            "time_s": 8.22
+          }
+        ],
+        "interpretation": "Truth-safe and estimated-qualified resets are separate observations; neither establishes an unmeasured physical cause.",
+        "truth_safe": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 24233,
+            "time_s": 6.8500000000000005
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 24292,
+            "time_s": 7.44
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 24298,
+            "time_s": 7.5
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 24362,
+            "time_s": 8.14
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 24377,
+            "time_s": 8.290000000000001
+          }
+        ]
+      },
+      "events_s": {
+        "hold_complete": null,
+        "hold_start": 9.1,
+        "supervisor_lock": 8.68,
+        "support_confirmed": 8.63,
+        "touch": 6.8100000000000005,
+        "unload_complete": 9.09,
+        "unload_start": 8.69
+      },
+      "hold_accumulated_s": 0.9100000000000006,
+      "hold_deficit_s": 0.08999999999999941,
+      "method": "u020_descent_decoupled",
+      "pre_support_window": {
+        "contact_loss_count": 6,
+        "contact_samples": 31,
+        "end_s": 8.63,
+        "estimated_qualified_samples": 13,
+        "intervals": {
+          "contact": [
+            {
+              "end_s": 6.8100000000000005,
+              "first_sample_id": 24229,
+              "last_sample_id": 24229,
+              "sample_count": 1,
+              "start_s": 6.8100000000000005
+            },
+            {
+              "end_s": 6.84,
+              "first_sample_id": 24231,
+              "last_sample_id": 24232,
+              "sample_count": 2,
+              "start_s": 6.83
+            },
+            {
+              "end_s": 7.43,
+              "first_sample_id": 24290,
+              "last_sample_id": 24291,
+              "sample_count": 2,
+              "start_s": 7.42
+            },
+            {
+              "end_s": 7.49,
+              "first_sample_id": 24297,
+              "last_sample_id": 24297,
+              "sample_count": 1,
+              "start_s": 7.49
+            },
+            {
+              "end_s": 8.13,
+              "first_sample_id": 24359,
+              "last_sample_id": 24361,
+              "sample_count": 3,
+              "start_s": 8.11
+            },
+            {
+              "end_s": 8.28,
+              "first_sample_id": 24366,
+              "last_sample_id": 24376,
+              "sample_count": 11,
+              "start_s": 8.18
+            },
+            {
+              "end_s": 8.620000000000001,
+              "first_sample_id": 24400,
+              "last_sample_id": 24410,
+              "sample_count": 11,
+              "start_s": 8.52
+            }
+          ],
+          "qualified_support": [
+            {
+              "end_s": 6.86,
+              "first_sample_id": 24234,
+              "last_sample_id": 24234,
+              "sample_count": 1,
+              "start_s": 6.86
+            },
+            {
+              "end_s": 7.45,
+              "first_sample_id": 24292,
+              "last_sample_id": 24293,
+              "sample_count": 2,
+              "start_s": 7.44
+            },
+            {
+              "end_s": 7.51,
+              "first_sample_id": 24299,
+              "last_sample_id": 24299,
+              "sample_count": 1,
+              "start_s": 7.51
+            },
+            {
+              "end_s": 8.15,
+              "first_sample_id": 24363,
+              "last_sample_id": 24363,
+              "sample_count": 1,
+              "start_s": 8.15
+            },
+            {
+              "end_s": 8.21,
+              "first_sample_id": 24368,
+              "last_sample_id": 24369,
+              "sample_count": 2,
+              "start_s": 8.2
+            },
+            {
+              "end_s": 8.620000000000001,
+              "first_sample_id": 24405,
+              "last_sample_id": 24410,
+              "sample_count": 6,
+              "start_s": 8.57
+            }
+          ],
+          "safe": [
+            {
+              "end_s": 6.84,
+              "first_sample_id": 24232,
+              "last_sample_id": 24232,
+              "sample_count": 1,
+              "start_s": 6.84
+            },
+            {
+              "end_s": 7.43,
+              "first_sample_id": 24290,
+              "last_sample_id": 24291,
+              "sample_count": 2,
+              "start_s": 7.42
+            },
+            {
+              "end_s": 7.49,
+              "first_sample_id": 24297,
+              "last_sample_id": 24297,
+              "sample_count": 1,
+              "start_s": 7.49
+            },
+            {
+              "end_s": 8.13,
+              "first_sample_id": 24361,
+              "last_sample_id": 24361,
+              "sample_count": 1,
+              "start_s": 8.13
+            },
+            {
+              "end_s": 8.28,
+              "first_sample_id": 24366,
+              "last_sample_id": 24376,
+              "sample_count": 11,
+              "start_s": 8.18
+            },
+            {
+              "end_s": 8.620000000000001,
+              "first_sample_id": 24400,
+              "last_sample_id": 24410,
+              "sample_count": 11,
+              "start_s": 8.52
+            }
+          ]
+        },
+        "load_valid_samples": 182,
+        "safe_samples": 27,
+        "samples": 182,
+        "start_s": 6.8100000000000005
+      },
+      "recoveries_recorded": 0,
+      "recovery_scope": {
+        "raw_contact_loss_edges_before_truth_support": 6,
+        "reconstructed_edges": [],
+        "recorded_final_count": 0,
+        "scope": "A recovery requires 40 ms qualified support followed by a debounced 60 ms qualified loss while flying.",
+        "support_seen_is_not_raw_touch": true
+      },
+      "scenario_id": "w64001-i62000-d090",
+      "trace_path": "benchmarks/landing_v2/vessel_motion_source_v1/recorded/formal/formal/vessel_motion_w64001_dir090/62000/u020_descent_decoupled/trace.jsonl.gz",
+      "trace_sha256": "5b74b4d2110475d4a615f7228585f431467a0c7e5517f47ac7051441036387b4",
+      "uninterrupted_hold_margin_at_start_s": -0.08999999999999986
+    },
+    {
+      "dwell_reset_evidence": {
+        "estimated_qualified": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": true,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 6803,
+            "time_s": 6.95
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": false,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 6808,
+            "time_s": 7.0
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": true,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 6820,
+            "time_s": 7.12
+          }
+        ],
+        "interpretation": "Truth-safe and estimated-qualified resets are separate observations; neither establishes an unmeasured physical cause.",
+        "truth_safe": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": true,
+              "safe": false
+            },
+            "sample_id": 6801,
+            "time_s": 6.93
+          },
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 6806,
+            "time_s": 6.98
+          }
+        ]
+      },
+      "events_s": {
+        "hold_complete": 8.65,
+        "hold_start": 7.66,
+        "supervisor_lock": 7.24,
+        "support_confirmed": 7.19,
+        "touch": 6.92,
+        "unload_complete": 7.65,
+        "unload_start": 7.25
+      },
+      "hold_accumulated_s": 1.0000000000000007,
+      "hold_deficit_s": 0.0,
+      "method": "u020_descent_decoupled",
+      "pre_support_window": {
+        "contact_loss_count": 2,
+        "contact_samples": 15,
+        "end_s": 7.19,
+        "estimated_qualified_samples": 11,
+        "intervals": {
+          "contact": [
+            {
+              "end_s": 6.93,
+              "first_sample_id": 6800,
+              "last_sample_id": 6801,
+              "sample_count": 2,
+              "start_s": 6.92
+            },
+            {
+              "end_s": 6.97,
+              "first_sample_id": 6804,
+              "last_sample_id": 6805,
+              "sample_count": 2,
+              "start_s": 6.96
+            },
+            {
+              "end_s": 7.18,
+              "first_sample_id": 6816,
+              "last_sample_id": 6826,
+              "sample_count": 11,
+              "start_s": 7.08
+            }
+          ],
+          "qualified_support": [
+            {
+              "end_s": 6.94,
+              "first_sample_id": 6802,
+              "last_sample_id": 6802,
+              "sample_count": 1,
+              "start_s": 6.94
+            },
+            {
+              "end_s": 6.99,
+              "first_sample_id": 6806,
+              "last_sample_id": 6807,
+              "sample_count": 2,
+              "start_s": 6.98
+            },
+            {
+              "end_s": 7.11,
+              "first_sample_id": 6818,
+              "last_sample_id": 6819,
+              "sample_count": 2,
+              "start_s": 7.1000000000000005
+            },
+            {
+              "end_s": 7.18,
+              "first_sample_id": 6821,
+              "last_sample_id": 6826,
+              "sample_count": 6,
+              "start_s": 7.13
+            }
+          ],
+          "safe": [
+            {
+              "end_s": 6.92,
+              "first_sample_id": 6800,
+              "last_sample_id": 6800,
+              "sample_count": 1,
+              "start_s": 6.92
+            },
+            {
+              "end_s": 6.97,
+              "first_sample_id": 6804,
+              "last_sample_id": 6805,
+              "sample_count": 2,
+              "start_s": 6.96
+            },
+            {
+              "end_s": 7.18,
+              "first_sample_id": 6816,
+              "last_sample_id": 6826,
+              "sample_count": 11,
+              "start_s": 7.08
+            }
+          ]
+        },
+        "load_valid_samples": 27,
+        "safe_samples": 14,
+        "samples": 27,
+        "start_s": 6.92
+      },
+      "recoveries_recorded": 0,
+      "recovery_scope": {
+        "raw_contact_loss_edges_before_truth_support": 2,
+        "reconstructed_edges": [],
+        "recorded_final_count": 0,
+        "scope": "A recovery requires 40 ms qualified support followed by a debounced 60 ms qualified loss while flying.",
+        "support_seen_is_not_raw_touch": true
+      },
+      "scenario_id": "w64000-i62000-d090",
+      "trace_path": "benchmarks/landing_v2/vessel_motion_source_v1/recorded/formal/formal/vessel_motion_w64000_dir090/62000/u020_descent_decoupled/trace.jsonl.gz",
+      "trace_sha256": "e7bcc156b5d4e2f0f9b3e466d91c3f7f951c5ce4100f76338dad9233791da551",
+      "uninterrupted_hold_margin_at_start_s": 1.3499999999999996
+    },
+    {
+      "dwell_reset_evidence": {
+        "estimated_qualified": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "estimated_contact": false,
+              "load_valid": true,
+              "qualified_support": false
+            },
+            "sample_id": 21477,
+            "time_s": 7.09
+          }
+        ],
+        "interpretation": "Truth-safe and estimated-qualified resets are separate observations; neither establishes an unmeasured physical cause.",
+        "truth_safe": [
+          {
+            "dynamic_cause": "unknown",
+            "observed": {
+              "contact": false,
+              "safe": false
+            },
+            "sample_id": 21475,
+            "time_s": 7.07
+          }
+        ]
+      },
+      "events_s": {
+        "hold_complete": 8.84,
+        "hold_start": 7.8500000000000005,
+        "supervisor_lock": 7.43,
+        "support_confirmed": 7.4,
+        "touch": 7.05,
+        "unload_complete": 7.84,
+        "unload_start": 7.44
+      },
+      "hold_accumulated_s": 1.0000000000000007,
+      "hold_deficit_s": 0.0,
+      "method": "u020_descent_decoupled",
+      "pre_support_window": {
+        "contact_loss_count": 1,
+        "contact_samples": 13,
+        "end_s": 7.4,
+        "estimated_qualified_samples": 9,
+        "intervals": {
+          "contact": [
+            {
+              "end_s": 7.0600000000000005,
+              "first_sample_id": 21473,
+              "last_sample_id": 21474,
+              "sample_count": 2,
+              "start_s": 7.05
+            },
+            {
+              "end_s": 7.390000000000001,
+              "first_sample_id": 21497,
+              "last_sample_id": 21507,
+              "sample_count": 11,
+              "start_s": 7.29
+            }
+          ],
+          "qualified_support": [
+            {
+              "end_s": 7.08,
+              "first_sample_id": 21476,
+              "last_sample_id": 21476,
+              "sample_count": 1,
+              "start_s": 7.08
+            },
+            {
+              "end_s": 7.390000000000001,
+              "first_sample_id": 21500,
+              "last_sample_id": 21507,
+              "sample_count": 8,
+              "start_s": 7.32
+            }
+          ],
+          "safe": [
+            {
+              "end_s": 7.0600000000000005,
+              "first_sample_id": 21474,
+              "last_sample_id": 21474,
+              "sample_count": 1,
+              "start_s": 7.0600000000000005
+            },
+            {
+              "end_s": 7.390000000000001,
+              "first_sample_id": 21497,
+              "last_sample_id": 21507,
+              "sample_count": 11,
+              "start_s": 7.29
+            }
+          ]
+        },
+        "load_valid_samples": 35,
+        "safe_samples": 12,
+        "samples": 35,
+        "start_s": 7.05
+      },
+      "recoveries_recorded": 0,
+      "recovery_scope": {
+        "raw_contact_loss_edges_before_truth_support": 1,
+        "reconstructed_edges": [],
+        "recorded_final_count": 0,
+        "scope": "A recovery requires 40 ms qualified support followed by a debounced 60 ms qualified loss while flying.",
+        "support_seen_is_not_raw_touch": true
+      },
+      "scenario_id": "w64001-i62000-d045",
+      "trace_path": "benchmarks/landing_v2/vessel_motion_source_v1/recorded/formal/formal/vessel_motion_w64001_dir045/62000/u020_descent_decoupled/trace.jsonl.gz",
+      "trace_sha256": "7178cd26f7919239029657c04a9f7ef14d1abf6c32eb7c9009681c10a103cd3e",
+      "uninterrupted_hold_margin_at_start_s": 1.1600000000000001
+    }
+  ],
+  "evidence": "ARCHIVED_ISAAC_SURROGATE_ONLY",
+  "physics_samples": 0,
+  "policy_inference": 0,
+  "schema_version": 1,
+  "source_commit": "603771624be8290f53189d89c623e5aedb8c8858"
+}
