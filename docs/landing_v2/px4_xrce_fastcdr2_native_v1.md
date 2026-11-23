@@ -7,8 +7,12 @@ identity independently before execution.
 
 Running the script with no mode, or with `--preflight`, is read-only. It checks
 the fixed path ancestry, ownership and preserved state, Git and CMake tools,
-and at least 5 GiB free space. It neither creates the staging root nor accesses
-the network:
+Bubblewrap availability, and at least 5 GiB free space. Before any Git command,
+it walks the entire source and `.git` administration trees without following
+links. Source symlinks, nested `.git` entries, special files, hard links,
+partial administration, packed or loose `refs/replace`, object alternates,
+unexpected hooks, and unexpected local configuration are rejected. It neither
+creates the staging root nor accesses the network:
 
 ```text
 /usr/bin/python3 -B scripts/landing/px4_xrce_fastcdr2_native_v1.py --preflight
@@ -24,15 +28,25 @@ inspection and a later safe resume.
 Git is invoked using argv only with system/global configuration, prompting,
 credentials, rewrites, inherited Git variables, executable hooks, replacement
 refs, external object stores, and non-HTTPS protocols disabled. Fetch is
-limited to 300 seconds. Every child is placed in a new process group; the whole
-group is terminated on timeout, launch/supervision error, interruption, or a
-256 KiB combined-output overflow.
+limited to 300 seconds. Every Git read uses both `--no-optional-locks` and
+`GIT_OPTIONAL_LOCKS=0`; preflight therefore does not create, lock, refresh, or
+otherwise update the index. Offline regression coverage compares the real
+index bytes and key stat metadata before and after preflight. Every child is
+placed in a new process group; the whole group is terminated on timeout,
+launch/supervision error, interruption, or a 256 KiB combined-output overflow.
 
-CMake configures source and build directories directly: there is no CMake
-superbuild, automatic third-party update, submodule update, or CMake download.
-FetchContent is offline, package registries are disabled, the install prefix is
-the isolated `install/` directory, jobs are capped at two, and each configure,
-build, or install command is limited to 900 seconds. The helper never uses
+CMake configures source and build directories directly: there is no unpinned
+CMake external project, automatic third-party update, or submodule update.
+FetchContent flags and disabled registries are passive defenses and do not, by
+themselves, prove that no download can occur. The active network boundary is
+Bubblewrap with a new network namespace: an owner-only bounded capability probe
+must first succeed with `--unshare-net`, a read-only host root, `/proc`, `/dev`,
+a temporary `/tmp`, and `--die-with-parent`. Failure is closed, with no host
+CMake fallback. Configure, build, and install each run inside that same
+network-denied namespace. The vetted source is bound read-only and only the
+dedicated owner-owned build and install directories are writable binds. The
+install prefix remains the isolated `install/` directory, jobs are capped at
+two, and each CMake stage is limited to 900 seconds. The helper never uses
 sudo, installs system packages, pushes a branch, or merges one.
 
 `identity_verified` records the exact URL/tag/peeled commit check;

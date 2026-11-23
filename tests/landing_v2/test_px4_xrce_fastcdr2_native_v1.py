@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -25,6 +26,16 @@ class FastCdrNativeTests(unittest.TestCase):
         repo.mkdir()
         return repo
 
+    def _source(self, repo: Path) -> Path:
+        """Create a minimal preserved source tree suitable for pre-Git audit tests."""
+        source = repo / MODULE.RELATIVE_ROOT / MODULE.SOURCE_NAME
+        (source / ".git" / "objects").mkdir(parents=True)
+        (source / ".git" / "refs").mkdir()
+        (source / ".git" / "HEAD").write_text("ref: refs/heads/staging\n", encoding="utf-8")
+        (source / ".git" / "config").write_text("[core]\n\trepositoryformatversion = 0\n",
+                                                 encoding="utf-8")
+        return source
+
     def test_default_preflight_is_read_only(self) -> None:
         """A successful preflight must not create the staging hierarchy."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -42,7 +53,7 @@ class FastCdrNativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             repo = self._repo(temporary)
             def runner(argv, cwd, timeout, env):
-                if argv[:2] == ["git", "-c"] and "init" in argv:
+                if argv[0] == "git" and "init" in argv:
                     (Path(cwd) / ".git").mkdir()
                     (Path(cwd) / ".git" / "config").write_text("", encoding="utf-8")
                 if "show-ref" in argv:
@@ -72,7 +83,7 @@ class FastCdrNativeTests(unittest.TestCase):
                     (path / ".git" / "config").write_text("", encoding="utf-8")
                 if "show-ref" in argv:
                     return 1, b""
-                if argv[:2] == ["cmake", "--install"]:
+                if "cmake" in argv and "--install" in argv:
                     install = repo / MODULE.RELATIVE_ROOT / MODULE.INSTALL_NAME
                     (install / "lib" / "cmake" / "fastcdr").mkdir(parents=True)
                     (install / "lib" / "libfastcdr.so").touch()
@@ -92,6 +103,122 @@ class FastCdrNativeTests(unittest.TestCase):
             fetches = [argv for argv in commands if "fetch" in argv]
             self.assertEqual(1, len(fetches))
             self.assertIn(f"refs/tags/{MODULE.TAG}:refs/tags/{MODULE.TAG}", fetches[0])
+
+            sandboxed = [argv for argv in commands if argv and argv[0] == "bwrap"]
+            self.assertEqual(4, len(sandboxed))
+            for argv in sandboxed:
+                self.assertEqual(["bwrap", "--unshare-net", "--ro-bind", "/", "/"], argv[:5])
+                self.assertIn("--tmpfs", argv)
+                self.assertIn("--die-with-parent", argv)
+                self.assertNotIn("--share-net", argv)
+            cmake_commands = [argv for argv in sandboxed if "cmake" in argv]
+            self.assertEqual(3, len(cmake_commands))
+            self.assertTrue(all(entry["timeout"] == MODULE.BUILD_TIMEOUT
+                                for entry in result["commands"] if "cmake" in entry["argv"]))
+            self.assertIn("--parallel", cmake_commands[1])
+            self.assertIn(str(MODULE.MAX_JOBS), cmake_commands[1])
+
+    def test_real_git_preflight_preserves_index(self) -> None:
+        """Real offline Git reads must preserve index bytes and important metadata."""
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = self._repo(temporary)
+            source = repo / MODULE.RELATIVE_ROOT / MODULE.SOURCE_NAME
+            source.mkdir(parents=True)
+            env = MODULE.isolated_environment({"PATH": "/usr/bin:/bin"})
+            subprocess.run(["git", "init", "--initial-branch=staging", "."], cwd=source,
+                           env=env, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["git", "config", "user.name", "Offline Test"], cwd=source,
+                           env=env, check=True)
+            subprocess.run(["git", "config", "user.email", "offline@example.invalid"], cwd=source,
+                           env=env, check=True)
+            (source / "README").write_text("offline\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README"], cwd=source, env=env, check=True)
+            subprocess.run(["git", "commit", "-m", "fixture"], cwd=source, env=env,
+                           check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["git", "config", "--unset", "user.name"], cwd=source,
+                           env=env, check=True)
+            subprocess.run(["git", "config", "--unset", "user.email"], cwd=source,
+                           env=env, check=True)
+            subprocess.run(["git", "remote", "add", "origin", MODULE.URL], cwd=source,
+                           env=env, check=True)
+            subprocess.run(["git", "config", "remote.origin.fetch",
+                            f"+refs/tags/{MODULE.TAG}:refs/tags/{MODULE.TAG}"], cwd=source,
+                           env=env, check=True)
+            index = source / ".git" / "index"
+            before = (index.read_bytes(), index.stat().st_mtime_ns, index.stat().st_ctime_ns,
+                      index.stat().st_mode, index.stat().st_size, index.stat().st_ino)
+            seen = []
+
+            def runner(argv, cwd, timeout, child_env):
+                """Record and execute only isolated local Git reads."""
+                seen.append((list(argv), dict(child_env)))
+                return MODULE.run_bounded(argv, cwd, timeout, child_env)
+
+            self.assertFalse(MODULE._tag_exists(source, runner))
+            result = MODULE.preflight(repo, which=lambda _: "/usr/bin/true",
+                                      disk_usage=lambda _: mock.Mock(free=MODULE.MIN_FREE + 1),
+                                      runner=runner)
+            after = (index.read_bytes(), index.stat().st_mtime_ns, index.stat().st_ctime_ns,
+                     index.stat().st_mode, index.stat().st_size, index.stat().st_ino)
+            self.assertEqual("READY", result["status"], result["reason"])
+            self.assertEqual(before, after)
+            self.assertTrue(seen)
+            self.assertTrue(all("--no-optional-locks" in argv and
+                                child_env.get("GIT_OPTIONAL_LOCKS") == "0"
+                                for argv, child_env in seen))
+
+    def test_audit_rejects_injections_before_git(self) -> None:
+        """Filesystem injections must fail before the first Git runner invocation."""
+        cases = ("packed", "alternates", "hook", "nested_git", "source_symlink",
+                 "special", "hardlink", "partial_git", "unexpected_config")
+        for case in cases:
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as temporary:
+                repo = self._repo(temporary)
+                source = self._source(repo)
+                if case == "packed":
+                    (source / ".git" / "packed-refs").write_text(
+                        "0" * 40 + " refs/replace/" + "1" * 40 + "\n", encoding="utf-8")
+                elif case == "alternates":
+                    path = source / ".git" / "objects" / "info"
+                    path.mkdir(parents=True)
+                    (path / "alternates").write_text("/outside\n", encoding="utf-8")
+                elif case == "hook":
+                    path = source / ".git" / "hooks"
+                    path.mkdir()
+                    (path / "pre-commit").write_text("blocked", encoding="utf-8")
+                elif case == "nested_git":
+                    (source / "sub" / ".git").mkdir(parents=True)
+                elif case == "source_symlink":
+                    (source / "link").symlink_to("README")
+                elif case == "special":
+                    os.mkfifo(source / "fifo")
+                elif case == "hardlink":
+                    original = source / "one"
+                    original.write_text("x", encoding="utf-8")
+                    (source / "two").hardlink_to(original)
+                elif case == "partial_git":
+                    (source / ".git" / "HEAD").unlink()
+                else:
+                    with (source / ".git" / "config").open("a", encoding="utf-8") as stream:
+                        stream.write("\n[credential]\n\thelper = unsafe\n")
+                runner = mock.Mock(side_effect=AssertionError("Git must not run"))
+                result = MODULE.preflight(repo, which=lambda _: "/usr/bin/true",
+                                          disk_usage=lambda _: mock.Mock(free=MODULE.MIN_FREE + 1),
+                                          runner=runner)
+                self.assertEqual("BLOCKED", result["status"])
+                runner.assert_not_called()
+
+    def test_missing_bwrap_fails_without_native_fallback(self) -> None:
+        """Execution must fail closed when bubblewrap is unavailable."""
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = self._repo(temporary)
+            runner = mock.Mock()
+            result = MODULE.execute(repo, runner=runner,
+                                    which=lambda tool: None if tool == "bwrap" else "/bin/true",
+                                    disk_usage=lambda _: mock.Mock(free=MODULE.MIN_FREE + 1))
+            self.assertEqual("BLOCKED", result["status"])
+            self.assertIn("bwrap", result["reason"])
+            runner.assert_not_called()
 
     def test_symlink_ancestor_is_rejected(self) -> None:
         """A symlink anywhere in the fixed staging ancestry is unsafe."""

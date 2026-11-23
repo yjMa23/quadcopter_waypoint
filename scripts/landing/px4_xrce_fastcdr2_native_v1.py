@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import configparser
 import json
 import os
 from pathlib import Path
@@ -62,7 +63,8 @@ def isolated_environment(source: Mapping[str, str] | None = None) -> dict[str, s
     env.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
                 "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TERMINAL_PROMPT": "0",
                 "GIT_ASKPASS": "/bin/false", "GIT_CONFIG_COUNT": "0",
-                "GIT_PROTOCOL_FROM_USER": "0", "CMAKE_BUILD_PARALLEL_LEVEL": str(MAX_JOBS)})
+                "GIT_PROTOCOL_FROM_USER": "0", "GIT_OPTIONAL_LOCKS": "0",
+                "CMAKE_BUILD_PARALLEL_LEVEL": str(MAX_JOBS)})
     return env
 
 
@@ -126,7 +128,7 @@ def _validate_root(root: Path) -> None:
 
 def _git(source: Path, args: Sequence[str], runner: Callable, timeout: float = 30.0) -> str:
     """Run Git with argv-level hook, protocol, helper, and rewrite isolation."""
-    argv = ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
+    argv = ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
             "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", *args]
     code, output = runner(argv, source, timeout, isolated_environment())
     if code:
@@ -139,15 +141,19 @@ def _git(source: Path, args: Sequence[str], runner: Callable, timeout: float = 3
 
 def _tag_exists(source: Path, runner: Callable) -> bool:
     """Return whether the pinned tag exists, accepting only Git's missing-ref status."""
-    argv = ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
+    argv = ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
             "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
-            "show-ref", "--verify", f"refs/tags/{TAG}"]
+            "show-ref", "--tags", TAG]
     code, output = runner(argv, source, 30.0, isolated_environment())
     if code == 1 and not output:
         return False
     if code:
         raise Blocked(f"git command failed ({code})")
-    if not output:
+    try:
+        lines = output.decode("utf-8", "strict").splitlines()
+    except UnicodeDecodeError as exc:
+        raise Blocked("invalid Git tag output") from exc
+    if len(lines) != 1 or lines[0].split(" ", 1)[-1] != f"refs/tags/{TAG}":
         raise Blocked("Git reported an ambiguous tag state")
     return True
 
@@ -209,20 +215,73 @@ def run_bounded(argv: Sequence[str], cwd: Path, timeout: float,
                 process.stdout.close()
 
 
-def _validate_git_state(source: Path, runner: Callable) -> None:
-    """Reject unsafe Git administration, config, hooks, refs, and dirty content."""
+def _audit_regular_tree(source: Path) -> None:
+    """Audit the complete source and Git trees without following filesystem links."""
+    for directory, names, files in os.walk(source, topdown=True, followlinks=False):
+        parent = Path(directory)
+        for name in [*names, *files]:
+            entry = parent / name
+            metadata = entry.lstat()
+            relative = entry.relative_to(source)
+            if stat.S_ISLNK(metadata.st_mode):
+                raise Blocked(f"source symlink rejected: {relative}")
+            if not (stat.S_ISDIR(metadata.st_mode) or stat.S_ISREG(metadata.st_mode)):
+                raise Blocked(f"special source entry rejected: {relative}")
+            if stat.S_ISREG(metadata.st_mode) and metadata.st_nlink != 1:
+                raise Blocked(f"hard-linked source entry rejected: {relative}")
+            if name == ".git" and entry != source / ".git":
+                raise Blocked(f"nested .git rejected: {relative}")
+
+
+def _audit_git_administration(source: Path) -> None:
+    """Reject dangerous preserved Git metadata before invoking Git itself."""
     git_dir = source / ".git"
     _validate_directory(git_dir, required=True)
-    for entry in git_dir.rglob("*"):
-        mode = entry.lstat().st_mode
-        if stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
-            raise Blocked(f"unsafe Git entry: {entry.relative_to(git_dir)}")
-        relative = entry.relative_to(git_dir).parts
-        if relative[:2] in (("objects", "info"), ("refs", "replace")) and len(relative) > 2:
-            if relative[1] == "replace" or relative[2] in ("alternates", "http-alternates"):
-                raise Blocked("external objects or replacement refs rejected")
-        if relative[0] == "hooks" and stat.S_ISREG(mode) and mode & 0o111:
-            raise Blocked("executable Git hook rejected")
+    for required in (git_dir / "HEAD", git_dir / "config"):
+        if not required.is_file() or required.is_symlink():
+            raise Blocked(f"partial .git administration rejected: {required.name}")
+    for required in (git_dir / "objects", git_dir / "refs"):
+        if not required.is_dir() or required.is_symlink():
+            raise Blocked(f"partial .git administration rejected: {required.name}")
+    for forbidden in (git_dir / "objects" / "info" / "alternates",
+                      git_dir / "objects" / "info" / "http-alternates"):
+        if forbidden.exists():
+            raise Blocked("external alternates rejected")
+    replacements = git_dir / "refs" / "replace"
+    if replacements.exists() and any(replacements.iterdir()):
+        raise Blocked("loose refs/replace rejected")
+    hooks = git_dir / "hooks"
+    if hooks.exists() and any(item.name.endswith(".sample") is False for item in hooks.iterdir()):
+        raise Blocked("unexpected hooks rejected")
+    packed = git_dir / "packed-refs"
+    if packed.exists():
+        try:
+            packed_text = packed.read_text(encoding="utf-8", errors="strict")
+        except (OSError, UnicodeError) as exc:
+            raise Blocked("invalid packed-refs") from exc
+        if any(" refs/replace/" in line for line in packed_text.splitlines()):
+            raise Blocked("packed-refs refs/replace rejected")
+    config = configparser.ConfigParser(interpolation=None, strict=True)
+    config.optionxform = str
+    try:
+        with (git_dir / "config").open(encoding="utf-8") as stream:
+            config.read_file(stream)
+    except (OSError, configparser.Error, UnicodeError) as exc:
+        raise Blocked("invalid local Git configuration") from exc
+    observed = {(section, key.lower(), value) for section in config.sections()
+                for key, value in config.items(section)}
+    allowed = {("core", "repositoryformatversion", "0"), ("core", "filemode", "true"),
+               ("core", "bare", "false"), ("core", "logallrefupdates", "true"),
+               ('remote "origin"', "url", URL),
+               ('remote "origin"', "fetch", f"+refs/tags/{TAG}:refs/tags/{TAG}")}
+    if observed != allowed:
+        raise Blocked("unexpected local Git configuration")
+
+
+def _validate_git_state(source: Path, runner: Callable) -> None:
+    """Audit preserved files first, then verify configuration and clean content."""
+    _audit_regular_tree(source)
+    _audit_git_administration(source)
     config = _git(source, ["config", "--local", "--list", "--show-origin"], runner)
     allowed = {f"file:.git/config\tcore.repositoryformatversion=0",
                "file:.git/config\tcore.filemode=true", "file:.git/config\tcore.bare=false",
@@ -246,7 +305,7 @@ def preflight(repo: Path, *, which: Callable = shutil.which,
         anchor = root
         while not anchor.exists():
             anchor = anchor.parent
-        missing = [tool for tool in ("git", "cmake") if not which(tool)]
+        missing = [tool for tool in ("git", "cmake", "bwrap") if not which(tool)]
         if disk_usage(anchor).free < MIN_FREE:
             missing.append("5 GiB free space")
         if missing:
@@ -269,6 +328,14 @@ def _record(report: dict, argv: Sequence[str], cwd: Path, timeout: float,
     if code:
         raise Blocked(f"command failed ({code}): {argv[0]}")
     return output
+
+
+def _sandbox_argv(command: Sequence[str], source: Path, build: Path, install: Path) -> list[str]:
+    """Wrap one native command in the fixed network-denied bubblewrap boundary."""
+    return ["bwrap", "--unshare-net", "--ro-bind", "/", "/", "--proc", "/proc",
+            "--dev-bind", "/dev", "/dev", "--tmpfs", "/tmp", "--ro-bind",
+            str(source), str(source), "--bind", str(build), str(build), "--bind",
+            str(install), str(install), "--die-with-parent", "--", *command]
 
 
 def _atomic_report(root: Path, report: dict) -> None:
@@ -301,17 +368,17 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
         env = isolated_environment()
         if not source.exists():
             source.mkdir(mode=0o700)
-            _record(report, ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
+            _record(report, ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
                              "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
                              "init", "--initial-branch=staging", "."], source, 30, runner, env)
-            _record(report, ["git", "-c", "core.hooksPath=/dev/null", "remote", "add", "origin", URL],
+            _record(report, ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "remote", "add", "origin", URL],
                     source, 30, runner, env)
-            _record(report, ["git", "-c", "core.hooksPath=/dev/null", "config", "--local",
+            _record(report, ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "config", "--local",
                              "remote.origin.fetch", f"+refs/tags/{TAG}:refs/tags/{TAG}"],
                     source, 30, runner, env)
         _validate_git_state(source, runner)
         if not _tag_exists(source, runner):
-            _record(report, ["git", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
+            _record(report, ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=",
                              "-c", "protocol.allow=never", "-c", "protocol.https.allow=always",
                              "fetch", "--no-tags", "--depth=1", URL,
                              f"refs/tags/{TAG}:refs/tags/{TAG}"], source, FETCH_TIMEOUT, runner, env)
@@ -320,7 +387,7 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
         if remote != URL or peeled != COMMIT:
             raise Blocked("source URL or peeled commit mismatch")
         report["identity_verified"] = True
-        _record(report, ["git", "-c", "core.hooksPath=/dev/null", "checkout", "--detach", COMMIT],
+        _record(report, ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "checkout", "--detach", COMMIT],
                 source, 60, runner, env)
         if _git(source, ["rev-parse", "--verify", "HEAD"], runner) != COMMIT:
             raise Blocked("checked-out HEAD mismatch")
@@ -330,6 +397,8 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
             directory.mkdir(mode=0o700, exist_ok=True)
             if any(directory.iterdir()):
                 raise Blocked(f"preserved {directory.name} directory is not empty")
+        probe = _sandbox_argv(["/usr/bin/true"], source, build, install)
+        _record(report, probe, root, 30.0, runner, env)
         prefix = str(install.absolute())
         configure = ["cmake", "-S", str(source), "-B", str(build),
                      f"-DCMAKE_INSTALL_PREFIX={prefix}", "-DBUILD_TESTING=OFF",
@@ -337,10 +406,13 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
                      "-DCMAKE_FIND_PACKAGE_NO_PACKAGE_REGISTRY=ON", "-DCMAKE_FIND_PACKAGE_PREFER_CONFIG=ON",
                      "-DFETCHCONTENT_FULLY_DISCONNECTED=ON", "-DFETCHCONTENT_UPDATES_DISCONNECTED=ON",
                      "-DCMAKE_DISABLE_FIND_PACKAGE_Git=ON"]
-        _record(report, configure, root, BUILD_TIMEOUT, runner, env)
-        _record(report, ["cmake", "--build", str(build), "--parallel", str(MAX_JOBS)],
+        _record(report, _sandbox_argv(configure, source, build, install), root,
+                BUILD_TIMEOUT, runner, env)
+        _record(report, _sandbox_argv(["cmake", "--build", str(build), "--parallel", str(MAX_JOBS)],
+                                     source, build, install),
                 root, BUILD_TIMEOUT, runner, env)
-        _record(report, ["cmake", "--install", str(build)], root, BUILD_TIMEOUT, runner, env)
+        _record(report, _sandbox_argv(["cmake", "--install", str(build)], source, build, install),
+                root, BUILD_TIMEOUT, runner, env)
         cmake_dir = install / "lib" / "cmake" / "fastcdr"
         libraries = list((install / "lib").glob("libfastcdr.*")) if (install / "lib").is_dir() else []
         headers = install / "include" / "fastcdr"
