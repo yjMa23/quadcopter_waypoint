@@ -1,0 +1,25 @@
+{
+  "build_action": "REQUIRES_EXPLICIT_EXECUTE",
+  "experiments": {
+    "physics_samples": 0,
+    "policy_inference": 0,
+    "rl_attempts": 0,
+    "training": 0
+  },
+  "final_method": "NOT_COMPLETE",
+  "goal": "PX4_MSGS_PINNED_NATIVE_BUILD_V1",
+  "max_build_seconds": 360,
+  "max_clone_seconds": 180,
+  "max_workers": 2,
+  "native_checkout": "NOT_RUN",
+  "native_messages_build": "NOT_RUN",
+  "native_px4_sih": "NOT_RUN",
+  "native_transport": "NOT_RUN",
+  "schema_version": 1,
+  "sitl_flight": "NOT_RUN",
+  "source_commit": "392e831c1f659429ca83902e66820d7094591410",
+  "source_ref": "release/1.16",
+  "source_url": "https://github.com/PX4/px4_msgs.git",
+  "system_install": "FORBIDDEN",
+  "work_root": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_builds/px4_msgs_v1"
+}
