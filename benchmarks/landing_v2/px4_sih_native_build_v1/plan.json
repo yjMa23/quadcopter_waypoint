@@ -1,0 +1,25 @@
+{
+  "build_action": "REQUIRES_EXPLICIT_EXECUTE",
+  "experiments": {
+    "physics_samples": 0,
+    "policy_inference": 0,
+    "rl_attempts": 0,
+    "training": 0
+  },
+  "final_method": "NOT_COMPLETE",
+  "flight_response": "NOT_RUN",
+  "goal": "PX4_SIH_PINNED_NATIVE_BUILD_V1",
+  "max_build_seconds": 1200,
+  "max_workers": 2,
+  "native_dds_transport": "NOT_RUN",
+  "native_px4_binary": "NOT_RUN",
+  "native_sih_runtime": "NOT_RUN",
+  "research_model": "28.2g Isaac model NOT qualified",
+  "schema_version": 1,
+  "source_commit": "6ea3539157ca358c70a515878b77077af7d4611d",
+  "source_ref": "v1.16.0",
+  "source_url": "https://github.com/PX4/PX4-Autopilot.git",
+  "submodules": "PINNED_BY_SUPERPROJECT_GITLINKS",
+  "system_install": "FORBIDDEN",
+  "work_root": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_builds/px4_sih_v1"
+}

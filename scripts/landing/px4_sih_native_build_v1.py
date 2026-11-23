@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""Plan or perform an owner-side, pinned PX4 firmware-only build."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+from typing import Any, Callable
+
+SOURCE_URL = "https://github.com/PX4/PX4-Autopilot.git"
+SOURCE_REF = "v1.16.0"
+SOURCE_COMMIT = "6ea3539157ca358c70a515878b77077af7d4611d"
+OWNER_ROOT = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_builds/px4_sih_v1")
+SOURCE_DIR = "PX4-Autopilot"
+NINJA = Path("/home/wlsea1/miniconda3/pkgs/ninja-1.13.2-h171cf75_1/bin/ninja")
+MAX_WORKERS = 2
+BUILD_TIMEOUT = 1200
+CLONE_TIMEOUT = 300
+SUBMODULE_TIMEOUT = 900
+MIN_FREE_BYTES = 10 * 1024**3
+MIN_MEMORY_BYTES = 2 * 1024**3
+ALLOWED_ROOT_ENTRIES = {SOURCE_DIR, "audit.json", "build.log"}
+
+
+def build_plan(work_root: Path = OWNER_ROOT) -> dict[str, Any]:
+    """Return the deterministic, side-effect-free build plan for work_root."""
+    return {
+        "schema_version": 1,
+        "goal": "PX4_SIH_PINNED_NATIVE_BUILD_V1",
+        "source_url": SOURCE_URL,
+        "source_ref": SOURCE_REF,
+        "source_commit": SOURCE_COMMIT,
+        "work_root": str(Path(work_root).absolute()),
+        "build_action": "REQUIRES_EXPLICIT_EXECUTE",
+        "system_install": "FORBIDDEN",
+        "submodules": "PINNED_BY_SUPERPROJECT_GITLINKS",
+        "max_workers": MAX_WORKERS,
+        "max_build_seconds": BUILD_TIMEOUT,
+        "native_px4_binary": "NOT_RUN",
+        "native_sih_runtime": "NOT_RUN",
+        "native_dds_transport": "NOT_RUN",
+        "flight_response": "NOT_RUN",
+        "research_model": "28.2g Isaac model NOT qualified",
+        "final_method": "NOT_COMPLETE",
+        "experiments": {"policy_inference": 0, "rl_attempts": 0, "physics_samples": 0, "training": 0},
+    }
+
+
+def stable_json(value: Any) -> str:
+    """Serialize JSON deterministically for CLI and audit output."""
+    return json.dumps(value, indent=2, sort_keys=True) + "\n"
+
+
+def validate_work_root(root: Path, expected: Path = OWNER_ROOT) -> None:
+    """Reject any root other than the fixed non-symlink owner leaf."""
+    if ".." in root.parts or root.absolute() != expected.absolute():
+        raise ValueError("work root is not the fixed owner leaf")
+    current = Path(root.anchor)
+    for part in root.parts[1:]:
+        current /= part
+        if current.exists() and current.is_symlink():
+            raise ValueError(f"symlink in work-root boundary: {current}")
+    if root.exists() and not root.is_dir():
+        raise ValueError("work root is not a directory")
+
+
+def validate_root_contents(root: Path) -> None:
+    """Allow only the checkout and dedicated audit/log entries under root."""
+    unknown = {entry.name for entry in root.iterdir()} - ALLOWED_ROOT_ENTRIES
+    if unknown:
+        raise ValueError(f"unknown work-root entries: {sorted(unknown)}")
+    for entry in root.rglob("*"):
+        if not entry.is_symlink():
+            continue
+        if entry != root / "build.log":
+            raise ValueError(f"unexpected symlink: {entry}")
+        target = entry.resolve(strict=False)
+        try:
+            target.relative_to(root.resolve())
+        except ValueError as exc:
+            raise ValueError("build log symlink escapes work root") from exc
+
+
+def _memory_bytes() -> int:
+    """Return available Linux memory in bytes, or zero when unavailable."""
+    try:
+        fields = Path("/proc/meminfo").read_text(encoding="utf-8").splitlines()
+        return int(next(line.split()[1] for line in fields if line.startswith("MemAvailable:"))) * 1024
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
+def check_prerequisites(root: Path) -> list[str]:
+    """Return explicit missing resource and executable prerequisites."""
+    missing = []
+    for name in ("git", "make", "cmake", "cc", "c++"):
+        found = shutil.which(name)
+        if not found or not Path(found).is_file() or not os.access(found, os.X_OK):
+            missing.append(name)
+    if not NINJA.is_file() or not os.access(NINJA, os.X_OK):
+        missing.append(str(NINJA))
+    probe = root if root.exists() else root.parent
+    if shutil.disk_usage(probe).free < MIN_FREE_BYTES:
+        missing.append("disk_free_10GiB")
+    if _memory_bytes() < MIN_MEMORY_BYTES:
+        missing.append("memory_2GiB")
+    return missing
+
+
+def parse_submodules(output: str) -> list[str]:
+    """Return audit errors for uninitialized, mismatched, or malformed gitlinks."""
+    errors = []
+    for line in output.splitlines():
+        if not line or line[0] not in " -+U":
+            errors.append(f"malformed: {line}")
+        elif line[0] != " ":
+            errors.append(f"unaligned: {line}")
+    return errors
+
+
+def execute_build(run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run) -> dict[str, Any]:
+    """Execute the guarded owner build and persist complete command evidence."""
+    root = OWNER_ROOT
+    report: dict[str, Any] = build_plan(root) | {"status": "BLOCKED", "commands": [], "prerequisites": []}
+    validate_work_root(root, root)
+    root.mkdir(parents=True, exist_ok=True)
+    try:
+        validate_root_contents(root)
+        missing = check_prerequisites(root)
+        report["prerequisites"] = missing
+        if missing:
+            report["reason"] = "missing prerequisites"
+            return report
+        source = root / SOURCE_DIR
+        env = os.environ.copy()
+        env["PATH"] = f"{NINJA.parent}{os.pathsep}{env.get('PATH', '')}"
+        env["PYTHONNOUSERSITE"] = "1"
+
+        def command(argv: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
+            """Run one bounded command and append its full result to the audit."""
+            try:
+                result = run(argv, cwd=source if source.exists() else root, env=env, text=True,
+                             capture_output=True, timeout=timeout, check=False)
+                report["commands"].append({"argv": argv, "cwd": str(source if source.exists() else root),
+                                           "timeout": timeout, "returncode": result.returncode,
+                                           "stdout": result.stdout, "stderr": result.stderr})
+                return result
+            except subprocess.TimeoutExpired as exc:
+                report["commands"].append({"argv": argv, "cwd": str(source if source.exists() else root),
+                                           "timeout": timeout, "returncode": None,
+                                           "stdout": exc.stdout or "", "stderr": exc.stderr or "", "timed_out": True})
+                raise
+
+        if not source.exists():
+            clone = command(["git", "clone", "--depth=1", "--single-branch", "--branch", SOURCE_REF,
+                             "--", SOURCE_URL, str(source)], CLONE_TIMEOUT)
+            if clone.returncode:
+                report.update(status="BLOCKED", reason="source clone failed")
+                return report
+        elif not (source / ".git").exists():
+            report["reason"] = "existing source is not a Git checkout"
+            return report
+        head = command(["git", "rev-parse", "HEAD"], 30)
+        report["head"] = head.stdout.strip()
+        if head.returncode or report["head"] != SOURCE_COMMIT:
+            report["reason"] = "source HEAD does not match frozen commit"
+            return report
+        update = command(["git", "submodule", "update", "--init", "--recursive", "--jobs", str(MAX_WORKERS)],
+                         SUBMODULE_TIMEOUT)
+        if update.returncode:
+            report["reason"] = "submodule acquisition failed"
+            return report
+        status = command(["git", "submodule", "status", "--recursive"], 120)
+        report["submodule_status"] = status.stdout
+        errors = parse_submodules(status.stdout)
+        if status.returncode or errors:
+            report.update(status="FAIL", reason="submodule gitlinks are not aligned", submodule_errors=errors)
+            return report
+        # This is build-only `make px4_sitl_default`; no SIH launch target is permitted.
+        built = command(["make", "-j", str(MAX_WORKERS), "px4_sitl_default"], BUILD_TIMEOUT)
+        if built.returncode:
+            report.update(status="FAIL", reason="firmware build failed")
+            return report
+        artifact = source / "build/px4_sitl_default/bin/px4"
+        report["artifact"] = str(artifact)
+        if artifact.is_file() and not artifact.is_symlink() and os.access(artifact, os.X_OK):
+            report.update(status="PASS", native_px4_binary="PASS")
+        else:
+            report.update(status="FAIL", reason="executable PX4 artifact missing")
+        return report
+    except subprocess.TimeoutExpired:
+        report.update(status="BLOCKED", reason="command timed out")
+        return report
+    except (OSError, ValueError) as exc:
+        report.update(status="BLOCKED", reason=str(exc))
+        return report
+    finally:
+        (root / "audit.json").write_text(stable_json(report), encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse CLI arguments; execution occurs only with explicit --execute."""
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--plan", action="store_true")
+    mode.add_argument("--execute", action="store_true")
+    parser.add_argument("--output-plan", type=Path)
+    args = parser.parse_args(argv)
+    if args.execute and args.output_plan:
+        parser.error("--output-plan is plan-mode only")
+    if args.execute:
+        result = execute_build()
+        print(stable_json(result), end="")
+        return 0 if result["status"] == "PASS" else 1
+    plan = build_plan()
+    if args.output_plan:
+        args.output_plan.write_text(stable_json(plan), encoding="utf-8")
+    print(stable_json(plan), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
