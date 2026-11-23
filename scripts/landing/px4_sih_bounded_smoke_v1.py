@@ -235,7 +235,7 @@ def _stop_group(process: subprocess.Popen[bytes], trace: list[str]) -> None:
 
 def evaluate_evidence(output: bytes, returncode: int | None, stop_reason: str | None,
                       cleanup_complete: bool) -> dict[str, Any]:
-    """Require independent SIH startup, connection, and progression observations."""
+    """Classify untrusted console clues without treating printed claims as proof."""
     text = output.decode("utf-8", "replace")
     checks = {
         "sih_module": bool(re.search(r"simulator_sih", text, re.I)),
@@ -243,8 +243,19 @@ def evaluate_evidence(output: bytes, returncode: int | None, stop_reason: str | 
         "state_progression": bool(re.search(r"(?:time|timestamp|step|update)[=: ]+[1-9][0-9]*", text, re.I)),
     }
     contradictory = bool(re.search(r"fake|fabricated|not actually sih|pxh>", text, re.I))
-    passed = all(checks.values()) and not contradictory and returncode == 0 and stop_reason is None and cleanup_complete
-    return {"checks": checks, "contradictory": contradictory, "passed": passed}
+    clues_complete = (all(checks.values()) and not contradictory and returncode == 0
+                      and stop_reason is None and cleanup_complete)
+    # PX4 controls both captured streams, so even a complete-looking transcript
+    # cannot authenticate internal SIH state or dynamics. V1 therefore records
+    # the clues for review but deliberately cannot promote them to qualification.
+    return {
+        "checks": checks,
+        "contradictory": contradictory,
+        "console_clues_complete": clues_complete,
+        "authenticated_internal_progression": False,
+        "qualification_blocker": "console output is not authenticated internal SIH state",
+        "passed": False,
+    }
 
 
 def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_seconds: float = MAX_SECONDS,
@@ -319,7 +330,7 @@ def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_secon
         "truncated": observed["stdout"] + observed["stderr"] > len(retained),
         "output": {name: bytes(value).decode("utf-8", "replace") for name, value in captured.items()},
         "cleanup": {"remaining_session_members": members, "complete": not members},
-        "evidence": evidence, "verdict": "SIH_SMOKE_PASS" if evidence["passed"] else "NOT_QUALIFIED",
+        "evidence": evidence, "verdict": "NOT_QUALIFIED",
     }
 
 

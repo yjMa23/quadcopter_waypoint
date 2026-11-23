@@ -46,12 +46,15 @@ deleted, nor cleaned.
 Canonical JSON records the exact argv/cwd/environment overlay, observed
 identities, failed gates, per-stream and total observed/retained bytes,
 truncation, stop reason, exit status or signal, termination trace, descendant
-cleanup, and verdict. Preflight is always `NOT_QUALIFIED`. Runtime PASS requires
-three independent observations: the internal `simulator_sih` module, simulator
-connection, and a nonzero internal time/step/update progression, followed by a
-clean zero exit. Process creation, survival, timeout, zero exit, or printed
-claims alone are never success. Contradictory/fabricated-looking text, a pxh
-prompt, flood, timeout, early exit, or incomplete cleanup fails closed.
+cleanup, and verdict. Preflight and runtime are always `NOT_QUALIFIED`. The
+report records console clues for the `simulator_sih` module, simulator
+connection, and nonzero time/step/update values, but stdout and stderr are
+controlled by the launched process and cannot authenticate PX4 internal state.
+Even a clean zero exit printing every expected marker therefore cannot pass.
+Qualification needs separately reviewed, independently observed internal state
+and dynamics progression that this V1 console runner does not provide.
+Contradictory/fabricated-looking text, a pxh prompt, flood, timeout, early exit,
+or incomplete cleanup also fails closed.
 
 On failure, retain the JSON for review, confirm no session members remain, and
 fix the owner-side prerequisite before a separately reviewed future attempt.

@@ -143,10 +143,14 @@ class BoundedSihTests(unittest.TestCase):
         self.assertTrue(result["evidence"]["contradictory"])
         self.assertFalse(result["evidence"]["passed"])
 
-    def test_valid_three_part_evidence_can_pass(self) -> None:
-        """A clean exit needs module, connection, and progression evidence."""
-        result = self.synthetic("print('simulator_sih: simulator connected; update=2')")
-        self.assertEqual("SIH_SMOKE_PASS", result["verdict"])
+    def test_all_expected_marker_words_cannot_pass(self) -> None:
+        """A synthetic transcript cannot authenticate internal SIH progression."""
+        result = self.synthetic(
+            "print('simulator_sih: simulator connected; time=10 step=2 update=3')")
+        self.assertTrue(result["evidence"]["console_clues_complete"])
+        self.assertFalse(result["evidence"]["authenticated_internal_progression"])
+        self.assertFalse(result["evidence"]["passed"])
+        self.assertEqual("NOT_QUALIFIED", result["verdict"])
 
     def test_hanging_descendant_is_killed(self) -> None:
         """A TERM-ignoring descendant retaining pipes is removed with group KILL."""
