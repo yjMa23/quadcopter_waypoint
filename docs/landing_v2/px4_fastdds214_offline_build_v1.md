@@ -34,7 +34,8 @@ from running `git submodule update`; FetchContent is disconnected. Normal middle
 the previous incorrect `UAGENT_FAST_PROFILE` disable is not used.
 
 After installation the report records capped stage evidence, actual CMake cache dependency
-resolutions, the regular libfastrtps SHA256, and readelf proof that `libfastcdr.so.2`—never
+resolutions for all six audited dependencies (missing, non-system, or mismatched entries stop
+the build), the regular libfastrtps SHA256, and readelf proof that `libfastcdr.so.2`—never
 `libfastcdr.so.1`—is in DT_NEEDED. A successful software install is not runtime qualification.
 
 Current status is `NOT_RUN`; `FINAL_METHOD=NOT_COMPLETE`. R3/R7 native Agent/DDS/SITL remain

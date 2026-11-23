@@ -299,16 +299,49 @@ def validate_elf(install: Path, reader: Callable) -> dict:
             "needed_fastcdr": "libfastcdr.so.2"}
 
 
-def _cache_evidence(build: Path) -> dict:
-    """Record actual bounded CMake cache resolutions for audited dependencies."""
+def _cache_evidence(build: Path, base: Path | None = None) -> dict:
+    """Validate and record CMake's resolutions of every audited dependency."""
     cache = build / "CMakeCache.txt"
     if cache.is_symlink() or not cache.is_file() or cache.stat().st_size > 4 * 1024 * 1024:
         raise Blocked("missing or unsafe CMake cache")
-    wanted = ("fastcdr", "foonathan", "ASIO", "TinyXML2", "OPENSSL", "SQLite3", "SQLITE3")
-    lines = cache.read_text(encoding="utf-8", errors="strict").splitlines()
-    return {line.split(":", 1)[0]: line.split("=", 1)[1] for line in lines
-            if not line.startswith(("#", "//")) and "=" in line and
-            any(word.lower() in line.split(":", 1)[0].lower() for word in wanted)}
+    entries = {}
+    for line in cache.read_text(encoding="utf-8", errors="strict").splitlines():
+        if line.startswith(("#", "//")) or "=" not in line or ":" not in line.split("=", 1)[0]:
+            continue
+        key = line.split(":", 1)[0]
+        entries[key] = line.split("=", 1)[1]
+
+    # CMake module key spelling varies, so validate semantic groups while requiring
+    # each selected value to remain in the already-audited native/system prefixes.
+    base = base or build.parent.parent
+    exact = {
+        "fastcdr": ("fastcdr_dir", str(base / "fastcdr2/install/lib/cmake/fastcdr")),
+        "foonathan": ("foonathan_memory_dir", "/opt/ros/humble/lib/foonathan_memory/cmake"),
+    }
+    evidence = {}
+    lowered = {key.lower(): (key, value) for key, value in entries.items()}
+    for label, (key, expected) in exact.items():
+        actual = lowered.get(key)
+        if actual is None or Path(actual[1]) != Path(expected):
+            raise Blocked(f"CMake cache {label} resolution mismatch")
+        evidence[actual[0]] = actual[1]
+
+    groups = {
+        "asio": ("asio",),
+        "tinyxml2": ("tinyxml2",),
+        "openssl": ("openssl",),
+        "sqlite3": ("sqlite3", "sqlite_"),
+    }
+    for label, needles in groups.items():
+        matches = {key: value for key, value in entries.items()
+                   if any(needle in key.lower() for needle in needles) and
+                   value and "NOTFOUND" not in value}
+        paths = [item for value in matches.values() for item in value.split(";")
+                 if item.startswith("/")]
+        if not matches or not paths or any(not item.startswith("/usr/") for item in paths):
+            raise Blocked(f"CMake cache {label} resolution missing or unsafe")
+        evidence.update(matches)
+    return evidence
 
 
 def preflight(repo: Path, *, runner: Callable = run_bounded,
@@ -400,7 +433,7 @@ def execute(repo: Path, *, runner: Callable = run_bounded,
             if code:
                 raise Blocked(f"{name} failed ({code})")
         report["elf"] = validate_elf(install, runner)
-        report["cmake_cache"] = _cache_evidence(build)
+        report["cmake_cache"] = _cache_evidence(build, repo.absolute() / BASE)
         report.update(status="PASS", reason="offline native install verified; runtime remains unqualified")
     except (Blocked, OSError, UnicodeError) as exc:
         report.update(status="BLOCKED", reason=str(exc))

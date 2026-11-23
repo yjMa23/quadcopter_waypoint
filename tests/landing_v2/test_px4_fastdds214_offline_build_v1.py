@@ -141,6 +141,45 @@ class OfflineBuildTests(unittest.TestCase):
             result = MODULE.validate_elf(install, lambda *args: (0, b"libfastcdr.so.2"))
             self.assertEqual(result["needed_fastcdr"], "libfastcdr.so.2")
 
+    def test_cache_requires_every_dependency_resolution(self):
+        """An incomplete CMake cache cannot produce a passing build report."""
+        with tempfile.TemporaryDirectory() as name:
+            build = Path(name)
+            (build / "CMakeCache.txt").write_text("fastcdr_DIR:PATH=/wrong\n")
+            with self.assertRaises(MODULE.Blocked):
+                MODULE._cache_evidence(build, build / "native")
+
+    def test_cache_rejects_ros_fastdds_dependency_path(self):
+        """Fast-CDR must resolve to the pinned native prefix, never the ROS stack."""
+        with tempfile.TemporaryDirectory() as name:
+            build, base = Path(name), Path(name) / "base"
+            text = self._valid_cache(base).replace(
+                str(base / "fastcdr2/install/lib/cmake/fastcdr"),
+                "/opt/ros/humble/lib/cmake/fastcdr")
+            (build / "CMakeCache.txt").write_text(text)
+            with self.assertRaises(MODULE.Blocked):
+                MODULE._cache_evidence(build, base)
+
+    def test_complete_cache_resolutions_are_recorded(self):
+        """All six pinned or system dependency resolutions are retained as evidence."""
+        with tempfile.TemporaryDirectory() as name:
+            build, base = Path(name), Path(name) / "base"
+            (build / "CMakeCache.txt").write_text(self._valid_cache(base))
+            evidence = MODULE._cache_evidence(build, base)
+            self.assertIn("fastcdr_DIR", evidence)
+            self.assertIn("SQLite3_LIBRARY", evidence)
+
+    @staticmethod
+    def _valid_cache(base):
+        """Return a minimal cache fixture covering all audited dependencies."""
+        return "\n".join((
+            f"fastcdr_DIR:PATH={base / 'fastcdr2/install/lib/cmake/fastcdr'}",
+            "foonathan_memory_DIR:PATH=/opt/ros/humble/lib/foonathan_memory/cmake",
+            "Asio_INCLUDE_DIR:PATH=/usr/include",
+            "TinyXML2_DIR:PATH=/usr/lib/x86_64-linux-gnu/cmake/tinyxml2",
+            "OPENSSL_SSL_LIBRARY:FILEPATH=/usr/lib/x86_64-linux-gnu/libssl.so",
+            "SQLite3_LIBRARY:FILEPATH=/usr/lib/x86_64-linux-gnu/libsqlite3.so", ""))
+
     def test_default_main_does_not_execute(self):
         """Default CLI selects preflight and never calls the mutating path."""
         result = {"status": "BLOCKED", "reason": "test"}
