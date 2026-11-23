@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Preflight and bound one owner-side, noninteractive pinned PX4 SIH smoke."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import time
+from typing import Any
+
+SOURCE_COMMIT = "6ea3539157ca358c70a515878b77077af7d4611d"
+BINARY_SHA256 = "0e98b66c5727f0a75fbf61ca8bcb9db0e60705660950c0b716cb888d7c734ca5"
+PX4_SYS_AUTOSTART = "10040"
+NONINTERACTIVE_FLAG = "-d"
+MAX_SECONDS = 30
+MAX_OUTPUT_BYTES = 262144
+INSTANCE = 0
+OWNER_ROOT = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_builds/px4_sih_v1")
+SOURCE_ROOT = OWNER_ROOT / "PX4-Autopilot"
+BUILD_ROOT = SOURCE_ROOT / "build/px4_sitl_default"
+BINARY = BUILD_ROOT / "bin/px4"
+ROOTFS = BUILD_ROOT / "etc"
+TARGET = OWNER_ROOT / "bounded_smoke_v1"
+REQUIRED_ENDPOINTS = (("127.0.0.1", 14540), ("127.0.0.1", 14580))
+PROMPT_LIMIT = 8
+GRACE_SECONDS = 0.5
+
+
+def stable_json(value: Any) -> str:
+    """Return deterministic canonical JSON followed by one newline."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
+
+
+def _safe_boundary(path: Path) -> str | None:
+    """Return an error if an existing path boundary is symlinked."""
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current /= part
+        try:
+            if stat.S_ISLNK(current.lstat().st_mode):
+                return f"symlink boundary: {current}"
+        except FileNotFoundError:
+            break
+        except OSError as exc:
+            return f"unreadable boundary: {current}: {exc}"
+    return None
+
+
+def _git_head(source: Path) -> str:
+    """Resolve a loose or packed Git HEAD without invoking Git."""
+    head = (source / ".git/HEAD").read_text(encoding="ascii").strip()
+    if not head.startswith("ref: "):
+        return head
+    ref = head[5:]
+    loose = source / ".git" / ref
+    if loose.is_file() and not loose.is_symlink():
+        return loose.read_text(encoding="ascii").strip()
+    packed = source / ".git/packed-refs"
+    for line in packed.read_text(encoding="ascii").splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[1] == ref:
+            return fields[0]
+    raise ValueError("HEAD reference cannot be resolved")
+
+
+def _sha256(path: Path) -> str:
+    """Return the SHA-256 digest of a regular file using bounded chunks."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _process_collisions(proc_root: Path = Path("/proc")) -> list[dict[str, Any]]:
+    """Return relevant live PX4 or Micro XRCE Agent process observations."""
+    collisions = []
+    try:
+        entries = list(proc_root.iterdir())
+    except OSError as exc:
+        raise ValueError(f"cannot inspect process table: {exc}") from exc
+    for entry in entries:
+        if not entry.name.isdigit() or int(entry.name) == os.getpid():
+            continue
+        try:
+            raw = (entry / "cmdline").read_bytes()
+        except (FileNotFoundError, ProcessLookupError, PermissionError):
+            continue
+        command = raw.replace(b"\0", b" ").decode("utf-8", "replace").strip()
+        leaf = command.lower()
+        if re.search(r"(^|[/ ])px4(?: |$)", leaf) or "microxrceagent" in leaf or "micrortps_agent" in leaf:
+            collisions.append({"pid": int(entry.name), "command": command[:512]})
+    return sorted(collisions, key=lambda item: item["pid"])
+
+
+def _endpoint_collisions(endpoints: tuple[tuple[str, int], ...] = REQUIRED_ENDPOINTS) -> list[str]:
+    """Probe required UDP endpoints read-only and return occupied addresses."""
+    occupied = []
+    for host, port in endpoints:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.bind((host, port))
+        except OSError:
+            occupied.append(f"udp://{host}:{port}")
+        finally:
+            probe.close()
+    return occupied
+
+
+def command_contract(binary: Path = BINARY, rootfs: Path = ROOTFS, target: Path = TARGET) -> dict[str, Any]:
+    """Return the exact direct-PX4 argv, cwd, and fixed environment overlay."""
+    return {
+        # The direct px4 '-d' mode suppresses the interactive pxh loop.
+        "argv": [str(binary), NONINTERACTIVE_FLAG, str(rootfs), "-i", str(INSTANCE)],
+        "cwd": str(target),
+        "environment": {"PX4_SYS_AUTOSTART": PX4_SYS_AUTOSTART},
+        "stdin": "DEVNULL",
+        "stdout": "PIPE",
+        "stderr": "PIPE",
+        "start_new_session": True,
+    }
+
+
+def preflight(source: Path = SOURCE_ROOT, build: Path = BUILD_ROOT, binary: Path = BINARY,
+              rootfs: Path = ROOTFS, target: Path = TARGET, check_runtime: bool = True,
+              expected_commit: str = SOURCE_COMMIT, expected_sha256: str = BINARY_SHA256) -> dict[str, Any]:
+    """Perform the read-only identity, filesystem, generator, and collision gates."""
+    errors: list[str] = []
+    observed: dict[str, Any] = {}
+    for name, path in (("source", source), ("build", build), ("binary", binary),
+                       ("rootfs", rootfs), ("target", target)):
+        problem = _safe_boundary(path)
+        if problem:
+            errors.append(f"{name}: {problem}")
+    try:
+        observed["source_commit"] = _git_head(source)
+        if observed["source_commit"] != expected_commit:
+            errors.append("source commit mismatch")
+    except (OSError, UnicodeError, ValueError) as exc:
+        errors.append(f"source identity unavailable: {exc}")
+    try:
+        mode = binary.lstat().st_mode
+        if not stat.S_ISREG(mode) or stat.S_ISLNK(mode):
+            raise ValueError("binary is not a non-symlink regular file")
+        if not os.access(binary, os.X_OK):
+            errors.append("binary is not executable")
+        with binary.open("rb") as stream:
+            observed["binary_elf_magic"] = stream.read(4).hex()
+        if observed["binary_elf_magic"] != "7f454c46":
+            errors.append("binary is not ELF")
+        observed["binary_sha256"] = _sha256(binary)
+        if observed["binary_sha256"] != expected_sha256:
+            errors.append("binary SHA-256 mismatch")
+    except (OSError, ValueError) as exc:
+        errors.append(f"binary invalid: {exc}")
+    if not rootfs.is_dir() or rootfs.is_symlink() or not (rootfs / "init.d-posix/rcS").is_file():
+        errors.append("rootfs is missing, symlinked, or lacks init.d-posix/rcS")
+    cache = build / "CMakeCache.txt"
+    try:
+        generator = next(line.split("=", 1)[1] for line in cache.read_text(encoding="utf-8").splitlines()
+                         if line.startswith("CMAKE_GENERATOR:INTERNAL="))
+        observed["cmake_generator"] = generator
+        if generator != "Ninja":
+            errors.append("saved CMake generator is not Ninja")
+    except (OSError, StopIteration, UnicodeError):
+        errors.append("saved CMake generator unavailable")
+    if not target.is_dir() or target.is_symlink():
+        errors.append("isolated target directory is absent or invalid")
+    elif any(target.iterdir()):
+        errors.append("isolated target directory is not empty")
+    if check_runtime:
+        try:
+            observed["process_collisions"] = _process_collisions()
+            if observed["process_collisions"]:
+                errors.append("relevant process collision")
+        except ValueError as exc:
+            errors.append(str(exc))
+        observed["endpoint_collisions"] = _endpoint_collisions()
+        if observed["endpoint_collisions"]:
+            errors.append("required endpoint collision")
+    report = {
+        "schema_version": 1, "goal": "PX4_NONINTERACTIVE_SIH_LOG_BOUNDED_SMOKE_V1",
+        "mode": "PREFLIGHT", "status": "QUALIFIED" if not errors else "BLOCKED",
+        "verdict": "NOT_QUALIFIED", "errors": errors, "observed": observed,
+        "contract": command_contract(binary, rootfs, target), "limits": {
+            "max_seconds": MAX_SECONDS, "max_output_bytes": MAX_OUTPUT_BYTES},
+        "final_method": "NOT_COMPLETE",
+    }
+    return report
+
+
+def _session_members(session_id: int, proc_root: Path = Path("/proc")) -> list[int]:
+    """Return Linux process IDs that still belong to the launched session."""
+    members = []
+    try:
+        entries = list(proc_root.iterdir())
+    except OSError:
+        return [-1]
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            fields = (entry / "stat").read_text(encoding="ascii").split()
+            if len(fields) > 5 and int(fields[5]) == session_id:
+                members.append(int(entry.name))
+        except (OSError, ValueError):
+            continue
+    return sorted(members)
+
+
+def _stop_group(process: subprocess.Popen[bytes], trace: list[str]) -> None:
+    """Stop the complete process group with bounded TERM then KILL grace."""
+    for sig, label in ((signal.SIGTERM, "SIGTERM"), (signal.SIGKILL, "SIGKILL")):
+        if not _session_members(process.pid):
+            return
+        try:
+            os.killpg(process.pid, sig)
+            trace.append(label)
+        except ProcessLookupError:
+            return
+        deadline = time.monotonic() + GRACE_SECONDS
+        while time.monotonic() < deadline and _session_members(process.pid):
+            time.sleep(0.01)
+
+
+def evaluate_evidence(output: bytes, returncode: int | None, stop_reason: str | None,
+                      cleanup_complete: bool) -> dict[str, Any]:
+    """Require independent SIH startup, connection, and progression observations."""
+    text = output.decode("utf-8", "replace")
+    checks = {
+        "sih_module": bool(re.search(r"simulator_sih", text, re.I)),
+        "simulator_connected": bool(re.search(r"simulator.*connect", text, re.I)),
+        "state_progression": bool(re.search(r"(?:time|timestamp|step|update)[=: ]+[1-9][0-9]*", text, re.I)),
+    }
+    contradictory = bool(re.search(r"fake|fabricated|not actually sih|pxh>", text, re.I))
+    passed = all(checks.values()) and not contradictory and returncode == 0 and stop_reason is None and cleanup_complete
+    return {"checks": checks, "contradictory": contradictory, "passed": passed}
+
+
+def supervise(argv: list[str], cwd: Path, environment: dict[str, str], max_seconds: float = MAX_SECONDS,
+              max_output_bytes: int = MAX_OUTPUT_BYTES) -> dict[str, Any]:
+    """Launch without a PTY and supervise both streams under one byte/time cap."""
+    started = time.monotonic()
+    process = subprocess.Popen(argv, cwd=cwd, env=environment, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+    selector = selectors.DefaultSelector()
+    captured = {"stdout": bytearray(), "stderr": bytearray()}
+    observed = {"stdout": 0, "stderr": 0}
+    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+        if stream is None:
+            raise RuntimeError(f"missing {name} pipe")
+        os.set_blocking(stream.fileno(), False)
+        selector.register(stream, selectors.EVENT_READ, name)
+    stop_reason = None
+    trace: list[str] = []
+    try:
+        while selector.get_map():
+            remaining = max_seconds - (time.monotonic() - started)
+            if remaining <= 0:
+                stop_reason = "timeout"
+                break
+            events = selector.select(min(0.05, remaining))
+            for key, _ in events:
+                chunk = os.read(key.fileobj.fileno(), 65536)
+                if not chunk:
+                    selector.unregister(key.fileobj)
+                    continue
+                name = key.data
+                observed[name] += len(chunk)
+                room = max_output_bytes - sum(len(value) for value in captured.values())
+                if room > 0:
+                    captured[name].extend(chunk[:room])
+                combined = bytes(captured["stdout"] + captured["stderr"])
+                if observed["stdout"] + observed["stderr"] > max_output_bytes:
+                    stop_reason = "output_budget"
+                    break
+                if combined.lower().count(b"pxh>") > PROMPT_LIMIT:
+                    stop_reason = "prompt_flood"
+                    break
+            if stop_reason:
+                break
+            if process.poll() is not None and not events:
+                continue
+        if stop_reason or _session_members(process.pid):
+            _stop_group(process, trace)
+    finally:
+        selector.close()
+        for stream in (process.stdout, process.stderr):
+            if stream:
+                stream.close()
+    try:
+        returncode = process.wait(timeout=GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        _stop_group(process, trace)
+        try:
+            returncode = process.wait(timeout=GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            returncode = None
+    members = _session_members(process.pid)
+    retained = bytes(captured["stdout"] + captured["stderr"])
+    evidence = evaluate_evidence(retained, returncode, stop_reason, not members)
+    return {
+        "duration_seconds": round(time.monotonic() - started, 6), "returncode": returncode,
+        "exit_signal": -returncode if returncode is not None and returncode < 0 else None,
+        "stop_reason": stop_reason, "termination_trace": trace,
+        "bytes_observed": observed | {"total": observed["stdout"] + observed["stderr"]},
+        "bytes_retained": {"stdout": len(captured["stdout"]), "stderr": len(captured["stderr"]),
+                           "total": len(retained)},
+        "truncated": observed["stdout"] + observed["stderr"] > len(retained),
+        "output": {name: bytes(value).decode("utf-8", "replace") for name, value in captured.items()},
+        "cleanup": {"remaining_session_members": members, "complete": not members},
+        "evidence": evidence, "verdict": "SIH_SMOKE_PASS" if evidence["passed"] else "NOT_QUALIFIED",
+    }
+
+
+def execute() -> dict[str, Any]:
+    """Re-run all gates and perform at most one fixed owner-side attempt."""
+    gate = preflight()
+    gate["mode"] = "EXECUTE"
+    if gate["status"] != "QUALIFIED":
+        return gate
+    contract = gate["contract"]
+    environment = os.environ.copy()
+    environment.update(contract["environment"])
+    gate["attempt"] = supervise(contract["argv"], Path(contract["cwd"]), environment)
+    gate["status"] = "COMPLETED"
+    gate["verdict"] = gate["attempt"]["verdict"]
+    return gate
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse the mutually exclusive default-preflight and explicit execute modes."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--preflight", action="store_true", help="run the default read-only checks")
+    modes.add_argument("--execute", action="store_true", help="owner-only: make one bounded attempt")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Print one canonical report and fail closed unless the selected mode qualifies."""
+    args = parse_args(argv)
+    report = execute() if args.execute else preflight()
+    sys.stdout.write(stable_json(report))
+    return 0 if report["status"] == "QUALIFIED" or report["verdict"] == "SIH_SMOKE_PASS" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

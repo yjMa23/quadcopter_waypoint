@@ -1,0 +1,168 @@
+"""Offline tests for the bounded PX4 SIH owner runner; no PX4 is launched."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+MODULE_PATH = Path(__file__).parents[2] / "scripts/landing/px4_sih_bounded_smoke_v1.py"
+SPEC = importlib.util.spec_from_file_location("px4_sih_bounded_smoke_v1", MODULE_PATH)
+runner = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader
+SPEC.loader.exec_module(runner)
+
+
+class BoundedSihTests(unittest.TestCase):
+    """Exercise filesystem gates and synthetic subprocess supervision offline."""
+
+    def setUp(self) -> None:
+        """Create a minimal valid-looking pinned tree using the Python ELF only."""
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.source = self.root / "source"
+        self.build = self.source / "build"
+        self.binary = self.build / "bin/px4"
+        self.rootfs = self.build / "etc"
+        self.target = self.root / "target"
+        (self.source / ".git").mkdir(parents=True)
+        (self.source / ".git/HEAD").write_text(runner.SOURCE_COMMIT + "\n", encoding="ascii")
+        self.binary.parent.mkdir(parents=True)
+        self.binary.write_bytes(Path(sys.executable).read_bytes())
+        self.binary.chmod(0o755)
+        (self.rootfs / "init.d-posix").mkdir(parents=True)
+        (self.rootfs / "init.d-posix/rcS").write_text("", encoding="utf-8")
+        self.target.mkdir()
+        (self.build / "CMakeCache.txt").write_text("CMAKE_GENERATOR:INTERNAL=Ninja\n", encoding="utf-8")
+        self.digest = hashlib.sha256(self.binary.read_bytes()).hexdigest()
+
+    def tearDown(self) -> None:
+        """Release the isolated temporary test tree."""
+        self.temporary.cleanup()
+
+    def gate(self, **changes):
+        """Run preflight against the synthetic tree with runtime probes disabled."""
+        arguments = dict(source=self.source, build=self.build, binary=self.binary,
+                         rootfs=self.rootfs, target=self.target, check_runtime=False,
+                         expected_sha256=self.digest)
+        arguments.update(changes)
+        return runner.preflight(**arguments)
+
+    def synthetic(self, code: str, seconds: float = 1.0, cap: int = 4096):
+        """Supervise a synthetic Python child with fixed offline limits."""
+        environment = {"PATH": "", "PYTHONUNBUFFERED": "1"}
+        return runner.supervise([sys.executable, "-c", code], self.target, environment,
+                                max_seconds=seconds, max_output_bytes=cap)
+
+    def test_import_is_safe_and_default_is_preflight(self) -> None:
+        """Import must not launch a child and empty CLI arguments select preflight."""
+        self.assertFalse(runner.parse_args([]).execute)
+        empty_proc = self.root / "empty-proc"
+        empty_proc.mkdir()
+        self.assertEqual([], runner._process_collisions(empty_proc))
+
+    def test_contract_is_direct_noninteractive_px4(self) -> None:
+        """The command uses direct -d, instance zero, and the pinned airframe."""
+        contract = runner.command_contract(self.binary, self.rootfs, self.target)
+        self.assertEqual("-d", contract["argv"][1])
+        self.assertEqual(["-i", "0"], contract["argv"][-2:])
+        self.assertEqual("10040", contract["environment"]["PX4_SYS_AUTOSTART"])
+        self.assertTrue(contract["start_new_session"])
+
+    def test_valid_preflight_never_promotes_runtime(self) -> None:
+        """A passing filesystem preflight remains explicitly NOT_QUALIFIED."""
+        report = self.gate()
+        self.assertEqual("QUALIFIED", report["status"])
+        self.assertEqual("NOT_QUALIFIED", report["verdict"])
+
+    def test_wrong_commit_and_hash_block(self) -> None:
+        """Either pinned identity mismatch blocks execution."""
+        report = self.gate(expected_commit="0" * 40, expected_sha256="0" * 64)
+        self.assertIn("source commit mismatch", report["errors"])
+        self.assertIn("binary SHA-256 mismatch", report["errors"])
+
+    def test_symlink_binary_blocks(self) -> None:
+        """A symlinked binary is rejected even when its target is executable."""
+        link = self.build / "bin/link"
+        link.symlink_to(self.binary)
+        report = self.gate(binary=link)
+        self.assertEqual("BLOCKED", report["status"])
+
+    def test_non_elf_binary_blocks(self) -> None:
+        """An executable regular file without ELF magic is rejected."""
+        self.binary.write_bytes(b"#!/bin/sh\n")
+        self.binary.chmod(0o755)
+        report = self.gate(expected_sha256=hashlib.sha256(self.binary.read_bytes()).hexdigest())
+        self.assertIn("binary is not ELF", report["errors"])
+
+    def test_invalid_rootfs_and_generator_block(self) -> None:
+        """Missing startup rootfs content and a foreign generator both block."""
+        (self.rootfs / "init.d-posix/rcS").unlink()
+        (self.build / "CMakeCache.txt").write_text("CMAKE_GENERATOR:INTERNAL=Unix Makefiles\n")
+        report = self.gate()
+        self.assertTrue(any("rootfs" in error for error in report["errors"]))
+        self.assertTrue(any("generator" in error for error in report["errors"]))
+
+    def test_process_collision_parser(self) -> None:
+        """Synthetic proc cmdlines identify PX4 and Agent collisions."""
+        proc = self.root / "proc"
+        (proc / "22").mkdir(parents=True)
+        (proc / "22/cmdline").write_bytes(b"/tmp/px4\0-d\0")
+        self.assertEqual(22, runner._process_collisions(proc)[0]["pid"])
+
+    def test_combined_channel_flood_is_capped_exactly(self) -> None:
+        """Both channels share one hard retained-byte budget."""
+        result = self.synthetic("import os\nos.write(1,b'a'*5000)\nos.write(2,b'b'*5000)\n", cap=1024)
+        self.assertEqual("output_budget", result["stop_reason"])
+        self.assertEqual(1024, result["bytes_retained"]["total"])
+        self.assertTrue(result["truncated"])
+
+    def test_timeout_is_bounded_and_not_pass(self) -> None:
+        """A quiet hung child expires and cannot qualify SIH."""
+        started = time.monotonic()
+        result = self.synthetic("import time\ntime.sleep(10)\n", seconds=0.15)
+        self.assertLess(time.monotonic() - started, 2.0)
+        self.assertEqual("timeout", result["stop_reason"])
+        self.assertEqual("NOT_QUALIFIED", result["verdict"])
+
+    def test_normal_early_exit_is_not_success(self) -> None:
+        """Zero exit without internal evidence is not a SIH pass."""
+        result = self.synthetic("print('started')")
+        self.assertEqual(0, result["returncode"])
+        self.assertEqual("NOT_QUALIFIED", result["verdict"])
+
+    def test_false_sih_success_is_rejected(self) -> None:
+        """Contradictory fabricated-looking markers override matching words."""
+        result = self.synthetic("print('simulator_sih simulator connected step=2 FAKE')")
+        self.assertTrue(result["evidence"]["contradictory"])
+        self.assertFalse(result["evidence"]["passed"])
+
+    def test_valid_three_part_evidence_can_pass(self) -> None:
+        """A clean exit needs module, connection, and progression evidence."""
+        result = self.synthetic("print('simulator_sih: simulator connected; update=2')")
+        self.assertEqual("SIH_SMOKE_PASS", result["verdict"])
+
+    def test_hanging_descendant_is_killed(self) -> None:
+        """A TERM-ignoring descendant retaining pipes is removed with group KILL."""
+        code = ("import os,signal,time\n"
+                "if os.fork()==0:\n signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(10)\n"
+                "else:\n time.sleep(.05)\n")
+        result = self.synthetic(code, seconds=0.15)
+        self.assertIn("SIGKILL", result["termination_trace"])
+        self.assertTrue(result["cleanup"]["complete"])
+
+    def test_stable_json_is_canonical(self) -> None:
+        """Canonical reports have sorted compact keys and a terminal newline."""
+        encoded = runner.stable_json({"z": 1, "a": 2})
+        self.assertEqual('{"a":2,"z":1}\n', encoded)
+        self.assertEqual({"a": 2, "z": 1}, json.loads(encoded))
+
+
+if __name__ == "__main__":
+    unittest.main()
