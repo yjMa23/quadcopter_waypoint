@@ -62,6 +62,8 @@ class OfflineBuildTests(unittest.TestCase):
                     good.replace("#define TINYXML2_MINOR_VERSION 0\n", ""),
                     good + "#define TINYXML2_MAJOR_VERSION 9\n",
                     good + "#define TINYXML2_MAJOR_VERSION malformed\n",
+                    good + "#define TINYXML2_MAJOR_VERSION(x) x\n",
+                    good + "#define TINYXML2_MAJOR_VERSION/**/ 8\n",
                     good.replace("VERSION 9", "VERSION nine"),
                     "// #define TINYXML2_MAJOR_VERSION 9\n"
                     "#define TINYXML2_MINOR_VERSION 0\n#define TINYXML2_PATCH_VERSION 0\n"):
@@ -82,6 +84,24 @@ class OfflineBuildTests(unittest.TestCase):
             MODULE.validate_source(Path("/source"), runner)
         self.assertEqual(calls, ["_validate_git_admin", "_validate_source_tree",
                                  "_validate_local_config"])
+
+    def test_delegated_local_config_git_disables_replacements(self):
+        """Disable replacement objects in the delegated guard's Git child."""
+        observed = {}
+
+        def local_config(_source):
+            observed.update(MODULE.source_fetch.git_environment({}))
+
+        responses = iter((MODULE.URL, MODULE.COMMIT, MODULE.COMMIT, "HEAD", ""))
+        runner = lambda *args: (0, next(responses).encode())
+        with mock.patch.object(MODULE, "_validate_chain"), \
+                mock.patch.object(MODULE, "_owned_directory"), \
+                mock.patch.object(MODULE.source_fetch, "_validate_git_admin"), \
+                mock.patch.object(MODULE.source_fetch, "_validate_source_tree"), \
+                mock.patch.object(MODULE.source_fetch, "_validate_local_config",
+                                  side_effect=local_config):
+            MODULE.validate_source(Path("/source"), runner)
+        self.assertEqual(observed["GIT_NO_REPLACE_OBJECTS"], "1")
 
     def test_source_guard_failure_prevents_identity_git(self):
         """A delegated replacement or config rejection prevents identity Git."""

@@ -144,7 +144,19 @@ def validate_source(source: Path, runner: Callable) -> dict:
         # exactly the same fail-closed policy before identity queries run.
         source_fetch._validate_git_admin(source)
         source_fetch._validate_source_tree(source)
-        source_fetch._validate_local_config(source)
+        original_environment = source_fetch.git_environment
+
+        def no_replacements(input_env: dict) -> dict:
+            """Return the accepted Git environment with replacements disabled."""
+            environment = original_environment(input_env)
+            environment["GIT_NO_REPLACE_OBJECTS"] = "1"
+            return environment
+
+        source_fetch.git_environment = no_replacements
+        try:
+            source_fetch._validate_local_config(source)
+        finally:
+            source_fetch.git_environment = original_environment
     except source_fetch.Blocked as exc:
         raise Blocked(str(exc)) from exc
     remote = _git(source, ["remote", "get-url", "origin"], runner)
@@ -188,13 +200,36 @@ def tinyxml2_version_matches(text: str) -> bool:
     """
     expected = {"MAJOR": "9", "MINOR": "0", "PATCH": "0"}
     definitions = {key: [] for key in expected}
-    pattern = re.compile(
-        r"^[\t ]*#[\t ]*define[\t ]+TINYXML2_(MAJOR|MINOR|PATCH)_VERSION(?:[\t ]+(.*))?$"
-    )
+    uncommented = []
+    in_block_comment = False
     for line in text.splitlines():
+        output = []
+        index = 0
+        while index < len(line):
+            if in_block_comment:
+                end = line.find("*/", index)
+                if end < 0:
+                    index = len(line)
+                    continue
+                in_block_comment = False
+                index = end + 2
+            elif line.startswith("/*", index):
+                in_block_comment = True
+                index += 2
+            elif line.startswith("//", index):
+                break
+            else:
+                output.append(line[index])
+                index += 1
+        uncommented.append("".join(output))
+    pattern = re.compile(
+        r"^[\t ]*#[\t ]*define[\t ]+TINYXML2_(MAJOR|MINOR|PATCH)_VERSION"
+        r"(?=[^A-Za-z0-9_]|$)(.*)$"
+    )
+    for line in uncommented:
         match = pattern.fullmatch(line)
         if match:
-            definitions[match.group(1)].append((match.group(2) or "").strip())
+            definitions[match.group(1)].append(match.group(2).strip())
     return all(definitions[key] == [value] for key, value in expected.items())
 
 
