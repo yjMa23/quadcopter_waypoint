@@ -57,7 +57,8 @@ def register_agent(runner, context):
     from .runner import evaluate
     from .learning_guard import (
         BCProbe, RolloutReference, guard_status, update_metrics, policy_distribution,
-        rms_summary, source_fingerprint, is_target, is_support_ppo, uses_frozen_rms, first_minibatch_evidence, EpisodeProgress, file_hash,
+        rms_summary, source_fingerprint, is_target, is_support_ppo, is_cuda_pilot,
+        uses_frozen_rms, first_minibatch_evidence, EpisodeProgress, file_hash,
     )
 
     class LandingAgent(A2CAgent):
@@ -73,6 +74,7 @@ def register_agent(runner, context):
             self.meta["learner_device"] = str(self.ppo_device)
             self.recovery = context.get("recovery")
             self.support_ppo = is_support_ppo(self.recovery or {})
+            self.cuda_pilot = is_cuda_pilot(self.recovery or {})
             self.target = uses_frozen_rms(self.recovery or {})
             self.input_rms_fingerprint = None
             self.first_minibatch = None
@@ -83,6 +85,7 @@ def register_agent(runner, context):
             self.step_lrs = []
             self.launch_source = context.get("launch_source") or source_fingerprint()
             self.meta["launch_source"] = self.launch_source
+            self.meta["optimizer_device"] = str(next(iter(self.optimizer.param_groups[0]["params"])).device)
             if self.recovery:
                 self.meta["recovery_protocol"] = copy.deepcopy(self.recovery)
             context["agent"] = self
@@ -94,10 +97,15 @@ def register_agent(runner, context):
             self.current_profile = None
             self.save(str(context["output"] / "initial"))
             if context.get("ppo_warm_start"):
-                if not self.support_ppo or context.get("bc_init"):
+                if not (self.support_ppo or self.cuda_pilot) or context.get("bc_init"):
                     raise ValueError("PPO warm start requires its registered protocol and excludes BC")
-                self.meta["ppo_warm_start"] = ppo_warm_start(
-                    context["ppo_warm_start"], self.model, self.optimizer, self.meta, self.recovery)
+                if self.cuda_pilot:
+                    from .cuda_learner_pilot_v1 import warm_start
+                    self.meta["ppo_warm_start"] = warm_start(
+                        context["ppo_warm_start"], self.model, self.optimizer, self.meta, self.recovery)
+                else:
+                    self.meta["ppo_warm_start"] = ppo_warm_start(
+                        context["ppo_warm_start"], self.model, self.optimizer, self.meta, self.recovery)
                 if self.recovery["input_rms_mode"] != "frozen_parent" or not self.normalize_input:
                     raise ValueError("Support PPO requires normalized input with frozen parent RMS")
                 self.model.running_mean_std.eval()
@@ -116,14 +124,17 @@ def register_agent(runner, context):
                     self.input_rms_fingerprint = digest(self.model.running_mean_std.state_dict())
                 self.save(str(context["output"] / "bc_initialized"))
             if self.recovery:
-                if self.support_ppo:
+                if self.cuda_pilot:
+                    from .cuda_learner_pilot_v1 import CudaParentProbe
+                    self.probe = context.get("probe") or CudaParentProbe(self.recovery)
+                elif self.support_ppo:
                     from .support_ppo import ParentProbe
                     self.probe = context.get("probe") or ParentProbe(self.recovery)
                 else:
                     self.probe = context.get("probe") or BCProbe(self.recovery)
                 context["initialization"] = self.probe.verify_initialization(self.model, self.optimizer)
                 context["initialization"]["scheduler"] = type(self.scheduler).__name__
-                if self.support_ppo:
+                if self.support_ppo or self.cuda_pilot:
                     context["initialization"].update(migration=self.meta["ppo_warm_start"], epoch=self.epoch_num,
                                                        frame=self.frame, completed_updates=self.completed_updates)
                 expected = "IdentityScheduler" if context["arm"] == "fixed" else "AdaptiveScheduler"
@@ -207,11 +218,19 @@ def register_agent(runner, context):
 
         def env_step(self, actions):
             """Admit every real training step, including partial rollouts; validate public action shape."""
+            physics = context.get("physics_journal") if self.cuda_pilot else None
+            before = physics.begin_step(context["env"].unwrapped) if physics else None
             if self.ledger:
                 if actions.shape != (16, 4) or not torch.isfinite(actions).all():
                     raise ValueError("Invalid training action protocol")
                 self.ledger.training_step(context["arm"], returned=False)
-            result = super().env_step(actions)
+            returned = False
+            try:
+                result = super().env_step(actions)
+                returned = True
+            finally:
+                if physics:
+                    physics.end_step(context["env"].unwrapped, before, returned)
             if self.ledger:
                 # Returned physical interactions remain spent even when later diagnostics fail.
                 self.ledger.training_step(context["arm"], returned=True)
@@ -224,6 +243,15 @@ def register_agent(runner, context):
                         for row in rows:
                             stream.write(json.dumps(row, allow_nan=False) + "\n")
             return result
+
+        def play_steps(self):
+            """Time the actual stock rollout separately for the CUDA pilot receipt."""
+            started = time.monotonic()
+            try:
+                return super().play_steps()
+            finally:
+                if self.cuda_pilot:
+                    self.rollout_seconds = time.monotonic() - started
 
         def prepare_dataset(self, batch_dict):
             """Clone the fixed rollout reference, then use stock dataset/advantage normalization unchanged."""
@@ -364,7 +392,7 @@ def register_agent(runner, context):
                 mu, sigma = policy_distribution(self.model, self.rollout_reference.observation)
                 kl = self.rollout_reference.kl(mu, sigma)
                 probe = self.probe.measure(self.model)
-                if self.support_ppo:
+                if self.support_ppo or self.cuda_pilot:
                     from .support_ppo import support_guard
                     status = support_guard(probe, kl, self.recovery)
                 else:
@@ -378,8 +406,13 @@ def register_agent(runner, context):
                               lr=dict(steps=self.step_lrs, min=min(rates), max=max(rates), last=rates[-1]),
                               completed_updates=self.completed_updates, sigma_mean=sigma.mean(0).cpu().tolist(),
                               rms=rms_summary(self.model), launch_source=self.launch_source)
-                record["parent_probe" if self.support_ppo else "bc_probe"] = probe
-                if self.support_ppo:
+                record["parent_probe" if (self.support_ppo or self.cuda_pilot) else "bc_probe"] = probe
+                if self.cuda_pilot:
+                    record.update(model_device=str(next(self.model.parameters()).device),
+                                  optimizer_device=str(next(iter(self.optimizer.param_groups[0]["params"])).device),
+                                  rollout_seconds=self.rollout_seconds,
+                                  optimization_seconds=max(0., time.monotonic() - started - self.rollout_seconds))
+                if self.support_ppo or self.cuda_pilot:
                     # Value targets are in stock scaled-return units; retain value RMS/head pairing.
                     record["critic_scale"] = {key: dict(mean=float(self.dataset.values_dict[key].mean()),
                                                         std=float(self.dataset.values_dict[key].std()),

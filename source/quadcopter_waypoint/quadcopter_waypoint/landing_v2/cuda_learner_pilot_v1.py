@@ -1,0 +1,229 @@
+"""Independent, hash-bound CUDA learner admission and native-physics accounting."""
+
+from copy import deepcopy
+import gzip
+import json
+import math
+from pathlib import Path
+
+import torch
+
+PROTOCOL_ID = "landing-v2-cuda-learner-pilot-20261124-01"
+
+
+def validate_protocol(protocol):
+    """Validate every frozen CUDA-pilot identity, budget, and stock-PPO parameter."""
+    expected = {
+        "protocol_id": PROTOCOL_ID, "output_root": "outputs/landing_v2/cuda_learner_pilot_v1",
+        "parent_checkpoint": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
+        "parent_sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
+        "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+        "profiles": ["combined_warm"], "training_seeds": [42], "num_envs": 16,
+        "horizon": 64, "minibatch": 1024, "mini_epochs": 5, "max_updates_per_run": 1,
+        "sim_device": "cpu", "learner_device": "cuda:0", "state_source": "sensor_emulated",
+    }
+    for key, value in expected.items():
+        if protocol.get(key) != value or type(protocol.get(key)) is not type(value):
+            raise ValueError(f"Frozen CUDA pilot field differs: {key}")
+    budget = {"training_starts": 1, "starts_per_arm": 1, "training_transitions": 1024,
+              "transitions_per_arm": 1024, "updates_per_arm": 1, "update_attempts": 1,
+              "optimizer_steps": 5, "evaluation_episodes": 0, "evaluation_transitions": 0,
+              "teacher_attempts": 0, "bc_epochs": 0}
+    if any(type(protocol["budget"].get(k)) is not int or protocol["budget"].get(k) != v
+           for k, v in budget.items()):
+        raise ValueError("Frozen CUDA pilot budget differs")
+    if (protocol.get("schedule") != [{"start": 1, "end": 1, "profile": "combined_warm"}]
+            or protocol.get("arms") != {"fixed": {"learning_rate": 3e-5, "lr_schedule": None,
+                                                    "schedule_type": "legacy", "gamma": .99, "tau": .95}}):
+        raise ValueError("Frozen CUDA pilot schedule or PPO parameters differ")
+    return True
+
+
+def validate_args(args, protocol, role):
+    """Admit only the single fixed CPU-physics/CUDA-learner owner command."""
+    from .learning_guard import ROOT, file_hash
+
+    validate_protocol(protocol)
+    parent = Path(protocol["parent_checkpoint"])
+    expected_output = (ROOT / protocol["output_root"] / "fixed").resolve()
+    valid = (role == "ppo" and args.device == args.sim_device == "cpu"
+             and args.learner_device == "cuda:0" and args.num_envs == 16 and args.updates == 1
+             and args.training_seeds == [42] and args.seed == 42 and args.profile == "combined_warm"
+             and args.variant == "ppo_warm_start" and args.arm == "fixed"
+             and args.state_source == "sensor_emulated" and not args.video and not args.resume
+             and not args.restore_only and args.bc_init is None and args.ppo_warm_start is not None
+             and args.ppo_warm_start.resolve() == parent.resolve()
+             and args.output_dir.resolve() == expected_output)
+    if not valid or not parent.is_file() or file_hash(parent) != protocol["parent_sha256"]:
+        raise ValueError("CUDA pilot requires its sole frozen owner command and parent")
+    return True
+
+
+def warm_start(path, model, optimizer, expected, protocol):
+    """Copy the full parent model/value RMS while retaining fresh Adam, RNG, and counters."""
+    import random
+    import numpy as np
+    from .checkpoint import digest, validate_checkpoint
+    from .learning_guard import file_hash
+
+    validate_protocol(protocol)
+    if file_hash(path) != protocol["parent_sha256"] or optimizer.state_dict()["state"]:
+        raise ValueError("CUDA pilot parent hash differs or Adam is not fresh")
+    state = torch.load(path, map_location="cpu", weights_only=False)
+    actual = state.get("landing_v2", {})
+    for key in ("control_version", "control_hash", "reward_hash", "reward_event_version", "reward_event_hash"):
+        if actual.get(key) != protocol[key] or expected.get(key) != protocol[key]:
+            raise ValueError(f"CUDA pilot current/parent contract mismatch: {key}")
+    validate_checkpoint(state, expected)
+    model.load_state_dict(state["model"], strict=True)
+    if digest(model.running_mean_std.state_dict()) != protocol["input_rms_sha256"]:
+        raise ValueError("CUDA pilot actor input RMS mismatch")
+    random.seed(42); np.random.seed(42); torch.manual_seed(42); torch.cuda.manual_seed_all(42)
+    return {"parent_sha256": protocol["parent_sha256"], "model": digest(model.state_dict()),
+            "optimizer_empty": True, "fresh_counters": True, "numerical_admission_only": True}
+
+
+class CudaParentProbe:
+    """Compare the frozen parent and CUDA model on archived raw 39D observations."""
+
+    def __init__(self, protocol):
+        """Load and hash-check the fixed parent and unlabeled combined-warm trace."""
+        from .checkpoint import build_model, digest
+        from .learning_guard import ROOT, file_hash, policy_distribution
+
+        validate_protocol(protocol)
+        parent, trace = Path(protocol["parent_checkpoint"]), Path(protocol["probe_trace"])
+        if file_hash(parent) != protocol["parent_sha256"] or file_hash(trace) != protocol["probe_trace_sha256"]:
+            raise ValueError("CUDA pilot frozen parent or probe trace changed")
+        self.policy_payload = torch.load(parent, map_location="cpu", weights_only=False)
+        rows = []
+        with gzip.open(trace, "rt") as stream:
+            for line in stream:
+                observation = torch.tensor(json.loads(line)["observation"], dtype=torch.float32)
+                if observation.ndim != 2 or observation.shape[1] != 39 or not torch.isfinite(observation).all():
+                    raise ValueError("CUDA pilot probe requires finite raw39D observations")
+                rows.extend(observation)
+        self.observation = torch.stack(rows)
+        self.reference_state = deepcopy(self.policy_payload["model"])
+        model = build_model(self.policy_payload["landing_v2"]["params"])
+        model.load_state_dict(self.reference_state, strict=True)
+        self.mu, self.sigma = (x.cpu() for x in policy_distribution(model, self.observation))
+        self.fingerprint = digest(self.observation)
+
+    def verify_initialization(self, model, optimizer):
+        """Require CUDA parameters, exact tensors/RMS, empty Adam, and bounded device drift."""
+        from .checkpoint import digest
+        from .learning_guard import policy_distribution
+
+        devices = {str(p.device) for p in model.parameters()}
+        mu, sigma = (x.cpu() for x in policy_distribution(model, self.observation.to("cuda:0")))
+        errors = [float((mu - self.mu).abs().max()), float((sigma - self.sigma).abs().max())]
+        if (devices != {"cuda:0"} or digest(model.state_dict()) != digest(self.reference_state)
+                or optimizer.state_dict()["state"] or any(e > 1e-5 for e in errors)
+                or not torch.allclose(mu, self.mu, atol=1e-5, rtol=1e-5)
+                or not torch.allclose(sigma, self.sigma, atol=1e-5, rtol=1e-5)):
+            raise ValueError("CUDA parent numerical admission failed")
+        return {"parameter_device": "cuda:0", "optimizer_empty": True, "model_exact": True,
+                "mu_max_error": errors[0], "sigma_max_error": errors[1], "probe_sha256": self.fingerprint}
+
+    def measure(self, model):
+        """Return parent KL and output drift for the existing stock learning guard."""
+        from .learning_guard import policy_distribution, rms_summary
+
+        mu, sigma = (x.cpu() for x in policy_distribution(model, self.observation.to("cuda:0")))
+        kl = (torch.log(sigma / self.sigma) + (self.sigma.square() + (self.mu-mu).square()) /
+              (2*sigma.square()) - .5).sum(-1)
+        return {"samples": len(mu), "parent_kl": float(kl.mean()), "mu_mean": mu.mean(0).tolist(),
+                "mu_mae_vs_parent": (mu-self.mu).abs().mean(0).tolist(),
+                "action_mae_vs_parent": (mu.clamp(-1, 1)-self.mu.clamp(-1, 1)).abs().mean(0).tolist(),
+                "sigma_mean": sigma.mean(0).tolist(), "sigma_max_abs_change": float((sigma-self.sigma).abs().max()),
+                "rms": rms_summary(model, self.reference_state)}
+
+
+def prepare(protocol):
+    """Perform the owner-only real CUDA parent admission before the Kit worker starts."""
+    import json
+    from .checkpoint import digest
+    from .learning_guard import ROOT, BudgetLedger, offline_agent, source_fingerprint
+
+    validate_protocol(protocol)
+    root, source = ROOT / protocol["output_root"], source_fingerprint()
+    root.mkdir(parents=True, exist_ok=True)
+    receipt = root / "preflight.json"
+    if receipt.exists():
+        saved = json.loads(receipt.read_text())
+        if saved["source"] != source or saved["protocol_sha256"] != digest(protocol):
+            raise ValueError("CUDA pilot preflight source/protocol changed")
+        return saved
+    probe = CudaParentProbe(protocol)
+    agent, context = offline_agent(protocol, "fixed", root / "preflight/fixed", probe)
+    saved = {"source": source, "protocol_sha256": digest(protocol),
+             "parent_numerical_admission": context["initialization"],
+             "physical_baseline_qualified": False, "physics_steps": 0, "optimizer_steps": 0}
+    agent.writer.close()
+    receipt.write_text(json.dumps(saved, indent=2))
+    with BudgetLedger(protocol).transaction() as state:
+        state["baseline"] = {"status": "PASS", "kind": "parent_numerical_admission_only"}
+    return saved
+
+
+def check_startup_physics(native_solves, sdk_step_index, sdk_time_s, task_step_counter):
+    """Require exactly two observed 10 ms startup solves and no public task step."""
+    if (type(native_solves) is not int or native_solves != 2 or type(sdk_step_index) is not int
+            or sdk_step_index != 2 or not math.isclose(sdk_time_s, .02, abs_tol=1e-9)
+            or type(task_step_counter) is not int or task_step_counter != 0):
+        raise ValueError("CUDA pilot startup physics differs from 2/2/.02/0")
+    return True
+
+
+def admit_physics_step(native_solves, public_step_calls):
+    """Reserve four remaining native solves and 64 environment samples before a public step."""
+    if (type(native_solves) is not int or type(public_step_calls) is not int
+            or native_solves != 2 + 4 * public_step_calls or not 0 <= public_step_calls < 64
+            or native_solves + 4 > 258):
+        raise ValueError("CUDA pilot native-physics reservation exhausted or inconsistent")
+    return True
+
+
+class PhysicsJournal:
+    """Observe completed native solves and persist spent increments, including failed public steps."""
+
+    def __init__(self, path):
+        """Create an empty completion journal; the callback is observational, not interception."""
+        self.path, self.native_solves, self.public_step_calls, self.subscription = Path(path), 0, 0, None
+
+    def on_physics(self, _dt):
+        """Count one completed PhysX event without attempting native pre-step admission."""
+        self.native_solves += 1
+
+    def startup(self, task):
+        """Validate and record the scene-construction solves with zero flush solves."""
+        check_startup_physics(self.native_solves, task.sim.current_time_step_index,
+                              task.sim.current_time, int(getattr(task, "common_step_counter", 0)))
+        self._write("startup", task, 0, 0, True)
+
+    def begin_step(self, task):
+        """Reserve the next public call and return native/SDK snapshots."""
+        admit_physics_step(self.native_solves, self.public_step_calls)
+        self.public_step_calls += 1
+        return self.native_solves, task.sim.current_time_step_index
+
+    def end_step(self, task, before, returned):
+        """Persist actual increments after success or failure, then require four on success."""
+        native_before, sdk_before = before
+        native_delta = self.native_solves - native_before
+        sdk_delta = task.sim.current_time_step_index - sdk_before
+        self._write("step", task, native_delta, sdk_delta, returned)
+        if returned and (native_delta != 4 or sdk_delta != 4 or self.native_solves != task.sim.current_time_step_index):
+            raise ValueError("CUDA pilot public step did not complete exactly four native solves")
+
+    def _write(self, event, task, native_delta, sdk_delta, returned):
+        """Append one durable strict-JSON physics receipt."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        row = {"event": event, "native_solves": self.native_solves,
+               "sdk_step_index": task.sim.current_time_step_index, "sdk_time_s": task.sim.current_time,
+               "public_step_calls": self.public_step_calls, "native_delta": native_delta,
+               "sdk_delta": sdk_delta, "returned": returned,
+               "environment_samples": self.native_solves * 16}
+        with self.path.open("a") as stream:
+            stream.write(json.dumps(row, allow_nan=False) + "\n")

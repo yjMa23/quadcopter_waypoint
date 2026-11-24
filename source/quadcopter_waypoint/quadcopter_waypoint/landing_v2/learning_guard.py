@@ -24,6 +24,13 @@ SUPPORT_ID = "landing-v2-support-load-20261116-01"
 SUPPORT_CONFIG = CONFIG_ROOT / "experiment_support_load_v1.yaml"
 SUPPORT_PPO_ID = "landing-v2-support-load-ppo-20261117-01"
 SUPPORT_PPO_CONFIG = CONFIG_ROOT / "experiment_support_load_ppo_v1.yaml"
+CUDA_PILOT_ID = "landing-v2-cuda-learner-pilot-20261124-01"
+CUDA_PILOT_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v1.yaml"
+
+
+def is_cuda_pilot(protocol):
+    """Identify the independent CUDA learner pilot without changing support-PPO identity."""
+    return protocol.get("protocol_id") == CUDA_PILOT_ID
 
 
 def is_support_ppo(protocol):
@@ -33,7 +40,7 @@ def is_support_ppo(protocol):
 
 def uses_frozen_rms(protocol):
     """Enable frozen RMS and actual-forward auditing for the two registered PPO protocols."""
-    return is_target(protocol) or is_support_ppo(protocol)
+    return is_target(protocol) or is_support_ppo(protocol) or is_cuda_pilot(protocol)
 
 
 def is_target(protocol):
@@ -43,7 +50,7 @@ def is_target(protocol):
 
 def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
-    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID)
+    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID, CUDA_PILOT_ID)
 
 
 def file_hash(path):
@@ -70,7 +77,8 @@ def source_fingerprint():
 def load_protocol(path):
     """Load pilot settings or require an exact canonical bounded protocol, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
-    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG, SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG}
+    canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG,
+                 SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG, CUDA_PILOT_ID: CUDA_PILOT_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -82,6 +90,9 @@ def load_protocol(path):
 
 def validate_recovery_args(args, protocol, role):
     """Reject CLI expansion before Kit; support-load permits only its frozen evaluation panel."""
+    if is_cuda_pilot(protocol):
+        from .cuda_learner_pilot_v1 import validate_args
+        return validate_args(args, protocol, role)
     if is_support_ppo(protocol):
         from .support_ppo import validate_args
         return validate_args(args, protocol, role)
@@ -142,8 +153,9 @@ def resolved_params(protocol, arm, output):
 
     params = yaml.safe_load(AGENT_CFG.read_text())
     params["params"]["seed"] = protocol["training_seeds"][0]
+    learner_device = protocol["learner_device"] if is_cuda_pilot(protocol) else "cpu"
     params["params"]["config"].update(
-        **protocol["arms"][arm], device="cpu", device_name="cpu",
+        **protocol["arms"][arm], device=learner_device, device_name=learner_device,
         num_actors=protocol["num_envs"], max_epochs=protocol["max_updates_per_run"],
         horizon_length=protocol["horizon"], minibatch_size=protocol["minibatch"],
         mini_epochs=protocol["mini_epochs"], train_dir=str(output / "rl_games"),
@@ -176,7 +188,7 @@ def offline_agent(protocol, arm, output, probe):
     output.mkdir(parents=True, exist_ok=True)
     context = dict(env=SimpleNamespace(unwrapped=SimpleNamespace(cfg=ConfigView())),
                    output=output, bc_init=None if is_support_ppo(protocol) else ROOT / protocol["bc_checkpoint"],
-                   ppo_warm_start=ROOT / protocol["parent_checkpoint"] if is_support_ppo(protocol) else None, params_before=params_before,
+                   ppo_warm_start=Path(protocol["parent_checkpoint"]) if (is_support_ppo(protocol) or is_cuda_pilot(protocol)) else None, params_before=params_before,
                    recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
     runner = Runner()
     register_agent(runner, context)
@@ -189,6 +201,9 @@ def prepare_recovery(protocol):
     """Run offline preflight; reuse the fixed actor/baseline for the support-load control comparison."""
     from .checkpoint import digest
 
+    if is_cuda_pilot(protocol):
+        from .cuda_learner_pilot_v1 import prepare
+        return prepare(protocol)
     if is_support_ppo(protocol):
         from .support_ppo import prepare
         return prepare(protocol)
@@ -711,6 +726,11 @@ class BudgetLedger:
             raise ValueError("Support-load budget cannot change its canonical root or protocol")
         if is_support_ppo(protocol) and protocol != yaml.safe_load(SUPPORT_PPO_CONFIG.read_text()):
             raise ValueError("Support PPO budget cannot change its canonical root or protocol")
+        if is_cuda_pilot(protocol):
+            from .cuda_learner_pilot_v1 import validate_protocol
+            validate_protocol(protocol)
+            if protocol != yaml.safe_load(CUDA_PILOT_CONFIG.read_text()):
+                raise ValueError("CUDA pilot budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
         if output is not None and Path(output).resolve() != self.root:
             raise ValueError("Alternate recovery budget root forbidden")

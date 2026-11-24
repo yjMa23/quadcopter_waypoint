@@ -1,6 +1,7 @@
 """Run the preregistered scratch and BC-init stock-PPO pilot within its exact interaction budget."""
 
 import json
+import argparse
 import traceback
 from pathlib import Path
 from _runtime import launch_worker, bootstrap
@@ -27,7 +28,36 @@ def options(parser):
 
 
 launch_worker("ppo", options)
-args, app, env = bootstrap(options)
+
+
+def cuda_physics_hook():
+    """Create the new-protocol native completion observer before task construction."""
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--experiment", type=Path)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    checked, _ = parser.parse_known_args()
+    if checked.experiment is None:
+        return None, None
+    from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, is_cuda_pilot
+    protocol = load_protocol(checked.experiment)
+    if not is_cuda_pilot(protocol):
+        return None, None
+    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
+    journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl")
+
+    def subscribe():
+        """Hold the PhysX completion subscription for the complete worker lifetime."""
+        from omni.physx import get_physx_interface
+        journal.subscription = get_physx_interface().subscribe_physics_on_step_events(
+            journal.on_physics, False, 0)
+
+    return journal, subscribe
+
+
+physics_journal, after_launch = cuda_physics_hook()
+args, app, env = bootstrap(options, after_launch=after_launch)
+if physics_journal:
+    physics_journal.startup(env.unwrapped)
 
 
 def main():
@@ -105,6 +135,7 @@ def main():
                 ppo_warm_start=args.ppo_warm_start if variant == "ppo_warm_start" else None,
                 params_before=copy.deepcopy(params["params"]),
                 experiment=experiment,
+                physics_journal=physics_journal,
             )
             if recovery:
                 context.update(recovery=experiment, ledger=ledger, arm=args.arm,
