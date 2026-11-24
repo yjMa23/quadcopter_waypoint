@@ -80,6 +80,19 @@ def test_absent_vessel_spec_is_an_exact_no_op():
     assert prepare_vessel_training_profile(marker, {}, repository=Path("."), bounded=False) is None
 
 
+@pytest.mark.parametrize("schedule", [None, []])
+def test_missing_or_empty_vessel_schedule_fails_before_task_mutation(schedule):
+    """Reject a missing or empty vessel schedule without consulting the task."""
+    task = {"sentinel": object()}
+    experiment = {"vessel_motion": {"profile": "otter_source_batched_v1"}}
+    if schedule is not None:
+        experiment["schedule"] = schedule
+    before = dict(task)
+    with pytest.raises(ValueError, match="bounded all-vessel schedule"):
+        prepare_vessel_training_profile(task, experiment, repository=Path("."), bounded=True)
+    assert task == before
+
+
 def test_real_entry_wires_prepare_before_wrapper_and_same_context_object():
     """Statically pin pre-wrapper preparation and context identity without starting runtime code."""
     source = Path("scripts/landing/train.py").read_text()

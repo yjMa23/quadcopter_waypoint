@@ -180,8 +180,10 @@ def prepare_vessel_training_profile(task, experiment, *, repository, bounded):
     spec = experiment.get("vessel_motion")
     if spec is None:
         return None
-    if not bounded or any(item.get("profile") != VESSEL_PROFILE
-                          for item in experiment.get("schedule", [])):
+    schedule = experiment.get("schedule")
+    if (not bounded or not isinstance(schedule, list) or not schedule
+            or any(not isinstance(item, dict) or item.get("profile") != VESSEL_PROFILE
+                   for item in schedule)):
         raise ValueError("Vessel motion requires a bounded all-vessel schedule")
     prepared = VesselTrainingProfile.from_spec(repository, spec, num_envs=task.num_envs)
     prepared.binding["construction_profile"] = task.cfg.profile
