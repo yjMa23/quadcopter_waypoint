@@ -11,6 +11,8 @@ from .vessel_deck_table import BatchedVesselDeckTable, VesselDeckTable
 
 
 VESSEL_PROFILE = "otter_source_batched_v1"
+TRAINING_ARCHIVE_MANIFEST = "benchmarks/landing_v2/otter_learning_inputs_v1/train/manifest.json"
+TRAINING_ARCHIVE_SHA256 = "9a2146a4a053be26c06767d44006f4ac52bef72cfb9fcd196f83fc8480ca20bd"
 
 
 def _digest(path):
@@ -51,6 +53,45 @@ def _configuration_digest(value):
 
     visit(value)
     return digest.hexdigest()
+
+
+def resolve_training_archive(repository, spec):
+    """Resolve a declared read-only training archive and return its sanitized spec.
+
+    Legacy specifications keep the original repository behavior. Explicit archives
+    must name the single registered training manifest and an existing canonical
+    absolute directory; the returned copy omits ``archive_repository``.
+    """
+    repository = Path(repository).resolve()
+    if not isinstance(spec, dict) or "archive_repository" not in spec:
+        return repository, spec
+    archive_value = spec.get("archive_repository")
+    if (set(spec) != {"profile", "manifest_path", "manifest_sha256", "scenario_ids",
+                      "archive_repository"}
+            or spec.get("profile") != VESSEL_PROFILE
+            or not isinstance(archive_value, str) or not archive_value
+            or spec.get("manifest_path") != TRAINING_ARCHIVE_MANIFEST
+            or spec.get("manifest_sha256") != TRAINING_ARCHIVE_SHA256):
+        raise ValueError("Invalid external vessel training archive specification")
+    archive_path = Path(archive_value)
+    archive_root = archive_path.resolve()
+    if (not archive_path.is_absolute() or archive_path != archive_root
+            or not archive_root.is_dir()):
+        raise ValueError("Training archive repository must be a canonical directory")
+    manifest_path = _inside(archive_root, TRAINING_ARCHIVE_MANIFEST)
+    if _digest(manifest_path) != TRAINING_ARCHIVE_SHA256:
+        raise ValueError("Training archive manifest hash mismatch")
+    manifest = json.loads(manifest_path.read_text())
+    scenario_ids = spec.get("scenario_ids")
+    scenarios = manifest.get("scenarios")
+    if (manifest.get("split") != "train" or manifest.get("profile") != VESSEL_PROFILE
+            or not isinstance(scenarios, dict)
+            or not isinstance(scenario_ids, list) or not scenario_ids
+            or any(not isinstance(item, str) or item not in scenarios
+                   for item in scenario_ids)):
+        raise ValueError("Invalid training archive manifest or scenario selection")
+    return archive_root, {key: value for key, value in spec.items()
+                          if key != "archive_repository"}
 
 
 class VesselTrainingProfile:
@@ -185,7 +226,11 @@ def prepare_vessel_training_profile(task, experiment, *, repository, bounded):
             or any(not isinstance(item, dict) or item.get("profile") != VESSEL_PROFILE
                    for item in schedule)):
         raise ValueError("Vessel motion requires a bounded all-vessel schedule")
-    prepared = VesselTrainingProfile.from_spec(repository, spec, num_envs=task.num_envs)
+    archive_repository, sanitized_spec = resolve_training_archive(repository, spec)
+    prepared = VesselTrainingProfile.from_spec(
+        archive_repository, sanitized_spec, num_envs=task.num_envs)
     prepared.binding["construction_profile"] = task.cfg.profile
+    if "archive_repository" in spec:
+        prepared.binding["archive_repository"] = str(archive_repository)
     prepared.install(task, VESSEL_PROFILE)
     return prepared
