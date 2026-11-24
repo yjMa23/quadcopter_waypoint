@@ -183,6 +183,7 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                        completion_child: str | None = None) -> dict:
     """Stream and reap real children under one deadline and one output ceiling."""
     started, output, errors = time.monotonic(), bytearray(), []
+    child_output: dict[str, bytearray] = {}
     children, streams, trace = {}, {}, []
     selector = selectors.DefaultSelector()
     try:
@@ -191,6 +192,7 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                        start_new_session=True, bufsize=0)
             children[name] = process
+            child_output[name] = bytearray()
             assert process.stdout is not None
             os.set_blocking(process.stdout.fileno(), False)
             selector.register(process.stdout, selectors.EVENT_READ, name)
@@ -205,6 +207,7 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                 chunk = os.read(key.fd, min(65536, max_output + 1 - len(output)))
                 if chunk:
                     output.extend(chunk)
+                    child_output[key.data].extend(chunk)
                     if len(output) > max_output:
                         errors.append("output limit exceeded")
                         break
@@ -212,12 +215,16 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                     selector.unregister(key.fileobj)
             if errors:
                 break
-            if completion_child and children[completion_child].poll() is not None:
-                if children[completion_child].returncode != 0:
+            polled = {name: process.poll() for name, process in children.items()}
+            if completion_child and polled[completion_child] is not None:
+                if polled[completion_child] != 0:
                     errors.append(f"completion child failed: {completion_child}")
+                for name, returncode in polled.items():
+                    if name != completion_child and returncode is not None:
+                        errors.append(f"unexpected early exit: {name}")
                 break
             for name, process in children.items():
-                if process.poll() is not None and name not in expected_early and selector.get_map():
+                if polled[name] is not None and name not in expected_early and selector.get_map():
                     errors.append(f"unexpected early exit: {name}")
                     break
             if errors:
@@ -249,7 +256,9 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                 trace.append({"child": name, "signal": "KILL"})
             if process.stdout:
                 process.stdout.close()
-    return {"errors": errors, "output": bytes(output), "output_bytes": len(output),
+    return {"errors": errors, "output": bytes(output),
+            "child_output": {name: bytes(raw) for name, raw in child_output.items()},
+            "output_bytes": len(output),
             "elapsed_seconds": time.monotonic() - started,
             "returncodes_before_cleanup": returncodes_before_cleanup,
             "child_returncodes": {name: process.returncode for name, process in children.items()},
@@ -282,6 +291,25 @@ def validate_rx_evidence(evidence: Mapping) -> bool:
         codes = evidence.get("child_returncodes", {})
         if codes.get("observer") != 0 or codes.get("agent") not in (0, -15) or codes.get("px4") not in (0, -15):
             return False
+        before = evidence.get("returncodes_before_cleanup")
+        if before is not None and before != {"agent": None, "px4": None, "observer": 0}:
+            return False
+        if before is not None:
+            # Runtime reports must retain audit material; the optional branch keeps the
+            # original frozen schema sample valid while making owner evidence stricter.
+            provenance = evidence.get("provenance", {})
+            launches = evidence.get("launches", {})
+            outputs = evidence.get("child_output", {})
+            if (set(provenance.get("hashes", {})) != set(runtime_plan()["pins"]) or
+                    set(provenance.get("commits", {})) != set(runtime_plan()["source_commits"]) or
+                    set(provenance.get("aliases", {})) != set(runtime_plan()["aliases"])):
+                return False
+            if set(launches) != {"agent", "px4", "observer"} or set(outputs) != set(launches):
+                return False
+            if not all(isinstance(row.get("command"), list) and
+                       isinstance(row.get("environment"), dict) and
+                       isinstance(row.get("cwd"), str) for row in launches.values()):
+                return False
         for stream in ("status_samples", "timesync_samples"):
             samples = evidence.get(stream)
             if not isinstance(samples, list) or len(samples) < 3:
@@ -329,11 +357,14 @@ def execute_owner(plan: Mapping) -> dict:
                  isinstance(inside, dict) and validate_rx_evidence(inside))
     report = {"status": "RX_ONLY_QUALIFIED" if qualified else "BLOCKED",
               "runtime": "EXECUTED", "plan": dict(plan), "inside_evidence": inside,
+              "preflight_observations": checked["observed"],
               "namespace_command": namespace_command(plan, target),
               "namespace_returncode": supervised["child_returncodes"].get("namespace"),
+              "namespace_returncode_before_cleanup": supervised["returncodes_before_cleanup"].get("namespace"),
+              "namespace_output": supervised["output"].decode("utf-8", errors="backslashreplace"),
               "output_bytes": supervised["output_bytes"],
               "runtime_errors": supervised["errors"],
-              "cleanup_complete": supervised["cleanup_complete"],
+              "cleanup_complete": supervised["cleanup_complete"] and supervised["reaped"],
               "termination_trace": supervised["termination_trace"]}
     _atomic_report(target / "raw_report.json", report)
     return report
@@ -415,11 +446,18 @@ def _inside_runtime(plan: Mapping, output: Path) -> int:
                 "isolated_loopback": isolated, "modules_verified": modules_verified,
                 "cleanup_complete": supervised["cleanup_complete"] and supervised["reaped"],
                 "child_returncodes": supervised["child_returncodes"],
+                "returncodes_before_cleanup": supervised["returncodes_before_cleanup"],
                 "elapsed_seconds": time.monotonic() - started,
                 "output_bytes": supervised["output_bytes"], "tx_count": 0,
                 "runtime_errors": errors + supervised["errors"],
                 "namespace": {"addresses": address_rows, "routes": route_rows},
-                "termination_trace": supervised["termination_trace"]}
+                "termination_trace": supervised["termination_trace"],
+                "provenance": identity["observed"],
+                "launches": {name: {"command": list(argv), "environment": dict(env),
+                                     "cwd": str(cwd)}
+                             for name, argv, env, cwd in specs},
+                "child_output": {name: raw.decode("utf-8", errors="backslashreplace")
+                                 for name, raw in supervised["child_output"].items()}}
     _atomic_report(output / "inside_report.json", evidence)
     return 0 if validate_rx_evidence(evidence) else 4
 

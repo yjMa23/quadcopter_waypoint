@@ -52,7 +52,21 @@ def test_supervisor_normal_exit_and_reaping():
     """Exercise the actual supervisor with a harmless normally exiting child."""
     result = module.supervise_children([_python("print('ok')")], 2, expected_early=frozenset({"child"}))
     assert result["errors"] == [] and result["child_returncodes"] == {"child": 0}
+    assert result["child_output"] == {"child": b"ok\n"}
     assert result["cleanup_complete"] and result["reaped"]
+
+
+def test_completion_requires_peers_running():
+    """Reject observer completion if a required native peer has already exited."""
+    specs = [
+        ("agent", [sys.executable, "-B", "-c", "pass"], {}, Path.cwd()),
+        ("px4", [sys.executable, "-B", "-c", "import time; time.sleep(5)"], {}, Path.cwd()),
+        ("observer", [sys.executable, "-B", "-c", "import time; time.sleep(.1)"], {}, Path.cwd()),
+    ]
+    result = module.supervise_children(specs, 2, completion_child="observer")
+    assert any("unexpected early exit: agent" == error for error in result["errors"])
+    assert result["returncodes_before_cleanup"]["agent"] == 0
+    assert result["reaped"]
 
 
 def test_supervisor_detects_unexpected_early_death():
