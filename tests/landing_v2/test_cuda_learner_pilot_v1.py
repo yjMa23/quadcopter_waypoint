@@ -16,6 +16,7 @@ from quadcopter_waypoint.landing_v2 import cuda_learner_pilot_v1 as pilot
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v1.yaml"
+V2_CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v2.yaml"
 
 
 def run_train_finalizer(runtime_error=False, env_error=False, app_error=False, late_callback=False,
@@ -113,6 +114,25 @@ def protocol():
     return yaml.safe_load(CONFIG.read_text())
 
 
+def test_v2_protocol_and_first_minibatch_limits_are_strict():
+    """Admit only canonical v2 limits while preserving the legacy two-argument guard."""
+    from quadcopter_waypoint.landing_v2.learning_guard import first_minibatch_evidence
+
+    v2 = yaml.safe_load(V2_CONFIG.read_text())
+    assert pilot.validate_protocol(v2)
+    changed = deepcopy(v2); changed["guard"]["first_minibatch_limits"]["mu_max_error"] = 2e-5
+    with pytest.raises(ValueError):
+        pilot.validate_protocol(changed)
+    batch = {"mu": torch.tensor([0.]), "sigma": torch.tensor([1.]),
+             "old_logp_actions": torch.tensor([0.])}
+    output = {"mus": torch.tensor([5e-6]), "sigmas": torch.tensor([1.]),
+              "prev_neglogp": torch.tensor([0.])}
+    with pytest.raises(ValueError):
+        first_minibatch_evidence(batch, output)
+    evidence = first_minibatch_evidence(batch, output, v2["guard"]["first_minibatch_limits"])
+    assert evidence["limits"] == v2["guard"]["first_minibatch_limits"]
+
+
 def test_optimizer_device_evidence_uses_adam_moments_not_step_counter():
     """Evidence non-scalar Adam moments separately while allowing a CPU scalar step."""
     from quadcopter_waypoint.landing_v2.training import optimizer_device_evidence
@@ -206,7 +226,7 @@ def test_canonical_loader_rejects_modified_copy(tmp_path):
 def test_train_final_receipt_follows_both_successful_closes():
     """Finalize after both successful closes without changing success status."""
     calls, journal, result = run_train_finalizer()
-    assert calls == ["env.close", "app.close", "finalize"]
+    assert calls == ["env.close", "finalize", "app.close", "finalize"]
     assert journal.saved[2] is None
     assert result["run_completed"] is True
 
@@ -215,7 +235,7 @@ def test_train_final_receipt_retains_both_close_errors_and_late_callback():
     """Retain both close failures and an app-close callback in the receipt."""
     calls, journal, result = run_train_finalizer(
         runtime_error=True, env_error=True, app_error=True, late_callback=True)
-    assert calls == ["env.close", "app.close", "finalize"]
+    assert calls == ["env.close", "finalize", "app.close", "finalize"]
     assert journal.saved[1] == 259
     assert journal.saved[2] == {
         "runtime_error": "runtime_injected",

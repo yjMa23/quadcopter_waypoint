@@ -26,11 +26,13 @@ SUPPORT_PPO_ID = "landing-v2-support-load-ppo-20261117-01"
 SUPPORT_PPO_CONFIG = CONFIG_ROOT / "experiment_support_load_ppo_v1.yaml"
 CUDA_PILOT_ID = "landing-v2-cuda-learner-pilot-20261124-01"
 CUDA_PILOT_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v1.yaml"
+CUDA_PILOT_V2_ID = "landing-v2-cuda-learner-pilot-20261124-02"
+CUDA_PILOT_V2_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v2.yaml"
 
 
 def is_cuda_pilot(protocol):
     """Identify the independent CUDA learner pilot without changing support-PPO identity."""
-    return protocol.get("protocol_id") == CUDA_PILOT_ID
+    return protocol.get("protocol_id") in (CUDA_PILOT_ID, CUDA_PILOT_V2_ID)
 
 
 def is_support_ppo(protocol):
@@ -50,7 +52,8 @@ def is_target(protocol):
 
 def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
-    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID, CUDA_PILOT_ID)
+    return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID,
+                                           CUDA_PILOT_ID, CUDA_PILOT_V2_ID)
 
 
 def file_hash(path):
@@ -78,7 +81,8 @@ def load_protocol(path):
     """Load pilot settings or require an exact canonical bounded protocol, including its root."""
     protocol = yaml.safe_load(Path(path).read_text())
     canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG,
-                 SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG, CUDA_PILOT_ID: CUDA_PILOT_CONFIG}
+                 SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG, CUDA_PILOT_ID: CUDA_PILOT_CONFIG,
+                 CUDA_PILOT_V2_ID: CUDA_PILOT_V2_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -542,8 +546,8 @@ def prepare_target(protocol):
     return saved
 
 
-def first_minibatch_evidence(batch, output):
-    """Check actual first-loss outputs against rollout tensors before backward; touch no state."""
+def first_minibatch_evidence(batch, output, limits=None):
+    """Check first-loss outputs using optional validated limits and return measured evidence."""
     with torch.no_grad():
         errors = {name: float((batch[old].detach() - output[new].detach()).abs().max())
                   for name, old, new in (("mu_max_error", "mu", "mus"),
@@ -551,11 +555,14 @@ def first_minibatch_evidence(batch, output):
                                          ("neglogp_max_error", "old_logp_actions", "prev_neglogp"))}
         ratio = torch.exp(batch["old_logp_actions"].detach() - output["prev_neglogp"].detach())
         errors["ratio_max_deviation"] = float((ratio - 1).abs().max())
-        limits = dict(mu_max_error=1e-6, sigma_max_error=1e-6,
-                      neglogp_max_error=1e-5, ratio_max_deviation=1e-5)
-        if any(not __import__("math").isfinite(v) or v > limits[k] for k, v in errors.items()):
+        selected = (dict(mu_max_error=1e-6, sigma_max_error=1e-6,
+                         neglogp_max_error=1e-5, ratio_max_deviation=1e-5)
+                    if limits is None else dict(limits))
+        if selected.keys() != errors.keys() or any(type(value) is not float for value in selected.values()):
+            raise ValueError("Invalid first minibatch limits")
+        if any(not __import__("math").isfinite(v) or v > selected[k] for k, v in errors.items()):
             raise ValueError("First real minibatch distribution mismatch: " + str(errors))
-        return errors
+        return {**errors, "limits": selected}
 
 
 class EpisodeProgress:
@@ -733,7 +740,8 @@ class BudgetLedger:
         if is_cuda_pilot(protocol):
             from .cuda_learner_pilot_v1 import validate_protocol
             validate_protocol(protocol)
-            if protocol != yaml.safe_load(CUDA_PILOT_CONFIG.read_text()):
+            config = CUDA_PILOT_V2_CONFIG if protocol.get("protocol_id") == CUDA_PILOT_V2_ID else CUDA_PILOT_CONFIG
+            if protocol != yaml.safe_load(config.read_text()):
                 raise ValueError("CUDA pilot budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
         if output is not None and Path(output).resolve() != self.root:

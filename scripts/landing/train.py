@@ -219,6 +219,28 @@ finally:
     except Exception as error:
         final_errors["environment_close_error"] = str(error)
     try:
+        if physics_journal:
+            try:
+                final_task = env.unwrapped if env is not None else None
+            except Exception:
+                final_task = None
+            receipt_errors = {key: value for key, value in (
+                ("runtime_error", result.get("runtime_error")),
+                ("environment_close_error", final_errors.get("environment_close_error")),
+            ) if value is not None}
+            physics_journal.finalize(final_task, receipt_errors or None)
+    except Exception as error:
+        final_errors["physics_finalize_error"] = str(error)
+    if final_errors:
+        result["run_completed"] = False
+    result.update(final_errors)
+    if args is not None and args.output_dir is not None:
+        try:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
+        except Exception as error:
+            result["summary_error"] = str(error)
+    try:
         if app is not None:
             app.close()
     except Exception as error:
@@ -229,13 +251,11 @@ finally:
                 final_task = env.unwrapped if env is not None else None
             except Exception:
                 final_task = None
-            receipt_errors = {
-                key: value for key, value in (
-                    ("runtime_error", result.get("runtime_error")),
-                    ("environment_close_error", final_errors.get("environment_close_error")),
-                    ("app_close_error", final_errors.get("app_close_error")),
-                ) if value is not None
-            }
+            receipt_errors = {key: value for key, value in (
+                ("runtime_error", result.get("runtime_error")),
+                ("environment_close_error", final_errors.get("environment_close_error")),
+                ("app_close_error", final_errors.get("app_close_error")),
+            ) if value is not None}
             physics_journal.finalize(final_task, receipt_errors or None)
     except Exception as error:
         final_errors["physics_finalize_error"] = str(error)

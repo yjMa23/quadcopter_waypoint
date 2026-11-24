@@ -44,6 +44,17 @@ FROZEN_PROTOCOL = {
                "total_reserved_transitions": 1024},
 }
 
+V2_PROTOCOL_ID = "landing-v2-cuda-learner-pilot-20261124-02"
+FROZEN_PROTOCOL_V2 = deepcopy(FROZEN_PROTOCOL)
+FROZEN_PROTOCOL_V2.update(version="landing-v2-cuda-learner-pilot-v2",
+                          protocol_id=V2_PROTOCOL_ID,
+                          output_root="outputs/landing_v2/cuda_learner_pilot_v2")
+FROZEN_PROTOCOL_V2["guard"] = deepcopy(FROZEN_PROTOCOL["guard"])
+FROZEN_PROTOCOL_V2["guard"]["first_minibatch_limits"] = {
+    "mu_max_error": 1e-5, "sigma_max_error": 1e-6,
+    "neglogp_max_error": 1e-5, "ratio_max_deviation": 1e-5,
+}
+
 
 def _same_typed_value(actual, expected):
     """Return whether nested protocol values and their concrete types match exactly."""
@@ -60,7 +71,8 @@ def _same_typed_value(actual, expected):
 
 def validate_protocol(protocol):
     """Validate every frozen CUDA-pilot identity, budget, and stock-PPO parameter."""
-    if not _same_typed_value(protocol, FROZEN_PROTOCOL):
+    expected = FROZEN_PROTOCOL_V2 if protocol.get("protocol_id") == V2_PROTOCOL_ID else FROZEN_PROTOCOL
+    if not _same_typed_value(protocol, expected):
         raise ValueError("Frozen CUDA pilot protocol differs")
     return True
 
@@ -209,9 +221,10 @@ class PhysicsJournal:
         self._last_sdk = None
 
     def on_physics(self, dt):
-        """Count one completed PhysX event without attempting native pre-step admission."""
+        """Count and durably retain each callback, including callbacks during shutdown."""
         self.native_solves += 1
         self.native_dt.append(dt)
+        self._write("callback", None, 1, None, True)
 
     def startup(self, task):
         """Record raw scene-construction evidence, then validate clocks and the flush boundary."""

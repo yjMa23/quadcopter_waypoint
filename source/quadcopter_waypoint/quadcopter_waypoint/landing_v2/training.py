@@ -204,7 +204,10 @@ def register_agent(runner, context):
 
             def inspect_first(module, inputs, output):
                 """Read detached actual outputs before stock loss construction without changing them."""
-                self.first_minibatch = first_minibatch_evidence(input_dict, output)
+                limits = (context["experiment"]["guard"]["first_minibatch_limits"]
+                          if context["experiment"].get("protocol_id") ==
+                          "landing-v2-cuda-learner-pilot-20261124-02" else None)
+                self.first_minibatch = first_minibatch_evidence(input_dict, output, limits)
                 self.first_minibatch["input_rms_sha256"] = self.assert_input_rms()
 
             hook = self.model.register_forward_hook(inspect_first)

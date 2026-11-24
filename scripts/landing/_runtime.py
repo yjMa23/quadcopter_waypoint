@@ -12,6 +12,87 @@ sys.path.insert(0, str(ROOT / "source/quadcopter_waypoint"))
 sys.path.insert(0, str(ROOT / "scripts/rl_games"))
 
 
+def settle_cuda_worker_exit(output_dir, exit_code):
+    """Settle a reaped CUDA worker from durable business, physics, and budget evidence."""
+    output = Path(output_dir)
+    summary_path = output / "summary.json"
+    diagnostics = []
+    try:
+        saved = json.loads(summary_path.read_text())
+    except (OSError, ValueError) as error:
+        saved = {"run_completed": False, "runtime_error": f"Missing or corrupt worker evidence: {error}"}
+    rows = []
+    try:
+        lines = (output / "native_physics.jsonl").read_text().splitlines()
+        rows = [json.loads(line) for line in lines]
+    except (OSError, ValueError) as error:
+        diagnostics.append(f"Missing or corrupt physics history: {error}")
+    physics = rows[-1] if rows else {}
+    native_observed = max((row.get("native_solves", 0) for row in rows
+                           if type(row.get("native_solves")) is int), default=0)
+    environment_observed = native_observed * 16
+
+    # A terminal total is insufficient: every returned public step must be backed by
+    # the ordered startup and callback history that produced it.
+    startup = [row for row in rows if row.get("event") == "startup"]
+    steps = [row for row in rows if row.get("event") == "step"]
+    monotonic = all(
+        type(row.get("native_solves")) is int
+        and row.get("environment_samples") == row["native_solves"] * 16
+        and (index == 0 or row["native_solves"] >= rows[index - 1].get("native_solves", -1))
+        for index, row in enumerate(rows)
+    )
+    valid_startup = (len(startup) == 1 and startup[0].get("native_solves") == 2
+                     and startup[0].get("sdk_step_index") == 2
+                     and startup[0].get("public_step_calls") == 0
+                     and startup[0].get("returned") is True)
+    valid_steps = len(steps) == 64 and all(
+        row.get("public_step_calls") == index
+        and row.get("native_solves") == 2 + 4 * index
+        and row.get("sdk_step_index") == 2 + 4 * index
+        and row.get("native_delta") == row.get("sdk_delta") == 4
+        and row.get("returned") is True
+        for index, row in enumerate(steps, 1)
+    )
+    valid_physics = bool(rows and monotonic and valid_startup and valid_steps
+                         and native_observed == 258 and environment_observed == 4128)
+    close_error = any(saved.get(key) for key in
+                      ("environment_close_error", "app_close_error", "physics_finalize_error"))
+    complete = bool(saved.get("run_completed") and not saved.get("runtime_error")
+                    and not close_error and exit_code == 0 and valid_physics)
+    saved.update(exit_code=exit_code, physics=physics or None, worker_settled=True,
+                 run_completed=complete, native_solves_observed=native_observed,
+                 environment_physics_samples_observed=environment_observed)
+    if not valid_physics:
+        diagnostics.append("CUDA physics history failed startup/step/callback validation")
+    if exit_code != 0:
+        diagnostics.append(f"CUDA worker exited with code {exit_code}")
+    if diagnostics:
+        saved["settlement_errors"] = diagnostics
+    if not complete and not saved.get("runtime_error"):
+        saved["runtime_error"] = "CUDA worker exit or durable evidence failed settlement"
+
+    budget_path = output.parent / "budget.json"
+    try:
+        budget = json.loads(budget_path.read_text())
+        arm = budget["arms"]["fixed"]
+        arm["native_solves_observed"] = max(arm.get("native_solves_observed", 0), native_observed)
+        arm["environment_physics_samples_observed"] = max(
+            arm.get("environment_physics_samples_observed", 0), environment_observed)
+        temporary_budget = budget_path.with_suffix(".json.tmp")
+        temporary_budget.write_text(json.dumps(budget, indent=2, allow_nan=False))
+        os.replace(temporary_budget, budget_path)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        saved.setdefault("settlement_errors", []).append(f"Budget reconciliation failed: {error}")
+        saved["run_completed"] = False
+        if not saved.get("runtime_error"):
+            saved["runtime_error"] = "CUDA worker budget evidence failed settlement"
+    temporary = summary_path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(saved, indent=2, allow_nan=False))
+    os.replace(temporary, summary_path)
+    return saved
+
+
 def launch_worker(role, extra=None):
     """Admit recovery before spawning one Kit worker; require evidence because Kit may mask errors."""
     if os.environ.get("LANDING_V2_WORKER") == "1":
@@ -26,7 +107,7 @@ def launch_worker(role, extra=None):
         parser.add_argument("--device", default="cpu")
         checked, _ = parser.parse_known_args()
         from quadcopter_waypoint.landing_v2.learning_guard import (
-            load_protocol, is_bounded, validate_recovery_args, BudgetLedger,
+            load_protocol, is_bounded, is_cuda_pilot, validate_recovery_args, BudgetLedger,
             prepare_recovery, source_fingerprint,
         )
 
@@ -57,6 +138,11 @@ def launch_worker(role, extra=None):
     result = subprocess.run(
         [sys.executable, sys.argv[0], *sys.argv[1:]], env=environment
     )
+    if ledger and is_cuda_pilot(protocol):
+        saved = settle_cuda_worker_exit(args.output_dir, result.returncode)
+        if not saved.get("run_completed"):
+            ledger.technical_stop(saved.get("runtime_error", "Worker failed or interrupted"))
+        raise SystemExit(0 if saved.get("run_completed") else 1)
     if not summary.exists():
         summary.write_text(
             json.dumps(
