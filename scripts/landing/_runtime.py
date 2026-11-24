@@ -213,8 +213,8 @@ def common_parser(extra=None):
     return parser
 
 
-def bootstrap(extra=None, *, after_launch=None):
-    """Start Kit and optionally call an instrumentation hook before constructing the task."""
+def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None):
+    """Start Kit, install an optional solve guard, then construct the task."""
     from isaaclab.app import AppLauncher
     from _isaaclab_launcher import install_namespace_guard
 
@@ -228,6 +228,10 @@ def bootstrap(extra=None, *, after_launch=None):
     if args.video:
         args.enable_cameras = True
     app = AppLauncher(args).app
+    if pre_solve_guard is not None:
+        import omni.physx
+
+        pre_solve_guard.install(omni.physx.get_physx_interface())
     if after_launch is not None:
         after_launch()
     os.environ["QUADCOPTER_TASK_SET"] = "landing_v2"
