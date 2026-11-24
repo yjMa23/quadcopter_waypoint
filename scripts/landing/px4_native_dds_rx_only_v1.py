@@ -380,7 +380,6 @@ def validate_rx_evidence(evidence: Mapping) -> bool:
             inventories = evidence.get("application_publishers")
             if (not isinstance(inventories, dict) or set(inventories) != {"before", "during", "end"} or
                     any(value != [] for value in inventories.values()) or
-                    evidence.get("publication_api_present") is not False or
                     evidence.get("zero_application_tx") is not True):
                 return False
             if not validate_observer_provenance(runtime_plan(), evidence.get("observer_provenance", {})):
@@ -407,9 +406,10 @@ def validate_rx_evidence(evidence: Mapping) -> bool:
             provenance = evidence.get("provenance", {})
             launches = evidence.get("launches", {})
             outputs = evidence.get("child_output", {})
-            if (set(provenance.get("hashes", {})) != set(runtime_plan()["pins"]) or
-                    set(provenance.get("commits", {})) != set(runtime_plan()["source_commits"]) or
-                    set(provenance.get("aliases", {})) != set(runtime_plan()["aliases"])):
+            expected = runtime_plan()
+            if (provenance.get("hashes") != expected["pins"] or
+                    provenance.get("commits") != expected["source_commits"] or
+                    provenance.get("aliases") != {name: "px4" for name in expected["aliases"]}):
                 return False
             if set(launches) != {"agent", "px4", "observer"} or set(outputs) != set(launches):
                 return False
@@ -433,18 +433,25 @@ def validate_rx_evidence(evidence: Mapping) -> bool:
         return False
 
 
-def _atomic_report(path: Path, report: Mapping) -> None:
-    """Create a finite JSON report atomically while refusing every overwrite."""
+def _atomic_report(path: Path, report: Mapping, deadline: float | None = None) -> None:
+    """Create an atomic report before an optional absolute deadline, without overwrite."""
     if path.exists():
         raise Blocked(f"report already exists: {path}")
     raw = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+    if deadline is not None and time.monotonic() >= deadline:
+        raise Blocked("shared deadline exhausted before report write")
     temporary = path.with_name(path.name + ".tmp")
     fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         os.write(fd, raw); os.fsync(fd)
     finally:
         os.close(fd)
+    if deadline is not None and time.monotonic() >= deadline:
+        temporary.unlink()
+        raise Blocked("shared deadline exhausted during report write")
     os.link(temporary, path); temporary.unlink()
+    if deadline is not None and time.monotonic() > deadline:
+        raise Blocked("shared deadline exceeded by report write")
 
 
 def execute_owner(plan: Mapping) -> dict:
@@ -462,7 +469,7 @@ def execute_owner(plan: Mapping) -> dict:
     inside_path = target / "inside_report.json"
     inside = json.loads(inside_path.read_text(encoding="utf-8")) if inside_path.is_file() else None
     outer_elapsed = time.monotonic() - started
-    qualified = (supervised["errors"] == [] and outer_elapsed <= WALL_SECONDS and
+    qualified = (supervised["errors"] == [] and time.monotonic() < deadline and
                  supervised["cleanup_complete"] and supervised["reaped"] and
                  supervised["child_returncodes"].get("namespace") == 0 and
                  isinstance(inside, dict) and validate_rx_evidence(inside))
@@ -478,7 +485,11 @@ def execute_owner(plan: Mapping) -> dict:
               "runtime_errors": supervised["errors"],
               "cleanup_complete": supervised["cleanup_complete"] and supervised["reaped"],
               "termination_trace": supervised["termination_trace"]}
-    _atomic_report(target / "raw_report.json", report)
+    try:
+        _atomic_report(target / "raw_report.json", report, deadline)
+    except Blocked:
+        report["status"] = "BLOCKED"
+        report["cleanup_complete"] = False
     return report
 
 
@@ -496,7 +507,7 @@ maps=pathlib.Path('/proc/self/maps').read_text()
 loaded=sorted({{line.split()[-1] for line in maps.splitlines() if line.endswith(('libfastrtps.so.2.6.11','libfastcdr.so.1.0.29'))}})
 provenance={{'typesupport_module':support.__name__,'rclpy_path':str(pathlib.Path(rclpy.__file__).resolve()),'px4_msgs_path':str(pathlib.Path(px4_msgs.__file__).resolve()),'typesupport_path':str(p),'typesupport_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rmw':rclpy_implementation.get_rmw_implementation_identifier(),'vehicle_status_version':VehicleStatus.MESSAGE_VERSION,'disarmed_constant':VehicleStatus.ARMING_STATE_DISARMED,'timesync_version':getattr(TimesyncStatus,'MESSAGE_VERSION',None),'status_typesupport_loaded':VehicleStatus.__class__._TYPE_SUPPORT is not None,'timesync_typesupport_loaded':TimesyncStatus.__class__._TYPE_SUPPORT is not None,'loaded_middleware_paths':loaded}}
 out={{"status_samples":[],"timesync_samples":[],"observer_provenance":provenance,"application_publishers":{{}}}}
-rclpy.init(); node=rclpy.create_node("phase038_rx_only")
+rclpy.init(); node=rclpy.create_node("phase038_rx_only",enable_rosout=False)
 def publishers():
     return [{{'name':name,'types':types}} for name,types in node.get_publisher_names_and_types_by_node(node.get_name(),node.get_namespace())]
 out['application_publishers']['before']=publishers()
@@ -512,7 +523,6 @@ while time.monotonic()<deadline and not all(len(out[k])>=3 for k in ("status_sam
     rclpy.spin_once(node,timeout_sec=.1)
 out['application_publishers']['end']=publishers()
 node.destroy_node(); rclpy.shutdown()
-out['publication_api_present']=False
 out['zero_application_tx']=all(not rows for rows in out['application_publishers'].values())
 pathlib.Path({str(evidence_path)!r}).write_text(json.dumps(out,sort_keys=True),encoding="utf-8")
 raise SystemExit(0 if all(len(out[k])>=3 for k in ("status_samples","timesync_samples")) else 2)
@@ -523,6 +533,13 @@ def _inside_runtime(plan: Mapping, output: Path) -> int:
     """Run the three native children after proving a loopback-only namespace."""
     started = time.monotonic()
     deadline = started + WALL_SECONDS
+    try:
+        contained = (os.getpid() == 1 and
+                     os.stat("/proc/self/ns/net").st_ino == os.stat("/proc/1/ns/net").st_ino)
+    except OSError:
+        contained = False
+    if not contained:
+        return 3
     identity = preflight(plan, deadline - 4)
     if identity["status"] != "PASS":
         return 5
@@ -590,8 +607,12 @@ def _inside_runtime(plan: Mapping, output: Path) -> int:
                              for name, argv, env, cwd in specs},
                 "child_output": {name: raw.decode("utf-8", errors="backslashreplace")
                                  for name, raw in supervised["child_output"].items()}}
-    _atomic_report(output / "inside_report.json", evidence)
-    return 0 if validate_rx_evidence(evidence) else 4
+    accepted = validate_rx_evidence(evidence) and time.monotonic() < deadline
+    try:
+        _atomic_report(output / "inside_report.json", evidence, deadline)
+    except Blocked:
+        return 4
+    return 0 if accepted and time.monotonic() <= deadline else 4
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -134,6 +134,7 @@ def test_observer_uses_canonical_import_and_observed_publishers(tmp_path):
     source = module._observer_program(module.runtime_plan(tmp_path), tmp_path / "evidence.json")
     assert "import_type_support('px4_msgs')" in source
     assert "px4_msgs._px4_msgs_s" not in source
+    assert 'create_node("phase038_rx_only",enable_rosout=False)' in source
     assert "create_publisher" not in source and ".publish(" not in source
     assert all(f"['{stage}']" in source for stage in ("before", "during", "end"))
 
@@ -148,14 +149,60 @@ def test_real_evidence_requires_empty_publisher_inventories(tmp_path):
                 "returncodes_before_cleanup": {"agent": None, "px4": None, "observer": 0},
                 "elapsed_seconds": 1.0, "output_bytes": 0, "runtime_errors": [],
                 "application_publishers": {"before": [], "during": [], "end": []},
-                "publication_api_present": False, "zero_application_tx": True,
+                "zero_application_tx": True,
                 "observer_provenance": _good_provenance(module.runtime_plan()),
                 "provenance": {"hashes": module.runtime_plan()["pins"],
                                "commits": module.runtime_plan()["source_commits"],
-                               "aliases": module.runtime_plan()["aliases"]},
+                               "aliases": {name: "px4" for name in module.runtime_plan()["aliases"]}},
                 "launches": {name: {"command": [], "environment": {}, "cwd": "/tmp"}
                              for name in ("agent", "px4", "observer")},
                 "child_output": {name: "" for name in ("agent", "px4", "observer")}}
     assert module.validate_rx_evidence(evidence)
     evidence["application_publishers"]["during"] = [{"name": "/bad", "types": ["Bad"]}]
     assert not module.validate_rx_evidence(evidence)
+
+
+def test_runtime_evidence_rejects_wrong_identity_values(tmp_path):
+    """Reject altered artifact hashes, source commits, and resolved alias targets."""
+    plan = module.runtime_plan()
+    rows = [{"timestamp": i, "receive_monotonic_ns": 10 + i} for i in range(1, 4)]
+    base = {"status_samples": [{**row, "arming_state": 1} for row in rows],
+            "timesync_samples": rows, "identity_verified": True, "isolated_loopback": True,
+            "modules_verified": True, "cleanup_complete": True,
+            "child_returncodes": {"agent": -15, "px4": -15, "observer": 0},
+            "returncodes_before_cleanup": {"agent": None, "px4": None, "observer": 0},
+            "elapsed_seconds": 1.0, "output_bytes": 0, "runtime_errors": [],
+            "application_publishers": {"before": [], "during": [], "end": []},
+            "zero_application_tx": True,
+            "observer_provenance": _good_provenance(plan),
+            "provenance": {"hashes": copy.deepcopy(plan["pins"]),
+                           "commits": copy.deepcopy(plan["source_commits"]),
+                           "aliases": {name: "px4" for name in plan["aliases"]}},
+            "launches": {name: {"command": [], "environment": {}, "cwd": "/tmp"}
+                         for name in ("agent", "px4", "observer")},
+            "child_output": {name: "" for name in ("agent", "px4", "observer")}}
+    assert module.validate_rx_evidence(base)
+    for group in ("hashes", "commits", "aliases"):
+        bad = copy.deepcopy(base)
+        first = next(iter(bad["provenance"][group]))
+        bad["provenance"][group][first] = "wrong"
+        assert not module.validate_rx_evidence(bad)
+
+
+def test_direct_inside_runtime_is_rejected_before_network_change(tmp_path, monkeypatch):
+    """Reject a host invocation before preflight or any namespace network command."""
+    monkeypatch.setattr(module.os, "getpid", lambda: 42)
+    monkeypatch.setattr(module, "preflight", lambda *args: (_ for _ in ()).throw(AssertionError()))
+    assert module._inside_runtime(module.runtime_plan(tmp_path), tmp_path) == 3
+
+
+def test_atomic_report_rejects_expired_shared_deadline(tmp_path):
+    """Include JSON serialization and durable report creation in deadline acceptance."""
+    path = tmp_path / "late.json"
+    try:
+        module._atomic_report(path, {"status": "PASS"}, module.time.monotonic() - 1)
+    except module.Blocked:
+        pass
+    else:
+        raise AssertionError("expired report deadline accepted")
+    assert not path.exists()
