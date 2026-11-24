@@ -29,6 +29,66 @@ def test_plan_and_namespace_are_receive_only(tmp_path):
     assert all(flag in command for flag in ("--unshare-net", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "--proc", "--dev", "--tmpfs", "--bind"))
 
 
+def test_discovery_profile_is_fixed_and_binding_copies_environment():
+    """Require the reviewed profile bytes and bind it only through a copied environment."""
+    plan = module.runtime_plan()
+    manifest = module.discovery_profile_manifest(plan)
+    environment = {"PATH": "/usr/bin", "ROS_LOCALHOST_ONLY": "1"}
+    original = copy.deepcopy(environment)
+    bound = module.bind_ros_discovery_environment(plan, environment)
+    assert environment == original and bound is not environment
+    assert bound["FASTRTPS_DEFAULT_PROFILES_FILE"] == manifest["path"]
+    assert bound["ROS_LOCALHOST_ONLY"] == "0"
+
+
+def test_discovery_profile_rejects_missing_and_wrong_digest(tmp_path):
+    """Fail closed when the reviewed profile is missing or its digest differs."""
+    missing = module.runtime_plan()
+    missing["discovery_profile_path"] = str(tmp_path / "missing.xml")
+    wrong = module.runtime_plan()
+    wrong["discovery_profile_sha256"] = "0" * 64
+    for plan in (missing, wrong):
+        try:
+            module.discovery_profile_manifest(plan)
+        except (module.Blocked, OSError, ValueError):
+            pass
+        else:
+            raise AssertionError("unsafe discovery profile accepted")
+
+
+def test_discovery_snapshot_keeps_graph_and_endpoint_counts_separate():
+    """Capture bounded ROS/raw-DDS endpoints without treating graph counts as matches."""
+    class Node:
+        """Provide the exact low-level node context and graph-count surface."""
+        depth = 0
+        def __enter__(self):
+            """Enter the native handle context while deliberately returning None."""
+            self.depth += 1
+        def __exit__(self, *_):
+            """Leave the native handle context."""
+            self.depth -= 1
+        def get_count_publishers(self, topic):
+            """Return a graph count independent of endpoint query sizes."""
+            assert self.depth and topic.startswith("/fmu/out/")
+            return 7
+    class Graph:
+        """Return nine signature-compatible endpoint dictionaries per query."""
+        def rclpy_get_publishers_info_by_topic(self, node, topic, no_mangle):
+            """Validate ROS/raw naming and return normalized fake endpoint data."""
+            assert node.depth and topic == (("rt" if no_mangle else "") + topic.removeprefix("rt"))
+            return [{"node_name": "", "node_namespace": "", "topic_type": "T",
+                     "endpoint_type": 1, "endpoint_gid": [index] * 24,
+                     "qos_profile": {"reliability": 2, "durability": 1,
+                                     "history": 1, "depth": 0}}
+                    for index in range(9)]
+    snapshot = module.capture_discovery_snapshot(Node(), Graph(), clock_ns=lambda: 10)
+    for row in snapshot["topics"].values():
+        assert row["graph_discovered_publishers"] == 7
+        assert row["ros_endpoint_count"] == row["dds_endpoint_count"] == 9
+        assert len(row["ros_endpoints"]) == len(row["dds_endpoints"]) == 4
+        assert row["truncated"] is True
+
+
 def test_default_preflight_does_not_create_target(tmp_path):
     """A missing owner tree blocks read-only preflight without creating its target."""
     plan = module.runtime_plan(tmp_path)

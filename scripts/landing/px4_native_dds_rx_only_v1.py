@@ -85,6 +85,7 @@ def runtime_plan(owner: Path = OWNER) -> dict:
         "ros_setup": "/opt/ros/humble/setup.bash",
         "overlay_setup": str(msgs / "install/local_setup.bash"),
     }
+    profile = Path(__file__).resolve().parents[2] / "configs/landing_v2/px4_native_dds_loopback_unicast_v1.xml"
     return {
         "schema_version": 1, "goal": "PX4_NATIVE_DDS_RX_ONLY_QUALIFICATION_V1",
         "owner": str(owner), "domain_id": 37, "udp_port": 20235,
@@ -114,7 +115,9 @@ def runtime_plan(owner: Path = OWNER) -> dict:
         "source_commits": {"px4": "6ea3539157ca358c70a515878b77077af7d4611d",
                            "agent": "73622810d984349b80bbac0ef55fc0b694d62222",
                            "px4_msgs": "392e831c1f659429ca83902e66820d7094591410"},
-        "runtime_target": str(native / "native_dds_rx_only_v1"),
+        "runtime_target": str(native / "native_dds_rx_loopback_unicast_v2"),
+        "discovery_profile_path": str(profile),
+        "discovery_profile_sha256": "d09bd4428809e55d60bc4a0b8aeb5ab147eff7845c66c21c40d8f4410c31eb0d",
         "research_budget": {"policy_inference": 0, "rl_episodes": 0,
                             "physics_samples": 0, "training": 0},
         "native_dds": "NOT_RUN", "final_method": FINAL_METHOD,
@@ -134,6 +137,82 @@ def _safe_hash(path: Path) -> str:
         return digest.hexdigest()
     finally:
         os.close(fd)
+
+
+def discovery_profile_manifest(plan: Mapping) -> dict[str, str]:
+    """Validate and return the reviewed ROS discovery profile path and digest."""
+    path = Path(plan["discovery_profile_path"]).absolute()
+    actual = _safe_hash(path)
+    expected = plan["discovery_profile_sha256"]
+    if not isinstance(expected, str) or actual != expected:
+        raise Blocked("discovery profile digest mismatch")
+    return {"path": str(path), "sha256": actual}
+
+
+def bind_ros_discovery_environment(plan: Mapping, environment: Mapping[str, str]) -> dict[str, str]:
+    """Return a copied ROS-child environment bound to the reviewed profile."""
+    manifest = discovery_profile_manifest(plan)
+    bound = dict(environment)
+    bound["FASTRTPS_DEFAULT_PROFILES_FILE"] = manifest["path"]
+    bound["ROS_LOCALHOST_ONLY"] = "0"
+    return bound
+
+
+def capture_discovery_snapshot(node, graph_api, *, clock_ns):
+    """Capture one bounded publisher-graph snapshot for the two RX topics."""
+    def field(value, name):
+        """Read a required field from either a native mapping or binding object."""
+        if isinstance(value, dict):
+            if name not in value:
+                raise ValueError("missing endpoint field")
+            return value[name]
+        if not hasattr(value, name):
+            raise ValueError("missing endpoint attribute")
+        return getattr(value, name)
+
+    def integer(value):
+        """Normalize an integer or binding enum without accepting booleans."""
+        value = getattr(value, "value", value)
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError("invalid integer field")
+        return value
+
+    def endpoint(value):
+        """Normalize one graph endpoint without inventing unavailable metadata."""
+        qos = field(value, "qos_profile")
+        gid = field(value, "endpoint_gid")
+        if isinstance(gid, bytes):
+            gid = list(gid)
+        else:
+            gid = list(gid)
+        return {
+            "node_name": field(value, "node_name"),
+            "node_namespace": field(value, "node_namespace"),
+            "topic_type": field(value, "topic_type"),
+            "endpoint_type": integer(field(value, "endpoint_type")),
+            "endpoint_gid": [integer(item) for item in gid],
+            "qos": {name: integer(field(qos, name))
+                    for name in ("reliability", "durability", "history", "depth")},
+        }
+
+    topics = {"status": "/fmu/out/vehicle_status_v1",
+              "timesync": "/fmu/out/timesync_status"}
+    snapshot = {"monotonic_ns": clock_ns(), "topics": {}}
+    with node:
+        for key, ros_topic in topics.items():
+            dds_topic = "rt" + ros_topic
+            graph_count = node.get_count_publishers(ros_topic)
+            ros_rows = graph_api.rclpy_get_publishers_info_by_topic(node, ros_topic, False)
+            dds_rows = graph_api.rclpy_get_publishers_info_by_topic(node, dds_topic, True)
+            snapshot["topics"][key] = {
+                "ros_topic": ros_topic, "dds_topic": dds_topic,
+                "graph_discovered_publishers": graph_count,
+                "ros_endpoint_count": len(ros_rows), "dds_endpoint_count": len(dds_rows),
+                "ros_endpoints": [endpoint(row) for row in ros_rows[:4]],
+                "dds_endpoints": [endpoint(row) for row in dds_rows[:4]],
+                "truncated": len(ros_rows) > 4 or len(dds_rows) > 4,
+            }
+    return snapshot
 
 
 def preflight(plan: Mapping, deadline: float | None = None) -> dict:
@@ -403,7 +482,7 @@ def _sourced_ros_environment(plan: Mapping, deadline: float) -> dict[str, str]:
                                     if part and all(not part.startswith(root) for root in agent_roots))
     environment.update({"ROS_DOMAIN_ID": str(plan["domain_id"]),
                         "RMW_IMPLEMENTATION": "rmw_fastrtps_cpp"})
-    return environment
+    return bind_ros_discovery_environment(plan, environment)
 
 
 def _import_observation_program() -> str:
@@ -581,6 +660,102 @@ def validate_native_rx_evidence(evidence: Mapping) -> bool:
         return False
 
 
+def validate_discovery_diagnostics(value: object) -> bool:
+    """Validate the fixed profile and exactly two bounded graph snapshots."""
+    def integer(item: object, minimum: int = 0) -> bool:
+        """Accept only genuine integers at or above the requested lower bound."""
+        return not isinstance(item, bool) and isinstance(item, int) and item >= minimum
+
+    def endpoint(item: object) -> bool:
+        """Validate one normalized endpoint against fixed string, GID, and QoS bounds."""
+        if not isinstance(item, dict) or set(item) != {
+                "node_name", "node_namespace", "topic_type", "endpoint_type", "endpoint_gid", "qos"}:
+            return False
+        if (not isinstance(item["node_name"], str) or len(item["node_name"]) > 128 or
+                not isinstance(item["node_namespace"], str) or len(item["node_namespace"]) > 128 or
+                not isinstance(item["topic_type"], str) or len(item["topic_type"]) > 256 or
+                not integer(item["endpoint_type"])):
+            return False
+        gid = item["endpoint_gid"]
+        if (not isinstance(gid, list) or len(gid) > 24 or
+                any(not integer(byte) or byte > 255 for byte in gid)):
+            return False
+        qos = item["qos"]
+        return (isinstance(qos, dict) and set(qos) == {"reliability", "durability", "history", "depth"} and
+                all(integer(qos[key]) for key in qos))
+
+    try:
+        if not isinstance(value, dict) or set(value) != {"profile", "snapshots"}:
+            return False
+        if value["profile"] != discovery_profile_manifest(runtime_plan()):
+            return False
+        if len(json.dumps(value, sort_keys=True, allow_nan=False).encode("utf-8")) > 32768:
+            return False
+        snapshots = value["snapshots"]
+        if not isinstance(snapshots, list) or len(snapshots) != 2:
+            return False
+        previous = 0
+        topics = {"status": "/fmu/out/vehicle_status_v1",
+                  "timesync": "/fmu/out/timesync_status"}
+        row_keys = {"ros_topic", "dds_topic", "graph_discovered_publishers",
+                    "ros_endpoint_count", "dds_endpoint_count", "ros_endpoints",
+                    "dds_endpoints", "truncated"}
+        for snapshot in snapshots:
+            if not isinstance(snapshot, dict) or set(snapshot) != {"monotonic_ns", "topics"}:
+                return False
+            stamp = snapshot["monotonic_ns"]
+            if not integer(stamp, 1) or stamp <= previous:
+                return False
+            previous = stamp
+            if not isinstance(snapshot["topics"], dict) or set(snapshot["topics"]) != set(topics):
+                return False
+            for key, ros_topic in topics.items():
+                row = snapshot["topics"][key]
+                if not isinstance(row, dict) or set(row) != row_keys:
+                    return False
+                if row["ros_topic"] != ros_topic or row["dds_topic"] != "rt" + ros_topic:
+                    return False
+                if any(not integer(row[name]) for name in
+                       ("graph_discovered_publishers", "ros_endpoint_count", "dds_endpoint_count")):
+                    return False
+                ros_rows, dds_rows = row["ros_endpoints"], row["dds_endpoints"]
+                if (not isinstance(ros_rows, list) or not isinstance(dds_rows, list) or
+                        len(ros_rows) != min(row["ros_endpoint_count"], 4) or
+                        len(dds_rows) != min(row["dds_endpoint_count"], 4) or
+                        any(not endpoint(item) for item in ros_rows + dds_rows)):
+                    return False
+                truncated = row["ros_endpoint_count"] > 4 or row["dds_endpoint_count"] > 4
+                if not isinstance(row["truncated"], bool) or row["truncated"] is not truncated:
+                    return False
+        return True
+    except (KeyError, TypeError, ValueError, OSError, Blocked):
+        return False
+
+
+def validate_discovery_rx_evidence(evidence: Mapping) -> bool:
+    """Validate discovery extension, then delegate unchanged native RX gates."""
+    try:
+        if not isinstance(evidence, Mapping):
+            return False
+        diagnostics = evidence["discovery_diagnostics"]
+        if not validate_discovery_diagnostics(diagnostics):
+            return False
+        environment = evidence["launches"]["observer"]["environment"]
+        profile = diagnostics["profile"]
+        if (environment.get("FASTRTPS_DEFAULT_PROFILES_FILE") != profile["path"] or
+                environment.get("ROS_LOCALHOST_ONLY") != "0"):
+            return False
+        output_bytes = evidence["output_bytes"]
+        if (not _strict_int(output_bytes) or output_bytes < 0 or
+                output_bytes + len(json.dumps(evidence, sort_keys=True, allow_nan=False).encode("utf-8")) > MAX_OUTPUT):
+            return False
+        native = dict(evidence)
+        del native["discovery_diagnostics"]
+        return validate_native_rx_evidence(native)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def _read_json_bounded(path: Path, max_bytes: int) -> tuple[object, int]:
     """Read one JSON file within the remaining cumulative byte budget."""
     if max_bytes < 0:
@@ -650,7 +825,7 @@ def execute_owner(plan: Mapping) -> dict:
     qualified = (supervised["errors"] == [] and time.monotonic() < deadline and
                  supervised["cleanup_complete"] and supervised["reaped"] and
                  supervised["child_returncodes"].get("namespace") == 0 and
-                 isinstance(inside, dict) and validate_native_rx_evidence(inside))
+                 isinstance(inside, dict) and validate_discovery_rx_evidence(inside))
     report = {"status": "RX_ONLY_QUALIFIED" if qualified else "BLOCKED",
               "runtime": "EXECUTED", "plan": dict(plan), "inside_evidence": inside,
               "preflight_observations": checked["observed"],
@@ -675,8 +850,10 @@ def execute_owner(plan: Mapping) -> dict:
 def _observer_program(plan: Mapping, evidence_path: Path) -> str:
     """Return a low-level Humble subscriber with no implicit publisher creation."""
     receiver_source = inspect.getsource(_receive_native_samples).strip()
+    discovery_source = inspect.getsource(capture_discovery_snapshot).strip()
     return f'''import hashlib, json, pathlib, time
 {receiver_source}
+{discovery_source}
 import rclpy, px4_msgs
 from rclpy.context import Context
 from rclpy.impl.implementation_singleton import rclpy_implementation
@@ -701,10 +878,13 @@ try:
     out['application_publishers']['before']=publishers()
     subs=[rclpy_implementation.Subscription(node,VehicleStatus,{plan["topics"]["status"]!r},q.get_c_qos_profile()),rclpy_implementation.Subscription(node,TimesyncStatus,{plan["topics"]["timesync"]!r},q.get_c_qos_profile())]
     wait_set=rclpy_implementation.WaitSet(2,0,0,0,0,0,context.handle)
+    snapshots=[capture_discovery_snapshot(node,rclpy_implementation,clock_ns=time.monotonic_ns)]
     out['application_publishers']['during']=publishers()
     deadline=time.monotonic()+25
     out.update(_receive_native_samples(wait_set,subs,(VehicleStatus,TimesyncStatus),deadline,clock=time.monotonic,receive_clock=time.monotonic_ns))
     out['application_publishers']['end']=publishers()
+    snapshots.append(capture_discovery_snapshot(node,rclpy_implementation,clock_ns=time.monotonic_ns))
+    out['discovery_diagnostics']={{'profile':{discovery_profile_manifest(plan)!r},'snapshots':snapshots}}
 finally:
     # Native handles are released in dependency order before context shutdown.
     wait_set=None
@@ -816,7 +996,7 @@ def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None
                              for name, argv, env, cwd in specs},
                 "child_output": {name: raw.decode("utf-8", errors="backslashreplace")
                                  for name, raw in supervised["child_output"].items()}}
-    accepted = validate_native_rx_evidence(evidence) and time.monotonic() < deadline
+    accepted = validate_discovery_rx_evidence(evidence) and time.monotonic() < deadline
     try:
         _atomic_report(output / "inside_report.json", evidence, deadline,
                        MAX_OUTPUT - supervised["output_bytes"] - observer_bytes)
