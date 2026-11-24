@@ -195,41 +195,116 @@ def _packet_value(packet):
     })
 
 
+def _row(value, index):
+    """Extract one environment row recursively from a JSON-owned state tree."""
+    if isinstance(value, dict):
+        return {key: _row(item, index) for key, item in value.items()}
+    if isinstance(value, list):
+        return value[index]
+    raise TypeError("indexed state is neither a mapping nor row sequence")
+
+
+def _close_values(actual, expected, tolerance, name):
+    """Require equal JSON trees, allowing a finite absolute numeric tolerance."""
+    if isinstance(actual, dict) and isinstance(expected, dict) and actual.keys() == expected.keys():
+        for key in actual:
+            _close_values(actual[key], expected[key], tolerance, f"{name}.{key}")
+        return
+    if isinstance(actual, list) and isinstance(expected, list) and len(actual) == len(expected):
+        for index, (left, right) in enumerate(zip(actual, expected)):
+            _close_values(left, right, tolerance, f"{name}[{index}]")
+        return
+    numeric = (type(actual) in (int, float) and type(expected) in (int, float))
+    if (numeric and math.isfinite(actual) and math.isfinite(expected)
+            and abs(actual - expected) <= tolerance):
+        return
+    if not numeric and actual == expected:
+        return
+    raise RuntimeError(f"indexed reset changed {name}")
+
+
+def _close_pose(actual, expected, tolerance, name):
+    """Compare xyz and xyzw poses while treating opposite quaternion signs as identical."""
+    if len(actual) != 7 or len(expected) != 7:
+        raise RuntimeError(f"{name} is not a seven-component pose")
+    _close_values(actual[:3], expected[:3], tolerance, f"{name}.position")
+    direct = max(abs(actual[i] - expected[i]) for i in range(3, 7))
+    negated = max(abs(actual[i] + expected[i]) for i in range(3, 7))
+    if min(direct, negated) > tolerance:
+        raise RuntimeError(f"indexed reset changed {name}.quaternion")
+
+
+def _provider_pose_xyzw(state, index):
+    """Convert one provider ENU pose from scalar-first q_w to PhysX xyzw ordering."""
+    position = _row(state["p_w"], index)
+    quaternion = _row(state["q_w"], index)
+    return position + quaternion[1:] + quaternion[:1]
+
+
+def _validate_indexed_reset(before, after):
+    """Fail closed unless an indexed reset changes only rows 15 and 1 as contracted."""
+    untouched = [index for index in range(16) if index not in SELECTED_ROWS]
+    exact_fields = ("driver_clock", "sample_count", "episode_length_buf", "memory")
+    cache_fields = ("body", "deck", "stamp", "contact_flag", "load_reliable", "residual")
+    for index in untouched:
+        for field in exact_fields:
+            _close_values(_row(after[field], index), _row(before[field], index), 0.0,
+                          f"untouched[{index}].{field}")
+        for field in cache_fields:
+            _close_values(_row(after["provider"][field], index),
+                          _row(before["provider"][field], index), 0.0,
+                          f"untouched[{index}].provider.{field}")
+        _close_values(_row(after["debug_state"]["episode_index"], index),
+                      _row(before["debug_state"]["episode_index"], index), 0.0,
+                      f"untouched[{index}].episode_index")
+        _close_values(_row(after["raw_observation"], index),
+                      _row(before["raw_observation"], index), 1e-5,
+                      f"untouched[{index}].raw_observation")
+        for field in ("body_pose_xyzw", "deck_pose_xyzw"):
+            _close_pose(_row(after[field], index), _row(before[field], index), 1e-5,
+                        f"untouched[{index}].{field}")
+        for field in ("body_twist_w", "deck_twist_w"):
+            _close_values(_row(after[field], index), _row(before[field], index), 2e-4,
+                          f"untouched[{index}].{field}")
+
+    for index in SELECTED_ROWS:
+        if _row(after["driver_clock"], index) != 0:
+            raise RuntimeError(f"selected row {index} clock was not reset")
+        before_episode = _row(before["debug_state"]["episode_index"], index)
+        after_episode = _row(after["debug_state"]["episode_index"], index)
+        if after_episode != before_episode + 1:
+            raise RuntimeError(f"selected row {index} episode index did not increment once")
+        # The reset sensor packet must describe the native state actually written to PhysX.
+        body = after["provider"]["body"]
+        deck = after["provider"]["deck"]
+        _close_pose(_row(after["body_pose_xyzw"], index),
+                    _provider_pose_xyzw(body, index),
+                    1e-5, f"selected[{index}].body_pose")
+        _close_values(_row(after["body_twist_w"], index),
+                      _row(body["v_w"], index) + _row(body["omega_w"], index), 2e-4,
+                      f"selected[{index}].body_twist")
+        _close_pose(_row(after["deck_pose_xyzw"], index),
+                    _provider_pose_xyzw(deck, index), 1e-5,
+                    f"selected[{index}].deck_pose")
+        _close_values(_row(after["deck_twist_w"], index),
+                      _row(deck["v_w"], index) + _row(deck["omega_w"], index), 2e-4,
+                      f"selected[{index}].deck_twist")
+
+
 def _phase_capture(task, installed):
     """Create a no-simulation-advance capture callback over actual task/provider state."""
     provider = task.provider
     old_selected_tags = set()
     indexed_install_offset = None
+    step1_state = None
 
     def capture(phase, observation):
         """Snapshot native bodies, provider cache/queue, clocks, memory, and raw observation."""
-        nonlocal indexed_install_offset
+        nonlocal indexed_install_offset, step1_state
         robot = task.robot.root_physx_view
         deck = task.deck.root_physx_view
         pending = [_packet_value(packet) for packet in provider.pending]
-        if phase == "step1":
-            for packet in pending:
-                valid = packet["valid"]
-                if valid[15] or valid[1]:
-                    old_selected_tags.add(tuple(packet["audit_source"]))
-            if not old_selected_tags:
-                raise RuntimeError("no genuine delayed selected-row packet exists before reset")
-        elif phase == "indexed_reset":
-            indexed_install_offset = len(installed)
-            for packet in pending:
-                if tuple(packet["audit_source"]) in old_selected_tags:
-                    if packet["valid"][15] or packet["valid"][1]:
-                        raise RuntimeError("indexed reset did not fence an old selected packet")
-        elif phase == "step2":
-            if indexed_install_offset is None:
-                raise RuntimeError("missing indexed-reset provenance boundary")
-            for event in installed[indexed_install_offset:]:
-                packet = event["packet"]
-                fresh = event["fresh"]
-                if (tuple(packet["audit_source"]) in old_selected_tags
-                        and (fresh[15] or fresh[1])):
-                    raise RuntimeError("an old selected-row packet was installed after reset")
-        return _native_value({
+        evidence = _native_value({
             "phase": phase,
             "selected_rows_unsorted": SELECTED_ROWS,
             "debug_state": task.get_debug_state(),
@@ -252,6 +327,33 @@ def _phase_capture(task, installed):
             "deck_twist_w": deck.get_velocities(),
             "installed": list(installed),
         })
+        if phase == "step1":
+            for packet in pending:
+                valid = packet["valid"]
+                if valid[15] or valid[1]:
+                    old_selected_tags.add(tuple(packet["audit_source"]))
+            if not old_selected_tags:
+                raise RuntimeError("no genuine delayed selected-row packet exists before reset")
+            step1_state = evidence
+        elif phase == "indexed_reset":
+            if step1_state is None:
+                raise RuntimeError("missing pre-indexed-reset state")
+            indexed_install_offset = len(installed)
+            for packet in pending:
+                if tuple(packet["audit_source"]) in old_selected_tags:
+                    if packet["valid"][15] or packet["valid"][1]:
+                        raise RuntimeError("indexed reset did not fence an old selected packet")
+            _validate_indexed_reset(step1_state, evidence)
+        elif phase == "step2":
+            if indexed_install_offset is None:
+                raise RuntimeError("missing indexed-reset provenance boundary")
+            for event in installed[indexed_install_offset:]:
+                packet = event["packet"]
+                fresh = event["fresh"]
+                if (tuple(packet["audit_source"]) in old_selected_tags
+                        and (fresh[15] or fresh[1])):
+                    raise RuntimeError("an old selected-row packet was installed after reset")
+        return evidence
 
     return capture
 
