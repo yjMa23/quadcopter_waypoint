@@ -17,6 +17,7 @@ from quadcopter_waypoint.landing_v2 import cuda_learner_pilot_v1 as pilot
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v1.yaml"
 V2_CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v2.yaml"
+V3_CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v3.yaml"
 
 
 def run_train_finalizer(runtime_error=False, env_error=False, app_error=False, late_callback=False,
@@ -131,6 +132,19 @@ def test_v2_protocol_and_first_minibatch_limits_are_strict():
         first_minibatch_evidence(batch, output)
     evidence = first_minibatch_evidence(batch, output, v2["guard"]["first_minibatch_limits"])
     assert evidence["limits"] == v2["guard"]["first_minibatch_limits"]
+
+
+def test_v3_differs_from_v2_only_by_registered_identity_and_output():
+    """Require v3 to preserve every typed v2 field outside its new identity."""
+    v2 = yaml.safe_load(V2_CONFIG.read_text())
+    v3 = yaml.safe_load(V3_CONFIG.read_text())
+    assert pilot.validate_protocol(v3)
+    for key in ("version", "protocol_id", "output_root"):
+        v2.pop(key); v3.pop(key)
+    assert v3 == v2
+    changed = yaml.safe_load(V3_CONFIG.read_text()); changed["budget"]["optimizer_steps"] = 6
+    with pytest.raises(ValueError):
+        pilot.validate_protocol(changed)
 
 
 def test_optimizer_device_evidence_uses_adam_moments_not_step_counter():

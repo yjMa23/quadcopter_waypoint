@@ -55,6 +55,12 @@ FROZEN_PROTOCOL_V2["guard"]["first_minibatch_limits"] = {
     "neglogp_max_error": 1e-5, "ratio_max_deviation": 1e-5,
 }
 
+V3_PROTOCOL_ID = "landing-v2-cuda-learner-pilot-20261124-03"
+FROZEN_PROTOCOL_V3 = deepcopy(FROZEN_PROTOCOL_V2)
+FROZEN_PROTOCOL_V3.update(version="landing-v2-cuda-learner-pilot-v3",
+                          protocol_id=V3_PROTOCOL_ID,
+                          output_root="outputs/landing_v2/cuda_learner_pilot_v3")
+
 
 def _same_typed_value(actual, expected):
     """Return whether nested protocol values and their concrete types match exactly."""
@@ -71,7 +77,11 @@ def _same_typed_value(actual, expected):
 
 def validate_protocol(protocol):
     """Validate every frozen CUDA-pilot identity, budget, and stock-PPO parameter."""
-    expected = FROZEN_PROTOCOL_V2 if protocol.get("protocol_id") == V2_PROTOCOL_ID else FROZEN_PROTOCOL
+    expected = {PROTOCOL_ID: FROZEN_PROTOCOL,
+                V2_PROTOCOL_ID: FROZEN_PROTOCOL_V2,
+                V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3}.get(protocol.get("protocol_id"))
+    if expected is None:
+        raise ValueError("Unknown CUDA pilot protocol ID")
     if not _same_typed_value(protocol, expected):
         raise ValueError("Frozen CUDA pilot protocol differs")
     return True

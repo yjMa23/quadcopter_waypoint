@@ -28,11 +28,13 @@ CUDA_PILOT_ID = "landing-v2-cuda-learner-pilot-20261124-01"
 CUDA_PILOT_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v1.yaml"
 CUDA_PILOT_V2_ID = "landing-v2-cuda-learner-pilot-20261124-02"
 CUDA_PILOT_V2_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v2.yaml"
+CUDA_PILOT_V3_ID = "landing-v2-cuda-learner-pilot-20261124-03"
+CUDA_PILOT_V3_CONFIG = CONFIG_ROOT / "experiment_cuda_learner_pilot_v3.yaml"
 
 
 def is_cuda_pilot(protocol):
     """Identify the independent CUDA learner pilot without changing support-PPO identity."""
-    return protocol.get("protocol_id") in (CUDA_PILOT_ID, CUDA_PILOT_V2_ID)
+    return protocol.get("protocol_id") in (CUDA_PILOT_ID, CUDA_PILOT_V2_ID, CUDA_PILOT_V3_ID)
 
 
 def is_support_ppo(protocol):
@@ -53,7 +55,7 @@ def is_target(protocol):
 def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
     return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID,
-                                           CUDA_PILOT_ID, CUDA_PILOT_V2_ID)
+                                           CUDA_PILOT_ID, CUDA_PILOT_V2_ID, CUDA_PILOT_V3_ID)
 
 
 def file_hash(path):
@@ -82,7 +84,8 @@ def load_protocol(path):
     protocol = yaml.safe_load(Path(path).read_text())
     canonical = {PROTOCOL_ID: RECOVERY_CONFIG, TARGET_ID: TARGET_CONFIG, SUPPORT_ID: SUPPORT_CONFIG,
                  SUPPORT_PPO_ID: SUPPORT_PPO_CONFIG, CUDA_PILOT_ID: CUDA_PILOT_CONFIG,
-                 CUDA_PILOT_V2_ID: CUDA_PILOT_V2_CONFIG}
+                 CUDA_PILOT_V2_ID: CUDA_PILOT_V2_CONFIG,
+                 CUDA_PILOT_V3_ID: CUDA_PILOT_V3_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -740,7 +743,9 @@ class BudgetLedger:
         if is_cuda_pilot(protocol):
             from .cuda_learner_pilot_v1 import validate_protocol
             validate_protocol(protocol)
-            config = CUDA_PILOT_V2_CONFIG if protocol.get("protocol_id") == CUDA_PILOT_V2_ID else CUDA_PILOT_CONFIG
+            config = {CUDA_PILOT_ID: CUDA_PILOT_CONFIG,
+                      CUDA_PILOT_V2_ID: CUDA_PILOT_V2_CONFIG,
+                      CUDA_PILOT_V3_ID: CUDA_PILOT_V3_CONFIG}[protocol.get("protocol_id")]
             if protocol != yaml.safe_load(config.read_text()):
                 raise ValueError("CUDA pilot budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()

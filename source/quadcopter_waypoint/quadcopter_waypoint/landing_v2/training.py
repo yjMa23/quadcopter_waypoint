@@ -205,8 +205,9 @@ def register_agent(runner, context):
             def inspect_first(module, inputs, output):
                 """Read detached actual outputs before stock loss construction without changing them."""
                 limits = (context["experiment"]["guard"]["first_minibatch_limits"]
-                          if context["experiment"].get("protocol_id") ==
-                          "landing-v2-cuda-learner-pilot-20261124-02" else None)
+                          if context["experiment"].get("protocol_id") in (
+                              "landing-v2-cuda-learner-pilot-20261124-02",
+                              "landing-v2-cuda-learner-pilot-20261124-03") else None)
                 self.first_minibatch = first_minibatch_evidence(input_dict, output, limits)
                 self.first_minibatch["input_rms_sha256"] = self.assert_input_rms()
 
@@ -446,13 +447,12 @@ def register_agent(runner, context):
                 else:
                     status = guard_status(probe["mse_mu"], self.probe.baseline, kl, self.recovery["guard"])
                 self.assert_input_rms()
-                self.completed_updates += 1
                 if is_target(self.recovery) and status != "LEARNING_GUARD_STOP" and self.episode_progress.no_progress():
                     status = "NO_PROGRESS"
                 rates = [lr for step in self.step_lrs for lr in step]
                 record.update(fixed_reference_kl=kl, guard=status,
                               lr=dict(steps=self.step_lrs, min=min(rates), max=max(rates), last=rates[-1]),
-                              completed_updates=self.completed_updates, sigma_mean=sigma.mean(0).cpu().tolist(),
+                              completed_updates=self.completed_updates + 1, sigma_mean=sigma.mean(0).cpu().tolist(),
                               rms=rms_summary(self.model), launch_source=self.launch_source)
                 record["parent_probe" if (self.support_ppo or self.cuda_pilot) else "bc_probe"] = probe
                 if self.cuda_pilot:
@@ -473,9 +473,10 @@ def register_agent(runner, context):
                 if self.target:
                     record.update(first_minibatch=self.first_minibatch, input_rms_sha256=self.assert_input_rms(),
                                   training_progress=self.episode_progress.snapshot())
-                    if not self.support_ppo:
+                    if not (self.support_ppo or self.cuda_pilot):
                         record.update(probe_warning=probe["mse_mu"] > 2 * self.probe.baseline,
                                       probe_high_drift=probe["mse_mu"] > 4 * self.probe.baseline)
+                self.completed_updates += 1
                 self.ledger.complete_update(context["arm"], status)
                 record["budget"] = self.ledger.read()["arms"][context["arm"]]
                 if self.completed_updates % self.recovery["save_every"] == 0:
