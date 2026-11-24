@@ -4,6 +4,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+import torch
 import yaml
 
 from quadcopter_waypoint.landing_v2 import cuda_learner_pilot_v1 as pilot
@@ -16,6 +17,31 @@ CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v1.yaml"
 def protocol():
     """Return a detached canonical pilot mapping."""
     return yaml.safe_load(CONFIG.read_text())
+
+
+def test_optimizer_device_evidence_uses_adam_moments_not_step_counter():
+    """Evidence non-scalar Adam moments separately while allowing a CPU scalar step."""
+    from quadcopter_waypoint.landing_v2.training import optimizer_device_evidence
+
+    model = torch.nn.Linear(2, 1)
+    optimizer = torch.optim.Adam(model.parameters())
+    model(torch.ones(1, 2)).sum().backward()
+    optimizer.step()
+    for state in optimizer.state.values():
+        state["step"] = torch.tensor(float(state["step"]), device="cpu")
+    assert optimizer_device_evidence(model, optimizer, "cpu") == {
+        "parameter_devices": ["cpu"],
+        "optimizer_moment_devices": ["cpu"],
+    }
+
+
+def test_optimizer_device_evidence_requires_initialized_moments():
+    """Reject parameter-only evidence before Adam has created its moment tensors."""
+    from quadcopter_waypoint.landing_v2.training import optimizer_device_evidence
+
+    model = torch.nn.Linear(2, 1)
+    with pytest.raises(ValueError, match="Adam moments"):
+        optimizer_device_evidence(model, torch.optim.Adam(model.parameters()), "cpu")
 
 
 def test_protocol_rejects_identity_and_budget_expansion():

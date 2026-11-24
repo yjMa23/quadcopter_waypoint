@@ -24,6 +24,37 @@ def bootstrap_value(terminated, truncated, next_value, terminal_next_value):
     )
 
 
+def optimizer_device_evidence(model, optimizer, expected_device):
+    """Return and validate parameter and Adam-moment devices after an update.
+
+    Args:
+        model: Model whose trainable parameters must remain on ``expected_device``.
+        optimizer: Initialized Adam optimizer containing first and second moments.
+        expected_device: Required learner device name.
+    Returns:
+        Separate sorted device lists for parameters and Adam moment state.
+    Raises:
+        ValueError: If parameters or moments are absent or use another device.
+
+    Scalar Adam step counters may legitimately stay on CPU and are deliberately
+    excluded; only the ``exp_avg`` and ``exp_avg_sq`` tensors
+    prove that optimizer work happened on the learner device.
+    """
+    required = str(torch.device(expected_device))
+    parameter_devices = sorted({str(parameter.device) for parameter in model.parameters()})
+    moment_devices = sorted({
+        str(value.device)
+        for state in optimizer.state.values()
+        for name, value in state.items()
+        if name in ("exp_avg", "exp_avg_sq") and torch.is_tensor(value)
+    })
+    if parameter_devices != [required]:
+        raise ValueError(f"Model parameters are not exclusively on {required}: {parameter_devices}")
+    if moment_devices != [required]:
+        raise ValueError(f"Adam moments are not exclusively on {required}: {moment_devices}")
+    return {"parameter_devices": parameter_devices, "optimizer_moment_devices": moment_devices}
+
+
 @contextmanager
 def preserve_training_rng():
     """Preserve Python/NumPy/Torch CPU/CUDA streams across seeded validation; restore even on failure."""
@@ -85,7 +116,8 @@ def register_agent(runner, context):
             self.step_lrs = []
             self.launch_source = context.get("launch_source") or source_fingerprint()
             self.meta["launch_source"] = self.launch_source
-            self.meta["optimizer_device"] = str(next(iter(self.optimizer.param_groups[0]["params"])).device)
+            self.meta["parameter_devices"] = sorted({str(parameter.device)
+                                                       for parameter in self.model.parameters()})
             if self.recovery:
                 self.meta["recovery_protocol"] = copy.deepcopy(self.recovery)
             context["agent"] = self
@@ -421,8 +453,11 @@ def register_agent(runner, context):
                               rms=rms_summary(self.model), launch_source=self.launch_source)
                 record["parent_probe" if (self.support_ppo or self.cuda_pilot) else "bc_probe"] = probe
                 if self.cuda_pilot:
-                    record.update(model_device=str(next(self.model.parameters()).device),
-                                  optimizer_device=str(next(iter(self.optimizer.param_groups[0]["params"])).device),
+                    device_evidence = optimizer_device_evidence(
+                        self.model, self.optimizer, self.ppo_device)
+                    record.update(model_device=device_evidence["parameter_devices"][0],
+                                  optimizer_device=device_evidence["optimizer_moment_devices"][0],
+                                  **device_evidence,
                                   rollout_seconds=self.rollout_seconds,
                                   optimization_seconds=self.optimization_seconds,
                                   post_rollout_total_seconds=max(0., time.monotonic() - started - self.rollout_seconds))
