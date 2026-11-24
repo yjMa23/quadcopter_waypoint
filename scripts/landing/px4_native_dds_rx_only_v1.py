@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -24,6 +25,34 @@ FINAL_METHOD = "NOT_COMPLETE"
 
 class Blocked(RuntimeError):
     """Represent a fail-closed preflight or runtime result."""
+
+
+def _receive_native_samples(wait_set, subscriptions, msg_types, deadline, *, clock,
+                            receive_clock) -> dict:
+    """Receive up to three native status and timesync samples before a deadline."""
+    keys = ("status_samples", "timesync_samples")
+    samples = {key: [] for key in keys}
+    while clock() < deadline and not all(len(samples[key]) >= 3 for key in keys):
+        wait_set.clear_entities()
+        for subscription in subscriptions:
+            wait_set.add_subscription(subscription)
+        timeout_ns = min(100000000, max(0, int((deadline - clock()) * 1000000000)))
+        wait_set.wait(timeout_ns)
+        ready = wait_set.get_ready_entities("subscription")
+        for index, (subscription, msg_type, key) in enumerate(
+                zip(subscriptions, msg_types, keys)):
+            if subscription.pointer not in ready or len(samples[key]) >= 3:
+                continue
+            taken = subscription.take_message(msg_type, False)
+            if taken is None:
+                continue
+            message, _ = taken
+            row = {"timestamp": int(message.timestamp),
+                   "receive_monotonic_ns": receive_clock()}
+            if index == 0:
+                row["arming_state"] = int(message.arming_state)
+            samples[key].append(row)
+    return samples
 
 
 def runtime_plan(owner: Path = OWNER) -> dict:
@@ -197,6 +226,9 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                        completion_child: str | None = None) -> dict:
     """Stream and reap real children under one deadline and one output ceiling."""
     started, output, errors = time.monotonic(), bytearray(), []
+    cleanup_reserve = min(.5, timeout / 2)
+    deadline = started + timeout - cleanup_reserve
+    cleanup_deadline = started + timeout
     child_output: dict[str, bytearray] = {}
     children, streams, trace = {}, {}, []
     selector = selectors.DefaultSelector()
@@ -211,8 +243,6 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
             os.set_blocking(process.stdout.fileno(), False)
             selector.register(process.stdout, selectors.EVENT_READ, name)
             streams[name] = process.stdout
-        cleanup_reserve = min(.5, timeout / 2)
-        deadline = started + timeout - cleanup_reserve
         while selector.get_map() or any(p.poll() is None for p in children.values()):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -256,7 +286,6 @@ def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, st
                     os.killpg(process.pid, signal.SIGTERM); trace.append({"child": name, "signal": "TERM"})
                 except ProcessLookupError:
                     pass
-        cleanup_deadline = started + timeout
         term_deadline = min(cleanup_deadline, time.monotonic() + cleanup_reserve / 2)
         for process in children.values():
             try:
@@ -503,6 +532,9 @@ def validate_native_rx_evidence(evidence: Mapping) -> bool:
         if (not _strict_int(evidence["output_bytes"]) or
                 not 0 <= evidence["output_bytes"] <= MAX_OUTPUT or evidence["runtime_errors"] != []):
             return False
+        serialized_size = len(json.dumps(evidence, sort_keys=True, allow_nan=False).encode("utf-8"))
+        if evidence["output_bytes"] + serialized_size > MAX_OUTPUT:
+            return False
         if evidence["returncodes_before_cleanup"] != {"agent": None, "px4": None, "observer": 0}:
             return False
         codes = evidence["child_returncodes"]
@@ -520,10 +552,7 @@ def validate_native_rx_evidence(evidence: Mapping) -> bool:
             return False
         namespace = evidence["namespace"]
         if (not isinstance(namespace, dict) or set(namespace) != {"addresses", "routes"} or
-                not isinstance(namespace["addresses"], list) or
-                not isinstance(namespace["routes"], list) or
-                any(row.get("ifname") != "lo" for row in namespace["addresses"]) or
-                any(row.get("dst") == "default" for row in namespace["routes"])):
+                not _validate_loopback_namespace(namespace["addresses"], namespace["routes"])):
             return False
         if not isinstance(evidence["termination_trace"], list):
             return False
@@ -552,11 +581,28 @@ def validate_native_rx_evidence(evidence: Mapping) -> bool:
         return False
 
 
-def _atomic_report(path: Path, report: Mapping, deadline: float | None = None) -> None:
-    """Create an atomic report before an optional absolute deadline, without overwrite."""
+def _read_json_bounded(path: Path, max_bytes: int) -> tuple[object, int]:
+    """Read one JSON file within the remaining cumulative byte budget."""
+    if max_bytes < 0:
+        raise Blocked("cumulative output limit exceeded")
+    with path.open("rb") as stream:
+        raw = stream.read(max_bytes + 1)
+        if len(raw) > max_bytes or stream.read(1):
+            raise Blocked("cumulative output limit exceeded")
+    try:
+        return json.loads(raw), len(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise Blocked("invalid bounded JSON evidence") from exc
+
+
+def _atomic_report(path: Path, report: Mapping, deadline: float | None = None,
+                   max_bytes: int = MAX_OUTPUT) -> int:
+    """Create a size-bounded atomic report and return its serialized byte count."""
     if path.exists():
         raise Blocked(f"report already exists: {path}")
     raw = (json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+    if len(raw) > max_bytes:
+        raise Blocked("cumulative output limit exceeded")
     if deadline is not None and time.monotonic() >= deadline:
         raise Blocked("shared deadline exhausted before report write")
     temporary = path.with_name(path.name + ".tmp")
@@ -573,6 +619,7 @@ def _atomic_report(path: Path, report: Mapping, deadline: float | None = None) -
         # A late qualified report must never remain as durable acceptance evidence.
         path.unlink(missing_ok=True)
         raise Blocked("shared deadline exceeded by report write")
+    return len(raw)
 
 
 def execute_owner(plan: Mapping) -> dict:
@@ -592,7 +639,13 @@ def execute_owner(plan: Mapping) -> dict:
           {"HOME": str(target), "PATH": "/usr/bin:/bin", "LC_ALL": "C"}, Path.cwd())],
         max(.1, deadline - time.monotonic() - 2), expected_early=frozenset({"namespace"}))
     inside_path = target / "inside_report.json"
-    inside = json.loads(inside_path.read_text(encoding="utf-8")) if inside_path.is_file() else None
+    inside, inside_bytes = None, 0
+    if inside_path.is_file():
+        try:
+            inside, inside_bytes = _read_json_bounded(
+                inside_path, MAX_OUTPUT - supervised["output_bytes"])
+        except Blocked as exc:
+            supervised["errors"].append(str(exc))
     outer_elapsed = time.monotonic() - started
     qualified = (supervised["errors"] == [] and time.monotonic() < deadline and
                  supervised["cleanup_complete"] and supervised["reaped"] and
@@ -611,7 +664,8 @@ def execute_owner(plan: Mapping) -> dict:
               "cleanup_complete": supervised["cleanup_complete"] and supervised["reaped"],
               "termination_trace": supervised["termination_trace"]}
     try:
-        _atomic_report(target / "raw_report.json", report, deadline)
+        _atomic_report(target / "raw_report.json", report, deadline,
+                       MAX_OUTPUT - supervised["output_bytes"] - inside_bytes)
     except Blocked:
         report["status"] = "BLOCKED"
         report["cleanup_complete"] = False
@@ -620,7 +674,9 @@ def execute_owner(plan: Mapping) -> dict:
 
 def _observer_program(plan: Mapping, evidence_path: Path) -> str:
     """Return a low-level Humble subscriber with no implicit publisher creation."""
+    receiver_source = inspect.getsource(_receive_native_samples).strip()
     return f'''import hashlib, json, pathlib, time
+{receiver_source}
 import rclpy, px4_msgs
 from rclpy.context import Context
 from rclpy.impl.implementation_singleton import rclpy_implementation
@@ -645,20 +701,9 @@ try:
     out['application_publishers']['before']=publishers()
     subs=[rclpy_implementation.Subscription(node,VehicleStatus,{plan["topics"]["status"]!r},q.get_c_qos_profile()),rclpy_implementation.Subscription(node,TimesyncStatus,{plan["topics"]["timesync"]!r},q.get_c_qos_profile())]
     wait_set=rclpy_implementation.WaitSet(2,0,0,0,0,0,context.handle)
-    for sub in subs: wait_set.add_subscription(sub)
     out['application_publishers']['during']=publishers()
     deadline=time.monotonic()+25
-    while time.monotonic()<deadline and not all(len(out[k])>=3 for k in ("status_samples","timesync_samples")):
-        wait_set.wait(min(100000000,max(0,int((deadline-time.monotonic())*1000000000))))
-        ready=wait_set.get_ready_entities('subscription')
-        for index,(sub,msg_type,key) in enumerate(zip(subs,(VehicleStatus,TimesyncStatus),("status_samples","timesync_samples"))):
-            if sub not in ready: continue
-            taken=sub.take_message(msg_type,False)
-            msg=taken[0] if isinstance(taken,tuple) else taken
-            if msg is None: continue
-            row={{"timestamp":int(msg.timestamp),"receive_monotonic_ns":time.monotonic_ns()}}
-            if index == 0: row["arming_state"]=int(msg.arming_state)
-            out[key].append(row)
+    out.update(_receive_native_samples(wait_set,subs,(VehicleStatus,TimesyncStatus),deadline,clock=time.monotonic,receive_clock=time.monotonic_ns))
     out['application_publishers']['end']=publishers()
 finally:
     # Native handles are released in dependency order before context shutdown.
@@ -667,9 +712,25 @@ finally:
     subs.clear(); node.destroy_when_not_in_use(); node=None
     context.shutdown()
 out['zero_application_tx']=all(not rows for rows in out['application_publishers'].values())
-pathlib.Path({str(evidence_path)!r}).write_text(json.dumps(out,sort_keys=True),encoding="utf-8")
+raw=json.dumps(out,sort_keys=True).encode('utf-8')
+if len(raw) > {MAX_OUTPUT}: raise SystemExit(3)
+pathlib.Path({str(evidence_path)!r}).write_bytes(raw)
 raise SystemExit(0 if all(len(out[k])>=3 for k in ("status_samples","timesync_samples")) else 2)
 '''
+
+
+def _validate_loopback_namespace(address_rows: object, route_rows: object) -> bool:
+    """Require one UP loopback interface, both loopback families, and no default route."""
+    if not isinstance(address_rows, list) or len(address_rows) != 1 or not isinstance(route_rows, list):
+        return False
+    row = address_rows[0]
+    if row.get("ifname") != "lo" or "UP" not in row.get("flags", []):
+        return False
+    addresses = {(item.get("family"), item.get("local"), item.get("prefixlen"))
+                 for item in row.get("addr_info", [])}
+    return (("inet", "127.0.0.1", 8) in addresses and
+            ("inet6", "::1", 128) in addresses and
+            not any(route.get("dst") == "default" for route in route_rows))
 
 
 def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None = None) -> int:
@@ -693,7 +754,6 @@ def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None
             raise Blocked("shared deadline exhausted during namespace setup")
         return subprocess.run(argv, text=text, capture_output=True, timeout=remaining, check=False)
     try:
-        link = bounded_ip(["ip", "link", "set", "lo", "up"])
         addresses = bounded_ip(["ip", "-j", "address"], text=True)
         routes = bounded_ip(["ip", "-j", "route"], text=True)
     except (Blocked, subprocess.SubprocessError):
@@ -701,9 +761,8 @@ def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None
     errors = []
     try:
         address_rows, route_rows = json.loads(addresses.stdout), json.loads(routes.stdout)
-        isolated = (link.returncode == addresses.returncode == routes.returncode == 0 and
-                    {row["ifname"] for row in address_rows} <= {"lo"} and
-                    not any(row.get("dst") == "default" for row in route_rows))
+        isolated = (addresses.returncode == routes.returncode == 0 and
+                    _validate_loopback_namespace(address_rows, route_rows))
     except (json.JSONDecodeError, KeyError, TypeError):
         isolated = False
     if not isolated:
@@ -724,13 +783,19 @@ def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None
     observer_path = output / "observer.json"
     specs = [
         ("agent", [paths["agent_executable"], *plan["agent_args"]], agent_env, output),
-        ("px4", [paths["px4_elf"], "-w", str(work), "-s", str(startup), paths["px4_rootfs"]], px4_env, work),
+        ("px4", [paths["px4_elf"], "-d", "-w", str(work), "-s", str(startup), paths["px4_rootfs"]], px4_env, work),
         ("observer", [sys.executable, "-B", "-c", _observer_program(plan, observer_path)], ros_env, output),
     ]
     supervised = supervise_children(specs, max(.1, deadline - time.monotonic() - 2),
                                     completion_child="observer")
+    observer_bytes = 0
     if observer_path.is_file():
-        observed = json.loads(observer_path.read_text(encoding="utf-8"))
+        try:
+            observed, observer_bytes = _read_json_bounded(
+                observer_path, MAX_OUTPUT - supervised["output_bytes"])
+        except Blocked as exc:
+            errors.append(str(exc))
+            observed = {"status_samples": [], "timesync_samples": []}
     else:
         observed = {"status_samples": [], "timesync_samples": []}
     modules_verified = validate_native_observer_provenance(plan, observed.get("observer_provenance", {}))
@@ -753,7 +818,8 @@ def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None
                                  for name, raw in supervised["child_output"].items()}}
     accepted = validate_native_rx_evidence(evidence) and time.monotonic() < deadline
     try:
-        _atomic_report(output / "inside_report.json", evidence, deadline)
+        _atomic_report(output / "inside_report.json", evidence, deadline,
+                       MAX_OUTPUT - supervised["output_bytes"] - observer_bytes)
     except Blocked:
         return 4
     return 0 if accepted and time.monotonic() <= deadline else 4

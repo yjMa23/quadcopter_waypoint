@@ -4,6 +4,7 @@ import copy
 from pathlib import Path
 import sys
 import tempfile
+import types
 
 MODULE_PATH = Path(__file__).parents[2] / "scripts/landing/px4_native_dds_rx_only_v1.py"
 SPEC = importlib.util.spec_from_file_location("rx_only_tested", MODULE_PATH)
@@ -90,6 +91,92 @@ def test_supervisor_timeout_and_term_ignoring_escalation():
     result = module.supervise_children([_python(code)], .2)
     assert "timeout" in result["errors"] and result["elapsed_seconds"] < 1.5
     assert result["reaped"] and result["child_returncodes"]["child"] == -9
+
+
+def test_supervisor_reaps_child_after_later_spawn_failure(monkeypatch):
+    """Reap an already-started harmless child when a later Popen raises OSError."""
+    real_popen = module.subprocess.Popen
+    calls = 0
+
+    def failing_popen(*args, **kwargs):
+        """Start the first child and fail the second spawn deterministically."""
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise OSError("focused spawn failure")
+        return real_popen(*args, **kwargs)
+
+    monkeypatch.setattr(module.subprocess, "Popen", failing_popen)
+    specs = [_python("import time; time.sleep(5)"),
+             ("second", [sys.executable, "-B", "-c", "pass"], {}, Path.cwd())]
+    result = module.supervise_children(specs, 1)
+    assert result["errors"] == ["supervision error: focused spawn failure"]
+    assert result["cleanup_complete"] and result["reaped"]
+
+
+def test_receive_helper_and_observer_share_exact_source():
+    """Exercise pointer readiness and require the tested helper in the observer."""
+    class Clock:
+        """Provide deterministic deadline and receive clocks."""
+        def __init__(self):
+            """Initialize both fake clock domains."""
+            self.seconds, self.nanoseconds = 0.0, 0
+        def now(self):
+            """Advance the deadline clock."""
+            self.seconds += .01
+            return self.seconds
+        def stamp(self):
+            """Advance the receive clock."""
+            self.nanoseconds += 1
+            return self.nanoseconds
+
+    class Subscription:
+        """Return three messages from one fake native subscription."""
+        def __init__(self, pointer):
+            """Initialize one fake low-level pointer."""
+            self.pointer, self.count = pointer, 0
+        def take_message(self, msg_type, raw):
+            """Return the next fake low-level message tuple."""
+            self.count += 1
+            return types.SimpleNamespace(timestamp=self.count, arming_state=1), {}
+
+    class WaitSet:
+        """Model Humble pointer readiness and repeated entity rebuilding."""
+        def clear_entities(self):
+            """Clear all fake entities."""
+            self.entities = []
+        def add_subscription(self, subscription):
+            """Add one fake subscription."""
+            self.entities.append(subscription)
+        def wait(self, timeout_ns):
+            """Reject an out-of-contract wait duration."""
+            assert 0 <= timeout_ns <= 100000000
+        def get_ready_entities(self, kind):
+            """Return integer pointers as installed Humble does."""
+            assert kind == "subscription"
+            return [subscription.pointer for subscription in self.entities]
+
+    clock = Clock()
+    samples = module._receive_native_samples(
+        WaitSet(), [Subscription(1), Subscription(2)], (object, object), .4,
+        clock=clock.now, receive_clock=clock.stamp)
+    assert [len(samples[key]) for key in ("status_samples", "timesync_samples")] == [3, 3]
+    import inspect
+    assert inspect.getsource(module._receive_native_samples).strip() in module._observer_program(
+        module.runtime_plan(), Path("/tmp/not-written.json"))
+
+
+def test_loopback_namespace_validation_is_strict():
+    """Accept only an UP dual-stack loopback interface without a default route."""
+    addresses = [{"ifname": "lo", "flags": ["LOOPBACK", "UP", "LOWER_UP"],
+                  "addr_info": [{"family": "inet", "local": "127.0.0.1", "prefixlen": 8},
+                                {"family": "inet6", "local": "::1", "prefixlen": 128}]}]
+    assert module._validate_loopback_namespace(addresses, [])
+    assert not module._validate_loopback_namespace(addresses + [{"ifname": "eth0"}], [])
+    assert not module._validate_loopback_namespace([{**addresses[0], "flags": ["LOOPBACK"]}], [])
+    assert not module._validate_loopback_namespace(
+        [{**addresses[0], "addr_info": addresses[0]["addr_info"][:1]}], [])
+    assert not module._validate_loopback_namespace(addresses, [{"dst": "default"}])
 
 
 def test_atomic_report_refuses_overwrite(tmp_path):
