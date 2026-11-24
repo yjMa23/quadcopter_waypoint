@@ -1,7 +1,11 @@
 """Focused CPU-only contract tests for the independent CUDA learner pilot."""
 
+import ast
+import copy
+import json
 from copy import deepcopy
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -12,6 +16,96 @@ from quadcopter_waypoint.landing_v2 import cuda_learner_pilot_v1 as pilot
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/landing_v2/experiment_cuda_learner_pilot_v1.yaml"
+
+
+def run_train_finalizer(runtime_error=False, env_error=False, app_error=False, late_callback=False,
+                        sdk_unavailable=False, finalize_error=False):
+    """Execute the real train entry finalizer with in-memory close behavior."""
+    tree = ast.parse((ROOT / "scripts/landing/train.py").read_text())
+    entries = [node for node in tree.body if isinstance(node, ast.Try)
+               and any(isinstance(child, ast.Call)
+                       and isinstance(child.func, ast.Name)
+                       and child.func.id == "bootstrap" for child in ast.walk(node))]
+    module = ast.fix_missing_locations(ast.Module(
+        body=[copy.deepcopy(entries[0])], type_ignores=[]))
+    calls = []
+
+    class Output:
+        """Capture the summary written by the real entry."""
+        def __truediv__(self, key):
+            """Keep the in-memory output target for child paths."""
+            return self
+
+        def mkdir(self, **kwargs):
+            """Accept the production directory creation call."""
+
+        def write_text(self, content):
+            """Decode and retain the final summary."""
+            self.saved = json.loads(content)
+
+    class Journal:
+        """Capture final receipt inputs and optionally reject finalization."""
+        native_solves = 258
+
+        def startup(self, task):
+            """Accept the production startup call."""
+
+        def finalize(self, task=None, error=None):
+            """Record post-close state and emulate a receipt write failure."""
+            calls.append("finalize")
+            self.saved = task, self.native_solves, error
+            if finalize_error:
+                raise RuntimeError("finalize_injected")
+
+    journal = Journal()
+
+    class Env:
+        """Provide an SDK task that can disappear during shutdown."""
+        task = SimpleNamespace(sim=SimpleNamespace(
+            current_time_step_index=258, current_time=2.58))
+
+        @property
+        def unwrapped(self):
+            """Expose the SDK task unless shutdown invalidated it."""
+            if sdk_unavailable and calls:
+                raise RuntimeError("sdk_unavailable")
+            return self.task
+
+        def close(self):
+            """Record environment close and optionally fail."""
+            calls.append("env.close")
+            if env_error:
+                raise RuntimeError("env_close_injected")
+
+    class App:
+        """Provide an app close that can emit one last native callback."""
+        def close(self):
+            """Record app close, late callback, and optional failure."""
+            calls.append("app.close")
+            if late_callback:
+                journal.native_solves += 1
+            if app_error:
+                raise RuntimeError("app_close_injected")
+
+    args = SimpleNamespace(arm=None, output_dir=Output())
+
+    def run_main():
+        """Return success or inject the requested runtime failure."""
+        if runtime_error:
+            raise RuntimeError("runtime_injected")
+        return {"run_completed": True}
+
+    namespace = {
+        "__builtins__": __builtins__, "args": None, "app": None, "env": None,
+        "physics_journal": journal, "after_launch": None, "options": lambda *_: None,
+        "bootstrap": lambda *args_, **kwargs: (args, App(), Env()),
+        "main": run_main, "result": {"run_completed": False},
+        "json": json, "traceback": SimpleNamespace(
+            format_exc=lambda: "stub", print_exc=lambda: None),
+        "print": lambda *args_, **kwargs: None,
+    }
+    exec(compile(module, "train_finalizer", "exec"), namespace)
+    return calls, journal, namespace["result"]
 
 
 def protocol():
@@ -107,3 +201,39 @@ def test_canonical_loader_rejects_modified_copy(tmp_path):
     path.write_text(yaml.safe_dump(changed))
     with pytest.raises(ValueError):
         load_protocol(path)
+
+
+def test_train_final_receipt_follows_both_successful_closes():
+    """Finalize after both successful closes without changing success status."""
+    calls, journal, result = run_train_finalizer()
+    assert calls == ["env.close", "app.close", "finalize"]
+    assert journal.saved[2] is None
+    assert result["run_completed"] is True
+
+
+def test_train_final_receipt_retains_both_close_errors_and_late_callback():
+    """Retain both close failures and an app-close callback in the receipt."""
+    calls, journal, result = run_train_finalizer(
+        runtime_error=True, env_error=True, app_error=True, late_callback=True)
+    assert calls == ["env.close", "app.close", "finalize"]
+    assert journal.saved[1] == 259
+    assert journal.saved[2] == {
+        "runtime_error": "runtime_injected",
+        "environment_close_error": "env_close_injected",
+        "app_close_error": "app_close_injected",
+    }
+    assert result["run_completed"] is False
+
+
+def test_train_final_receipt_uses_null_task_after_sdk_shutdown():
+    """Use the null-SDK receipt path when the closed environment is inaccessible."""
+    _, journal, result = run_train_finalizer(sdk_unavailable=True)
+    assert journal.saved[0] is None
+    assert result["run_completed"] is True
+
+
+def test_train_finalize_error_marks_run_incomplete():
+    """Preserve a finalization failure in the summary and completion status."""
+    _, _, result = run_train_finalizer(finalize_error=True)
+    assert result["physics_finalize_error"] == "finalize_injected"
+    assert result["run_completed"] is False
