@@ -25,7 +25,7 @@ def test_plan_and_namespace_are_receive_only(tmp_path):
     assert plan["paths"]["python_typesupport"].endswith("px4_msgs_s__rosidl_typesupport_c.cpython-310-x86_64-linux-gnu.so")
     assert set(plan["aliases"]) == {"px4-param", "px4-commander", "px4-uxrce_dds_client", "px4-listener"}
     command = module.namespace_command(plan)
-    assert all(flag in command for flag in ("--unshare-net", "--unshare-pid", "--die-with-parent", "--ro-bind", "--proc", "--dev", "--tmpfs", "--bind"))
+    assert all(flag in command for flag in ("--unshare-net", "--unshare-pid", "--as-pid-1", "--die-with-parent", "--ro-bind", "--proc", "--dev", "--tmpfs", "--bind"))
 
 
 def test_default_preflight_does_not_create_target(tmp_path):
@@ -118,6 +118,13 @@ def _good_provenance(plan):
                                         "/opt/ros/humble/lib/libfastcdr.so.1.0.29"]}
 
 
+def _good_native_provenance(plan):
+    """Return the exact owner-observed phase040 provenance fixture."""
+    fixture = _good_provenance(plan)
+    fixture["loaded_middleware_paths"] = sorted(fixture["loaded_middleware_paths"])
+    return fixture
+
+
 def test_exact_provenance_rejects_wrong_values_and_boolean_numbers(tmp_path):
     """Require canonical module identity, exact paths, and strict numeric constants."""
     plan = module.runtime_plan(tmp_path)
@@ -130,13 +137,57 @@ def test_exact_provenance_rejects_wrong_values_and_boolean_numbers(tmp_path):
 
 
 def test_observer_uses_canonical_import_and_observed_publishers(tmp_path):
-    """Freeze the no-publication observer API and three publisher inventories."""
+    """Require low-level subscriptions and three native publisher inventories."""
     source = module._observer_program(module.runtime_plan(tmp_path), tmp_path / "evidence.json")
     assert "import_type_support('px4_msgs')" in source
     assert "px4_msgs._px4_msgs_s" not in source
-    assert 'create_node("phase038_rx_only",enable_rosout=False)' in source
+    assert "rclpy_implementation.Node(" in source
+    assert "rclpy_implementation.Subscription(" in source
+    assert "rclpy_implementation.WaitSet(" in source
+    assert "rclpy.create_node(" not in source
     assert "create_publisher" not in source and ".publish(" not in source
     assert all(f"['{stage}']" in source for stage in ("before", "during", "end"))
+
+
+def test_native_provenance_is_complete_and_separate(tmp_path):
+    """Accept actual sorted libraries and reject omissions and the legacy fixture."""
+    plan = module.runtime_plan(tmp_path)
+    actual = _good_native_provenance(plan)
+    assert module.validate_native_observer_provenance(plan, actual)
+    missing = copy.deepcopy(actual); missing.pop("typesupport_module")
+    assert not module.validate_native_observer_provenance(plan, missing)
+    assert not module.validate_native_observer_provenance(plan, _good_provenance(plan))
+
+
+def test_clean_ros_environment_drops_inherited_sensitive_values(tmp_path, monkeypatch):
+    """Ensure environment sourcing starts without inherited secrets or Agent paths."""
+    captured = {}
+    class Result:
+        """Provide a minimal successful sourced-environment result."""
+        returncode = 0
+        stdout = b"PATH=/usr/bin\0SECRET_TOKEN=bad\0LD_LIBRARY_PATH=/opt/ros/humble/lib\0"
+    def fake_run(*args, **kwargs):
+        """Capture the subprocess environment without launching a shell."""
+        captured.update(kwargs["env"])
+        return Result()
+    monkeypatch.setenv("SECRET_TOKEN", "bad")
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    environment = module._sourced_ros_environment(module.runtime_plan(tmp_path), module.time.monotonic() + 1)
+    assert "SECRET_TOKEN" not in captured and "SECRET_TOKEN" not in environment
+
+
+def test_late_linked_report_is_removed(tmp_path, monkeypatch):
+    """Remove a durable report if the clock crosses the deadline after linking."""
+    ticks = iter((1.0, 1.0, 3.0))
+    monkeypatch.setattr(module.time, "monotonic", lambda: next(ticks))
+    path = tmp_path / "late.json"
+    try:
+        module._atomic_report(path, {"status": "RX_ONLY_QUALIFIED"}, 2.0)
+    except module.Blocked:
+        pass
+    else:
+        raise AssertionError("late durable report accepted")
+    assert not path.exists()
 
 
 def test_real_evidence_requires_empty_publisher_inventories(tmp_path):

@@ -168,7 +168,7 @@ def preflight(plan: Mapping, deadline: float | None = None) -> dict:
             environment = _sourced_ros_environment(plan, deadline)
             provenance = _run_import_observation(plan, environment, deadline)
             observed["observer_provenance"] = provenance
-            if not validate_observer_provenance(plan, provenance):
+            if not validate_native_observer_provenance(plan, provenance):
                 errors.append("observer provenance mismatch")
         except (Blocked, OSError, subprocess.SubprocessError, ValueError) as exc:
             errors.append(f"observer import blocked: {exc}")
@@ -177,14 +177,18 @@ def preflight(plan: Mapping, deadline: float | None = None) -> dict:
             "errors": errors, "observed": observed, "plan": dict(plan)}
 
 
-def namespace_command(plan: Mapping, output: Path | None = None) -> list[str]:
+def namespace_command(plan: Mapping, output: Path | None = None,
+                      deadline: float | None = None) -> list[str]:
     """Build the single required network/PID-isolated owner command."""
     output = Path(output or plan["runtime_target"]).absolute()
-    return ["bwrap", "--unshare-net", "--unshare-pid", "--die-with-parent",
+    command = ["bwrap", "--unshare-net", "--unshare-pid", "--as-pid-1", "--die-with-parent",
             "--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev",
             "--tmpfs", "/tmp", "--tmpfs", "/dev/shm", "--bind", str(output), str(output),
             "--", sys.executable, "-B", str(Path(__file__).absolute()),
             "--inside-runtime", "--output", str(output)]
+    if deadline is not None:
+        command.extend(["--absolute-deadline", repr(deadline)])
+    return command
 
 
 def supervise_children(specs: Sequence[tuple[str, Sequence[str], Mapping[str, str], Path]],
@@ -318,17 +322,51 @@ def validate_observer_provenance(plan: Mapping, observed: Mapping) -> bool:
     return True
 
 
+def validate_native_observer_provenance(plan: Mapping, observed: Mapping) -> bool:
+    """Validate the complete phase040 owner-observed Humble import provenance."""
+    paths = plan["paths"]
+    expected = {
+        "typesupport_module": "_px4_msgs_support",
+        "rclpy_path": "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py",
+        "px4_msgs_path": str(Path(paths["python_typesupport"]).parent / "__init__.py"),
+        "typesupport_path": paths["python_typesupport"],
+        "typesupport_sha256": plan["pins"]["python_typesupport"],
+        "rmw": "rmw_fastrtps_cpp",
+        "vehicle_status_version": 1,
+        "disarmed_constant": 1,
+        "timesync_version": None,
+        "status_typesupport_loaded": True,
+        "timesync_typesupport_loaded": True,
+        "loaded_middleware_paths": ["/opt/ros/humble/lib/libfastcdr.so.1.0.29",
+                                    "/opt/ros/humble/lib/libfastrtps.so.2.6.11"],
+    }
+    if not isinstance(observed, Mapping) or set(observed) != set(expected):
+        return False
+    for key, value in expected.items():
+        actual = observed[key]
+        if key in ("vehicle_status_version", "disarmed_constant") and not _strict_int(actual):
+            return False
+        if type(actual) is not type(value) or actual != value:
+            return False
+    return True
+
+
 def _sourced_ros_environment(plan: Mapping, deadline: float) -> dict[str, str]:
-    """Source the pinned Humble and px4_msgs setup files and return their real environment."""
+    """Source pinned ROS setups from a minimal environment and return an allowlist."""
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise Blocked("shared deadline exhausted before environment setup")
     command = f'source "{plan["paths"]["ros_setup"]}" && source "{plan["paths"]["overlay_setup"]}" && env -0'
+    clean = {"HOME": "/tmp", "PATH": "/usr/bin:/bin", "LC_ALL": "C"}
     result = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", command],
-                            capture_output=True, timeout=remaining, check=False)
+                            env=clean, capture_output=True, timeout=remaining, check=False)
     if result.returncode != 0 or len(result.stdout) > MAX_OUTPUT:
         raise Blocked("unable to source bounded ROS environment")
-    environment = dict(item.split("=", 1) for item in result.stdout.decode().split("\0") if "=" in item)
+    sourced = dict(item.split("=", 1) for item in result.stdout.decode().split("\0") if "=" in item)
+    allowed = {"HOME", "PATH", "LC_ALL", "LANG", "PYTHONPATH", "LD_LIBRARY_PATH",
+               "AMENT_PREFIX_PATH", "COLCON_PREFIX_PATH", "CMAKE_PREFIX_PATH",
+               "ROS_DISTRO", "ROS_VERSION", "ROS_PYTHON_VERSION", "ROS_LOCALHOST_ONLY"}
+    environment = {key: value for key, value in sourced.items() if key in allowed}
     agent_roots = {str(Path(plan["paths"][key]).parent) for key in
                    ("agent_library", "fastdds_library", "fastcdr_library")}
     for key in ("LD_LIBRARY_PATH", "PYTHONPATH", "PATH"):
@@ -352,7 +390,7 @@ TimesyncStatus.__class__.__import_type_support__()
 maps=pathlib.Path('/proc/self/maps').read_text()
 loaded=sorted({line.split()[-1] for line in maps.splitlines() if line.endswith(('libfastrtps.so.2.6.11','libfastcdr.so.1.0.29'))})
 p=pathlib.Path(support.__file__).resolve()
-out={'typesupport_module':support.__name__,'rclpy_path':str(pathlib.Path(rclpy.__file__).resolve()),'px4_msgs_path':str(pathlib.Path(px4_msgs.__file__).resolve()),'typesupport_path':str(p),'typesupport_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rmw':rclpy_implementation.get_rmw_implementation_identifier(),'vehicle_status_version':VehicleStatus.MESSAGE_VERSION,'disarmed_constant':VehicleStatus.ARMING_STATE_DISARMED,'timesync_version':getattr(TimesyncStatus,'MESSAGE_VERSION',None),'status_typesupport_loaded':VehicleStatus.__class__._TYPE_SUPPORT is not None,'timesync_typesupport_loaded':TimesyncStatus.__class__._TYPE_SUPPORT is not None,'loaded_middleware_paths':loaded}
+out={'typesupport_module':support.__name__,'rclpy_path':str(pathlib.Path(rclpy.__file__).resolve()),'px4_msgs_path':str(pathlib.Path(px4_msgs.__file__).resolve()),'typesupport_path':str(p),'typesupport_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rmw':rclpy_implementation.rclpy_get_rmw_implementation_identifier(),'vehicle_status_version':VehicleStatus.MESSAGE_VERSION,'disarmed_constant':VehicleStatus.ARMING_STATE_DISARMED,'timesync_version':getattr(TimesyncStatus,'MESSAGE_VERSION',None),'status_typesupport_loaded':VehicleStatus.__class__._TYPE_SUPPORT is not None,'timesync_typesupport_loaded':TimesyncStatus.__class__._TYPE_SUPPORT is not None,'loaded_middleware_paths':loaded}
 print(json.dumps(out,sort_keys=True))'''
 
 
@@ -433,6 +471,87 @@ def validate_rx_evidence(evidence: Mapping) -> bool:
         return False
 
 
+def validate_native_rx_evidence(evidence: Mapping) -> bool:
+    """Validate only complete phase040 low-level native RX evidence."""
+    required = {
+        "schema_version", "status_samples", "timesync_samples", "observer_provenance",
+        "application_publishers", "zero_application_tx", "identity_verified",
+        "isolated_loopback", "modules_verified", "cleanup_complete", "reaped",
+        "child_returncodes", "returncodes_before_cleanup", "elapsed_seconds",
+        "output_bytes", "runtime_errors", "namespace", "termination_trace",
+        "provenance", "launches", "child_output",
+    }
+    try:
+        if not isinstance(evidence, Mapping) or set(evidence) != required:
+            return False
+        if evidence["schema_version"] != 2 or not _strict_int(evidence["schema_version"]):
+            return False
+        if any(evidence[key] is not True for key in
+               ("identity_verified", "isolated_loopback", "modules_verified",
+                "cleanup_complete", "reaped", "zero_application_tx")):
+            return False
+        inventories = evidence["application_publishers"]
+        if (not isinstance(inventories, dict) or set(inventories) != {"before", "during", "end"} or
+                any(rows != [] for rows in inventories.values())):
+            return False
+        if not validate_native_observer_provenance(runtime_plan(), evidence["observer_provenance"]):
+            return False
+        elapsed = evidence["elapsed_seconds"]
+        if (isinstance(elapsed, bool) or not isinstance(elapsed, (int, float)) or
+                not math.isfinite(elapsed) or not 0 <= elapsed <= WALL_SECONDS):
+            return False
+        if (not _strict_int(evidence["output_bytes"]) or
+                not 0 <= evidence["output_bytes"] <= MAX_OUTPUT or evidence["runtime_errors"] != []):
+            return False
+        if evidence["returncodes_before_cleanup"] != {"agent": None, "px4": None, "observer": 0}:
+            return False
+        codes = evidence["child_returncodes"]
+        if codes.get("observer") != 0 or codes.get("agent") not in (0, -15) or codes.get("px4") not in (0, -15):
+            return False
+        expected = runtime_plan()
+        provenance = evidence["provenance"]
+        if (set(provenance) != {"hashes", "commits", "aliases", "observer_provenance",
+                                "runtime_target_exists"} or
+                provenance.get("hashes") != expected["pins"] or
+                provenance.get("commits") != expected["source_commits"] or
+                provenance.get("aliases") != {name: "px4" for name in expected["aliases"]} or
+                provenance.get("runtime_target_exists") is not True or
+                not validate_native_observer_provenance(expected, provenance.get("observer_provenance", {}))):
+            return False
+        namespace = evidence["namespace"]
+        if (not isinstance(namespace, dict) or set(namespace) != {"addresses", "routes"} or
+                not isinstance(namespace["addresses"], list) or
+                not isinstance(namespace["routes"], list) or
+                any(row.get("ifname") != "lo" for row in namespace["addresses"]) or
+                any(row.get("dst") == "default" for row in namespace["routes"])):
+            return False
+        if not isinstance(evidence["termination_trace"], list):
+            return False
+        launches, outputs = evidence["launches"], evidence["child_output"]
+        if set(launches) != {"agent", "px4", "observer"} or set(outputs) != set(launches):
+            return False
+        for row in launches.values():
+            if (not isinstance(row.get("command"), list) or not isinstance(row.get("environment"), dict) or
+                    not isinstance(row.get("cwd"), str)):
+                return False
+            if any(key.upper().endswith(("TOKEN", "SECRET", "PASSWORD")) or "AGENT" in key.upper()
+                   for key in row["environment"]):
+                return False
+        for stream in ("status_samples", "timesync_samples"):
+            samples = evidence[stream]
+            if not isinstance(samples, list) or len(samples) < 3:
+                return False
+            for field in ("timestamp", "receive_monotonic_ns"):
+                values = [sample.get(field) for sample in samples]
+                if (not all(_strict_int(value) and value > 0 for value in values) or
+                        any(right <= left for left, right in zip(values, values[1:]))):
+                    return False
+        return all(_strict_int(row.get("arming_state")) and row["arming_state"] == 1
+                   for row in evidence["status_samples"])
+    except (KeyError, TypeError):
+        return False
+
+
 def _atomic_report(path: Path, report: Mapping, deadline: float | None = None) -> None:
     """Create an atomic report before an optional absolute deadline, without overwrite."""
     if path.exists():
@@ -451,6 +570,8 @@ def _atomic_report(path: Path, report: Mapping, deadline: float | None = None) -
         raise Blocked("shared deadline exhausted during report write")
     os.link(temporary, path); temporary.unlink()
     if deadline is not None and time.monotonic() > deadline:
+        # A late qualified report must never remain as durable acceptance evidence.
+        path.unlink(missing_ok=True)
         raise Blocked("shared deadline exceeded by report write")
 
 
@@ -461,10 +582,14 @@ def execute_owner(plan: Mapping) -> dict:
     checked = preflight(plan, deadline)
     if checked["status"] != "PASS":
         return checked
+    if deadline - time.monotonic() <= 2:
+        return {**checked, "status": "BLOCKED",
+                "errors": [*checked["errors"], "shared deadline exhausted before namespace launch"]}
     target = Path(plan["runtime_target"])
     target.mkdir(mode=0o700, parents=False, exist_ok=False)
     supervised = supervise_children(
-        [("namespace", namespace_command(plan, target), dict(os.environ), Path.cwd())],
+        [("namespace", namespace_command(plan, target, deadline),
+          {"HOME": str(target), "PATH": "/usr/bin:/bin", "LC_ALL": "C"}, Path.cwd())],
         max(.1, deadline - time.monotonic() - 2), expected_early=frozenset({"namespace"}))
     inside_path = target / "inside_report.json"
     inside = json.loads(inside_path.read_text(encoding="utf-8")) if inside_path.is_file() else None
@@ -472,11 +597,11 @@ def execute_owner(plan: Mapping) -> dict:
     qualified = (supervised["errors"] == [] and time.monotonic() < deadline and
                  supervised["cleanup_complete"] and supervised["reaped"] and
                  supervised["child_returncodes"].get("namespace") == 0 and
-                 isinstance(inside, dict) and validate_rx_evidence(inside))
+                 isinstance(inside, dict) and validate_native_rx_evidence(inside))
     report = {"status": "RX_ONLY_QUALIFIED" if qualified else "BLOCKED",
               "runtime": "EXECUTED", "plan": dict(plan), "inside_evidence": inside,
               "preflight_observations": checked["observed"],
-              "namespace_command": namespace_command(plan, target),
+              "namespace_command": namespace_command(plan, target, deadline),
               "namespace_returncode": supervised["child_returncodes"].get("namespace"),
               "namespace_returncode_before_cleanup": supervised["returncodes_before_cleanup"].get("namespace"),
               "namespace_output": supervised["output"].decode("utf-8", errors="backslashreplace"),
@@ -494,10 +619,12 @@ def execute_owner(plan: Mapping) -> dict:
 
 
 def _observer_program(plan: Mapping, evidence_path: Path) -> str:
-    """Return the fixed native ROS subscriber program used inside containment."""
+    """Return a low-level Humble subscriber with no implicit publisher creation."""
     return f'''import hashlib, json, pathlib, time
 import rclpy, px4_msgs
+from rclpy.context import Context
 from rclpy.impl.implementation_singleton import rclpy_implementation
+from rclpy.qos import QoSProfile, ReliabilityPolicy
 from rosidl_generator_py import import_type_support
 from px4_msgs.msg import VehicleStatus, TimesyncStatus
 support=import_type_support('px4_msgs')
@@ -505,34 +632,50 @@ VehicleStatus.__class__.__import_type_support__(); TimesyncStatus.__class__.__im
 p=pathlib.Path(support.__file__).resolve()
 maps=pathlib.Path('/proc/self/maps').read_text()
 loaded=sorted({{line.split()[-1] for line in maps.splitlines() if line.endswith(('libfastrtps.so.2.6.11','libfastcdr.so.1.0.29'))}})
-provenance={{'typesupport_module':support.__name__,'rclpy_path':str(pathlib.Path(rclpy.__file__).resolve()),'px4_msgs_path':str(pathlib.Path(px4_msgs.__file__).resolve()),'typesupport_path':str(p),'typesupport_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rmw':rclpy_implementation.get_rmw_implementation_identifier(),'vehicle_status_version':VehicleStatus.MESSAGE_VERSION,'disarmed_constant':VehicleStatus.ARMING_STATE_DISARMED,'timesync_version':getattr(TimesyncStatus,'MESSAGE_VERSION',None),'status_typesupport_loaded':VehicleStatus.__class__._TYPE_SUPPORT is not None,'timesync_typesupport_loaded':TimesyncStatus.__class__._TYPE_SUPPORT is not None,'loaded_middleware_paths':loaded}}
+provenance={{'typesupport_module':support.__name__,'rclpy_path':str(pathlib.Path(rclpy.__file__).resolve()),'px4_msgs_path':str(pathlib.Path(px4_msgs.__file__).resolve()),'typesupport_path':str(p),'typesupport_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rmw':rclpy_implementation.rclpy_get_rmw_implementation_identifier(),'vehicle_status_version':VehicleStatus.MESSAGE_VERSION,'disarmed_constant':VehicleStatus.ARMING_STATE_DISARMED,'timesync_version':getattr(TimesyncStatus,'MESSAGE_VERSION',None),'status_typesupport_loaded':VehicleStatus.__class__._TYPE_SUPPORT is not None,'timesync_typesupport_loaded':TimesyncStatus.__class__._TYPE_SUPPORT is not None,'loaded_middleware_paths':loaded}}
 out={{"status_samples":[],"timesync_samples":[],"observer_provenance":provenance,"application_publishers":{{}}}}
-rclpy.init(); node=rclpy.create_node("phase038_rx_only",enable_rosout=False)
+context=Context(); context.init(args=[],domain_id={plan["domain_id"]})
+node=rclpy_implementation.Node("phase040_rx_only","/",context.handle,[],False,False)
 def publishers():
-    return [{{'name':name,'types':types}} for name,types in node.get_publisher_names_and_types_by_node(node.get_name(),node.get_namespace())]
-out['application_publishers']['before']=publishers()
-q=rclpy.qos.QoSProfile(depth=10, reliability=rclpy.qos.ReliabilityPolicy.BEST_EFFORT)
-def status(msg):
-    out["status_samples"].append({{"timestamp":int(msg.timestamp),"receive_monotonic_ns":time.monotonic_ns(),"arming_state":int(msg.arming_state)}})
-def timesync(msg):
-    out["timesync_samples"].append({{"timestamp":int(msg.timestamp),"receive_monotonic_ns":time.monotonic_ns()}})
-subs=[node.create_subscription(VehicleStatus,{plan["topics"]["status"]!r},status,q),node.create_subscription(TimesyncStatus,{plan["topics"]["timesync"]!r},timesync,q)]
-out['application_publishers']['during']=publishers()
-deadline=time.monotonic()+25
-while time.monotonic()<deadline and not all(len(out[k])>=3 for k in ("status_samples","timesync_samples")):
-    rclpy.spin_once(node,timeout_sec=.1)
-out['application_publishers']['end']=publishers()
-node.destroy_node(); rclpy.shutdown()
+    rows=rclpy_implementation.rclpy_get_publisher_names_and_types_by_node(node,False,"phase040_rx_only","/")
+    return [{{'name':name,'types':types}} for name,types in rows]
+q=QoSProfile(depth=10,reliability=ReliabilityPolicy.BEST_EFFORT)
+wait_set=None; subs=[]
+try:
+    out['application_publishers']['before']=publishers()
+    subs=[rclpy_implementation.Subscription(node,VehicleStatus,{plan["topics"]["status"]!r},q.get_c_qos_profile()),rclpy_implementation.Subscription(node,TimesyncStatus,{plan["topics"]["timesync"]!r},q.get_c_qos_profile())]
+    wait_set=rclpy_implementation.WaitSet(2,0,0,0,0,0,context.handle)
+    for sub in subs: wait_set.add_subscription(sub)
+    out['application_publishers']['during']=publishers()
+    deadline=time.monotonic()+25
+    while time.monotonic()<deadline and not all(len(out[k])>=3 for k in ("status_samples","timesync_samples")):
+        wait_set.wait(min(100000000,max(0,int((deadline-time.monotonic())*1000000000))))
+        ready=wait_set.get_ready_entities('subscription')
+        for index,(sub,msg_type,key) in enumerate(zip(subs,(VehicleStatus,TimesyncStatus),("status_samples","timesync_samples"))):
+            if sub not in ready: continue
+            taken=sub.take_message(msg_type,False)
+            msg=taken[0] if isinstance(taken,tuple) else taken
+            if msg is None: continue
+            row={{"timestamp":int(msg.timestamp),"receive_monotonic_ns":time.monotonic_ns()}}
+            if index == 0: row["arming_state"]=int(msg.arming_state)
+            out[key].append(row)
+    out['application_publishers']['end']=publishers()
+finally:
+    # Native handles are released in dependency order before context shutdown.
+    wait_set=None
+    for sub in subs: sub.destroy_when_not_in_use()
+    subs.clear(); node.destroy_when_not_in_use(); node=None
+    context.shutdown()
 out['zero_application_tx']=all(not rows for rows in out['application_publishers'].values())
 pathlib.Path({str(evidence_path)!r}).write_text(json.dumps(out,sort_keys=True),encoding="utf-8")
 raise SystemExit(0 if all(len(out[k])>=3 for k in ("status_samples","timesync_samples")) else 2)
 '''
 
 
-def _inside_runtime(plan: Mapping, output: Path) -> int:
+def _inside_runtime(plan: Mapping, output: Path, absolute_deadline: float | None = None) -> int:
     """Run the three native children after proving a loopback-only namespace."""
     started = time.monotonic()
-    deadline = started + WALL_SECONDS
+    deadline = absolute_deadline if absolute_deadline is not None else started + WALL_SECONDS
     try:
         contained = (os.getpid() == 1 and
                      os.stat("/proc/self/ns/net").st_ino == os.stat("/proc/1/ns/net").st_ino)
@@ -590,10 +733,11 @@ def _inside_runtime(plan: Mapping, output: Path) -> int:
         observed = json.loads(observer_path.read_text(encoding="utf-8"))
     else:
         observed = {"status_samples": [], "timesync_samples": []}
-    modules_verified = validate_observer_provenance(plan, observed.get("observer_provenance", {}))
-    evidence = {**observed, "identity_verified": identity["status"] == "PASS",
+    modules_verified = validate_native_observer_provenance(plan, observed.get("observer_provenance", {}))
+    evidence = {**observed, "schema_version": 2, "identity_verified": identity["status"] == "PASS",
                 "isolated_loopback": isolated, "modules_verified": modules_verified,
                 "cleanup_complete": supervised["cleanup_complete"] and supervised["reaped"],
+                "reaped": supervised["reaped"],
                 "child_returncodes": supervised["child_returncodes"],
                 "returncodes_before_cleanup": supervised["returncodes_before_cleanup"],
                 "elapsed_seconds": time.monotonic() - started,
@@ -607,7 +751,7 @@ def _inside_runtime(plan: Mapping, output: Path) -> int:
                              for name, argv, env, cwd in specs},
                 "child_output": {name: raw.decode("utf-8", errors="backslashreplace")
                                  for name, raw in supervised["child_output"].items()}}
-    accepted = validate_rx_evidence(evidence) and time.monotonic() < deadline
+    accepted = validate_native_rx_evidence(evidence) and time.monotonic() < deadline
     try:
         _atomic_report(output / "inside_report.json", evidence, deadline)
     except Blocked:
@@ -621,12 +765,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--inside-runtime", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--absolute-deadline", type=float, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     plan = runtime_plan()
     if args.inside_runtime:
         if args.output is None:
             return 2
-        return _inside_runtime(plan, args.output)
+        return _inside_runtime(plan, args.output, args.absolute_deadline)
     result = execute_owner(plan) if args.execute else preflight(plan)
     print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     return 0 if result["status"] in ("PASS", "RX_ONLY_QUALIFIED") else 1
