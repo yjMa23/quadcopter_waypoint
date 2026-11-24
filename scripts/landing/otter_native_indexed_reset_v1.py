@@ -241,6 +241,48 @@ def _provider_pose_xyzw(state, index):
     return position + quaternion[1:] + quaternion[:1]
 
 
+def _rotate_wxyz(quaternion, vector):
+    """Rotate a three-vector by one scalar-first unit quaternion.
+
+    Args:
+        quaternion: Quaternion in provider ``wxyz`` ordering.
+        vector: Three-vector expressed in the quaternion's local frame.
+
+    Returns:
+        The vector expressed in the world frame.
+    """
+    w, x, y, z = quaternion
+    vx, vy, vz = vector
+    # Expanded q*v*q^-1 avoids importing Torch while retaining the provider convention.
+    tx, ty, tz = (2.0 * (y * vz - z * vy),
+                  2.0 * (z * vx - x * vz),
+                  2.0 * (x * vy - y * vx))
+    return [vx + w * tx + y * tz - z * ty,
+            vy + w * ty + z * tx - x * tz,
+            vz + w * tz + x * ty - y * tx]
+
+
+def _deck_sample_from_com(pose_xyzw, twist_w):
+    """Convert a deck COM pose/twist to the provider's local +2 cm z sample point.
+
+    Args:
+        pose_xyzw: Raw PhysX COM position and quaternion in ``xyzw`` ordering.
+        twist_w: Raw world linear and angular velocities.
+
+    Returns:
+        A ``(pose, twist)`` pair at the provider reference point.
+    """
+    quaternion_wxyz = pose_xyzw[6:7] + pose_xyzw[3:6]
+    offset = _rotate_wxyz(quaternion_wxyz, [0.0, 0.0, 0.02])
+    omega = twist_w[3:6]
+    omega_cross_offset = [omega[1] * offset[2] - omega[2] * offset[1],
+                          omega[2] * offset[0] - omega[0] * offset[2],
+                          omega[0] * offset[1] - omega[1] * offset[0]]
+    pose = [pose_xyzw[i] + offset[i] for i in range(3)] + pose_xyzw[3:]
+    twist = [twist_w[i] + omega_cross_offset[i] for i in range(3)] + omega
+    return pose, twist
+
+
 def _validate_indexed_reset(before, after):
     """Fail closed unless an indexed reset changes only rows 15 and 1 as contracted."""
     untouched = [index for index in range(16) if index not in SELECTED_ROWS]
@@ -283,10 +325,13 @@ def _validate_indexed_reset(before, after):
         _close_values(_row(after["body_twist_w"], index),
                       _row(body["v_w"], index) + _row(body["omega_w"], index), 2e-4,
                       f"selected[{index}].body_twist")
-        _close_pose(_row(after["deck_pose_xyzw"], index),
+        deck_pose, deck_twist = _deck_sample_from_com(
+            _row(after["deck_pose_xyzw"], index),
+            _row(after["deck_twist_w"], index))
+        _close_pose(deck_pose,
                     _provider_pose_xyzw(deck, index), 1e-5,
                     f"selected[{index}].deck_pose")
-        _close_values(_row(after["deck_twist_w"], index),
+        _close_values(deck_twist,
                       _row(deck["v_w"], index) + _row(deck["omega_w"], index), 2e-4,
                       f"selected[{index}].deck_twist")
 
@@ -321,8 +366,8 @@ def _phase_capture(task, installed):
             "episode_length_buf": task.episode_length_buf,
             "memory": task.memory,
             "raw_observation": observation,
-            "body_pose_xyzw": robot.get_transforms(),
-            "body_twist_w": robot.get_velocities(),
+            "body_pose_xyzw": robot.get_root_transforms(),
+            "body_twist_w": robot.get_root_velocities(),
             "deck_pose_xyzw": deck.get_transforms(),
             "deck_twist_w": deck.get_velocities(),
             "installed": list(installed),
@@ -334,25 +379,48 @@ def _phase_capture(task, installed):
                     old_selected_tags.add(tuple(packet["audit_source"]))
             if not old_selected_tags:
                 raise RuntimeError("no genuine delayed selected-row packet exists before reset")
+            # This is the boundary immediately before the public indexed reset call.
+            indexed_install_offset = len(installed)
             step1_state = evidence
         elif phase == "indexed_reset":
             if step1_state is None:
                 raise RuntimeError("missing pre-indexed-reset state")
-            indexed_install_offset = len(installed)
+            fenced_tags = set()
             for packet in pending:
-                if tuple(packet["audit_source"]) in old_selected_tags:
-                    if packet["valid"][15] or packet["valid"][1]:
+                tag = tuple(packet["audit_source"])
+                if tag in old_selected_tags:
+                    fenced_tags.add(tag)
+                    if (packet["valid"][15] or packet["valid"][1]
+                            or packet["sampled"][15] or packet["sampled"][1]):
                         raise RuntimeError("indexed reset did not fence an old selected packet")
+            for event in installed[indexed_install_offset:]:
+                packet = event["packet"]
+                fresh = event["fresh"]
+                tag = tuple(packet["audit_source"])
+                if tag in old_selected_tags:
+                    fenced_tags.add(tag)
+                    if (packet["valid"][15] or packet["valid"][1]
+                            or packet["sampled"][15] or packet["sampled"][1]):
+                        raise RuntimeError("reset callback retained an old selected mask")
+                if fresh[15] or fresh[1]:
+                    raise RuntimeError("a selected row was freshly installed during reset")
+            if fenced_tags != old_selected_tags:
+                raise RuntimeError("indexed reset lost an original delayed packet")
             _validate_indexed_reset(step1_state, evidence)
         elif phase == "step2":
             if indexed_install_offset is None:
                 raise RuntimeError("missing indexed-reset provenance boundary")
+            arrived_tags = set()
             for event in installed[indexed_install_offset:]:
                 packet = event["packet"]
                 fresh = event["fresh"]
-                if (tuple(packet["audit_source"]) in old_selected_tags
-                        and (fresh[15] or fresh[1])):
-                    raise RuntimeError("an old selected-row packet was installed after reset")
+                tag = tuple(packet["audit_source"])
+                if tag in old_selected_tags:
+                    arrived_tags.add(tag)
+                if fresh[15] or fresh[1]:
+                    raise RuntimeError("a selected row was freshly installed after reset")
+            if arrived_tags != old_selected_tags:
+                raise RuntimeError("not every delayed selected packet produced an old-tag callback")
         return evidence
 
     return capture
@@ -431,7 +499,7 @@ def _main():
             journal.on_physics, False, 0)
 
     app = env = restore = None
-    failure = close_error = None
+    failure = finalize_error = close_error = app_close_error = None
     installed = []
     try:
         _args, app, env = bootstrap(pre_solve_guard=guard, after_launch=after_launch)
@@ -461,8 +529,16 @@ def _main():
         _write_json(OUTPUT_DIRECTORY / "error.json", {
             "type": type(error).__name__, "message": str(error),
             "traceback": traceback.format_exc()})
-    if restore is not None:
-        restore()
+    _write_json(OUTPUT_DIRECTORY / "close_intent.json", {
+        "app_created": app is not None, "result_error": failure is not None,
+        "journal_finalize_pending": True, "environment_close_pending": env is not None})
+    try:
+        task = env.unwrapped if env is not None else None
+        journal.finalize(task, error=failure)
+    except BaseException as error:
+        finalize_error = error
+        _write_json(OUTPUT_DIRECTORY / "journal_finalize_error.json", {
+            "type": type(error).__name__, "message": str(error)})
     if env is not None:
         try:
             env.close()
@@ -474,19 +550,19 @@ def _main():
     else:
         _write_json(OUTPUT_DIRECTORY / "environment_close.json", {
             "closed": False, "environment_created": False})
-    _write_json(OUTPUT_DIRECTORY / "close_intent.json", {
-        "app_created": app is not None, "result_error": failure is not None,
-        "environment_close_error": close_error is not None})
     if app is not None:
         try:
             app.close()
             _write_json(OUTPUT_DIRECTORY / "app_close_returned.json", {"returned": True})
         except BaseException as error:
+            app_close_error = error
             _write_json(OUTPUT_DIRECTORY / "app_close_error.json", {
                 "type": type(error).__name__, "message": str(error)})
-            raise
-    if failure is not None or close_error is not None:
-        raise RuntimeError("indexed reset witness failed; inspect durable receipts") from (failure or close_error)
+    if restore is not None:
+        restore()
+    final_error = failure or finalize_error or close_error or app_close_error
+    if final_error is not None:
+        raise RuntimeError("indexed reset witness failed; inspect durable receipts") from final_error
 
 
 if __name__ == "__main__":
