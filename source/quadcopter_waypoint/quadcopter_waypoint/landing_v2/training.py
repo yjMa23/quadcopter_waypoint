@@ -219,21 +219,21 @@ def register_agent(runner, context):
         def env_step(self, actions):
             """Admit every real training step, including partial rollouts; validate public action shape."""
             physics = context.get("physics_journal") if self.cuda_pilot else None
-            before = physics.begin_step(context["env"].unwrapped) if physics else None
             if self.ledger:
                 if actions.shape != (16, 4) or not torch.isfinite(actions).all():
                     raise ValueError("Invalid training action protocol")
                 self.ledger.training_step(context["arm"], returned=False)
+            before = physics.begin_step(context["env"].unwrapped) if physics else None
             returned = False
             try:
                 result = super().env_step(actions)
                 returned = True
+                if self.ledger:
+                    # Charge the returned transition before fallible physics diagnostics.
+                    self.ledger.training_step(context["arm"], returned=True)
             finally:
                 if physics:
                     physics.end_step(context["env"].unwrapped, before, returned)
-            if self.ledger:
-                # Returned physical interactions remain spent even when later diagnostics fail.
-                self.ledger.training_step(context["arm"], returned=True)
             episodes = copy.deepcopy(result[3].get("episodes", []))
             if self.target:
                 self.policy_steps += 1
@@ -252,6 +252,18 @@ def register_agent(runner, context):
             finally:
                 if self.cuda_pilot:
                     self.rollout_seconds = time.monotonic() - started
+
+        def train_actor_critic(self, input_dict):
+            """Measure synchronized CUDA optimizer work while preserving the stock call order."""
+            if not self.cuda_pilot:
+                return super().train_actor_critic(input_dict)
+            torch.cuda.synchronize(self.ppo_device)
+            started = time.monotonic()
+            try:
+                return super().train_actor_critic(input_dict)
+            finally:
+                torch.cuda.synchronize(self.ppo_device)
+                self.optimization_seconds = getattr(self, "optimization_seconds", 0.) + time.monotonic() - started
 
         def prepare_dataset(self, batch_dict):
             """Clone the fixed rollout reference, then use stock dataset/advantage normalization unchanged."""
@@ -367,6 +379,7 @@ def register_agent(runner, context):
                 self.ledger.reserve_update(context["arm"])
             self.step_lrs = []
             self.first_minibatch = None
+            self.optimization_seconds = 0.
             self.assert_input_rms()
             started = time.monotonic()
             result = super().train_epoch()
@@ -411,7 +424,8 @@ def register_agent(runner, context):
                     record.update(model_device=str(next(self.model.parameters()).device),
                                   optimizer_device=str(next(iter(self.optimizer.param_groups[0]["params"])).device),
                                   rollout_seconds=self.rollout_seconds,
-                                  optimization_seconds=max(0., time.monotonic() - started - self.rollout_seconds))
+                                  optimization_seconds=self.optimization_seconds,
+                                  post_rollout_total_seconds=max(0., time.monotonic() - started - self.rollout_seconds))
                 if self.support_ppo or self.cuda_pilot:
                     # Value targets are in stock scaled-return units; retain value RMS/head pairing.
                     record["critic_scale"] = {key: dict(mean=float(self.dataset.values_dict[key].mean()),

@@ -34,7 +34,7 @@ def cuda_physics_hook():
     """Create the new-protocol native completion observer before task construction."""
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--experiment", type=Path)
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path)
     checked, _ = parser.parse_known_args()
     if checked.experiment is None:
         return None, None
@@ -42,6 +42,8 @@ def cuda_physics_hook():
     protocol = load_protocol(checked.experiment)
     if not is_cuda_pilot(protocol):
         return None, None
+    if checked.output_dir is None:
+        raise ValueError("CUDA pilot requires --output-dir")
     from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
     journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl")
 
@@ -55,9 +57,7 @@ def cuda_physics_hook():
 
 
 physics_journal, after_launch = cuda_physics_hook()
-args, app, env = bootstrap(options, after_launch=after_launch)
-if physics_journal:
-    physics_journal.startup(env.unwrapped)
+args = app = env = None
 
 
 def main():
@@ -200,16 +200,41 @@ def main():
 
 result = dict(run_completed=False)
 try:
+    args, app, env = bootstrap(options, after_launch=after_launch)
+    if physics_journal:
+        physics_journal.startup(env.unwrapped)
     result = main()
 except Exception as error:
     result.update(runtime_error=str(error), traceback=traceback.format_exc())
-    if args.arm:
+    if args is not None and args.arm:
         from quadcopter_waypoint.landing_v2.learning_guard import BudgetLedger, load_protocol
 
         BudgetLedger(load_protocol(args.experiment)).technical_stop(error)
     traceback.print_exc()
 finally:
-    (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
+    final_errors = {}
+    try:
+        if env is not None:
+            env.close()
+    except Exception as error:
+        final_errors["environment_close_error"] = str(error)
+    try:
+        if physics_journal:
+            physics_journal.finalize(env.unwrapped if env is not None else None,
+                                     result.get("runtime_error") or final_errors.get("environment_close_error"))
+    except Exception as error:
+        final_errors["physics_finalize_error"] = str(error)
+    try:
+        if app is not None:
+            app.close()
+    except Exception as error:
+        final_errors["app_close_error"] = str(error)
+    result.update(final_errors)
+    if args is not None and args.output_dir is not None:
+        try:
+            if physics_journal:
+                args.output_dir.mkdir(parents=True, exist_ok=True)
+            (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
+        except Exception as error:
+            result["summary_error"] = str(error)
     print(json.dumps(result), flush=True)
-    env.close()
-    app.close()

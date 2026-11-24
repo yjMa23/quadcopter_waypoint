@@ -186,9 +186,13 @@ def offline_agent(protocol, arm, output, probe):
         observation_space=gym.spaces.Box(-np.inf, np.inf, (39,), dtype=np.float32),
         action_space=gym.spaces.Box(-1., 1., (4,), dtype=np.float32), agents=1, value_size=1)
     output.mkdir(parents=True, exist_ok=True)
+    warm_start = is_support_ppo(protocol) or is_cuda_pilot(protocol)
+    parent = Path(protocol["parent_checkpoint"]) if warm_start else None
+    if parent is not None and not parent.is_absolute():
+        parent = ROOT / parent
     context = dict(env=SimpleNamespace(unwrapped=SimpleNamespace(cfg=ConfigView())),
-                   output=output, bc_init=None if is_support_ppo(protocol) else ROOT / protocol["bc_checkpoint"],
-                   ppo_warm_start=Path(protocol["parent_checkpoint"]) if (is_support_ppo(protocol) or is_cuda_pilot(protocol)) else None, params_before=params_before,
+                   output=output, bc_init=None if warm_start else ROOT / protocol["bc_checkpoint"],
+                   ppo_warm_start=parent, params_before=params_before,
                    recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
     runner = Runner()
     register_agent(runner, context)

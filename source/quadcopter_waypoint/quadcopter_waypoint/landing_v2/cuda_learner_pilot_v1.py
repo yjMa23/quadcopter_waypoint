@@ -1,12 +1,13 @@
 """Independent, hash-bound CUDA learner admission and native-physics accounting."""
 
 from copy import deepcopy
-import gzip
 import json
 import math
 from pathlib import Path
 
 import torch
+
+from .support_ppo import ParentProbe
 
 PROTOCOL_ID = "landing-v2-cuda-learner-pilot-20261124-01"
 
@@ -108,32 +109,19 @@ def warm_start(path, model, optimizer, expected, protocol):
             "optimizer_empty": True, "fresh_counters": True, "numerical_admission_only": True}
 
 
-class CudaParentProbe:
+class CudaParentProbe(ParentProbe):
     """Compare the frozen parent and CUDA model on archived raw 39D observations."""
 
     def __init__(self, protocol):
-        """Load and hash-check the fixed parent and unlabeled combined-warm trace."""
-        from .checkpoint import build_model, digest
-        from .learning_guard import ROOT, file_hash, policy_distribution
-
+        """Reuse parent authority filtering and RNG preservation with the absolute archive."""
         validate_protocol(protocol)
-        parent, trace = Path(protocol["parent_checkpoint"]), Path(protocol["probe_trace"])
-        if file_hash(parent) != protocol["parent_sha256"] or file_hash(trace) != protocol["probe_trace_sha256"]:
-            raise ValueError("CUDA pilot frozen parent or probe trace changed")
-        self.policy_payload = torch.load(parent, map_location="cpu", weights_only=False)
-        rows = []
-        with gzip.open(trace, "rt") as stream:
-            for line in stream:
-                observation = torch.tensor(json.loads(line)["observation"], dtype=torch.float32)
-                if observation.ndim != 2 or observation.shape[1] != 39 or not torch.isfinite(observation).all():
-                    raise ValueError("CUDA pilot probe requires finite raw39D observations")
-                rows.extend(observation)
-        self.observation = torch.stack(rows)
-        self.reference_state = deepcopy(self.policy_payload["model"])
-        model = build_model(self.policy_payload["landing_v2"]["params"])
-        model.load_state_dict(self.reference_state, strict=True)
-        self.mu, self.sigma = (x.cpu() for x in policy_distribution(model, self.observation))
-        self.fingerprint = digest(self.observation)
+        adapted = deepcopy(protocol)
+        trace = Path(protocol["probe_trace"])
+        adapted["baseline"] = {
+            "root": str(trace.parents[1]),
+            "artifacts": {"combined_warm": {trace.name: protocol["probe_trace_sha256"]}},
+        }
+        super().__init__(adapted)
 
     def verify_initialization(self, model, optimizer):
         """Require CUDA parameters, exact tensors/RMS, empty Adam, and bounded device drift."""
@@ -216,16 +204,25 @@ class PhysicsJournal:
     def __init__(self, path):
         """Create an empty completion journal; the callback is observational, not interception."""
         self.path, self.native_solves, self.public_step_calls, self.subscription = Path(path), 0, 0, None
+        self.native_dt = []
+        self._last_native = 0
+        self._last_sdk = None
 
-    def on_physics(self, _dt):
+    def on_physics(self, dt):
         """Count one completed PhysX event without attempting native pre-step admission."""
         self.native_solves += 1
+        self.native_dt.append(dt)
 
     def startup(self, task):
-        """Validate and record the scene-construction solves with zero flush solves."""
-        check_startup_physics(self.native_solves, task.sim.current_time_step_index,
-                              task.sim.current_time, int(getattr(task, "common_step_counter", 0)))
+        """Record raw scene-construction evidence, then validate clocks and the flush boundary."""
         self._write("startup", task, 0, 0, True)
+        counter = task._sim_step_counter
+        check_startup_physics(self.native_solves, task.sim.current_time_step_index,
+                              task.sim.current_time, counter)
+        if (len(self.native_dt) != 2 or any(not math.isclose(dt, .01, abs_tol=1e-9)
+                                            for dt in self.native_dt)
+                or task.cold_start_sync["before"] != task.cold_start_sync["after"]):
+            raise ValueError("CUDA pilot startup callback dt or cold-start flush boundary differs")
 
     def begin_step(self, task):
         """Reserve the next public call and return native/SDK snapshots."""
@@ -242,13 +239,25 @@ class PhysicsJournal:
         if native_delta != 4 or sdk_delta != 4 or self.native_solves != task.sim.current_time_step_index:
             raise ValueError("CUDA pilot public step did not complete exactly four native solves")
 
-    def _write(self, event, task, native_delta, sdk_delta, returned):
+    def finalize(self, task=None, error=None):
+        """Append final observed consumption, retaining null SDK fields when no task exists."""
+        sdk_delta = (task.sim.current_time_step_index - self._last_sdk
+                     if task is not None and self._last_sdk is not None else 0)
+        self._write("final", task, self.native_solves - self._last_native, sdk_delta,
+                    error is None, error=error)
+        if self.native_solves > 258:
+            raise ValueError("CUDA pilot final native-physics consumption exceeded its budget")
+
+    def _write(self, event, task, native_delta, sdk_delta, returned, error=None):
         """Append one durable strict-JSON physics receipt."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         row = {"event": event, "native_solves": self.native_solves,
-               "sdk_step_index": task.sim.current_time_step_index, "sdk_time_s": task.sim.current_time,
+               "sdk_step_index": task.sim.current_time_step_index if task is not None else None,
+               "sdk_time_s": task.sim.current_time if task is not None else None,
                "public_step_calls": self.public_step_calls, "native_delta": native_delta,
                "sdk_delta": sdk_delta, "returned": returned,
-               "environment_samples": self.native_solves * 16}
+               "environment_samples": self.native_solves * 16, "error": error}
         with self.path.open("a") as stream:
             stream.write(json.dumps(row, allow_nan=False) + "\n")
+        self._last_native = self.native_solves
+        self._last_sdk = task.sim.current_time_step_index if task is not None else None
