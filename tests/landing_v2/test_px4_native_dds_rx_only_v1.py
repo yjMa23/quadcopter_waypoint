@@ -1,5 +1,6 @@
 """Offline phase038 tests; no PX4, Agent, ROS node, hardware, or build is run."""
 import importlib.util
+import copy
 from pathlib import Path
 import sys
 import tempfile
@@ -101,3 +102,60 @@ def test_atomic_report_refuses_overwrite(tmp_path):
         pass
     else:
         raise AssertionError("overwrite accepted")
+
+
+def _good_provenance(plan):
+    """Return the exact frozen phase039 provenance fixture."""
+    paths = plan["paths"]
+    return {"typesupport_module": "_px4_msgs_support",
+            "rclpy_path": "/opt/ros/humble/local/lib/python3.10/dist-packages/rclpy/__init__.py",
+            "px4_msgs_path": str(Path(paths["python_typesupport"]).parent / "__init__.py"),
+            "typesupport_path": paths["python_typesupport"],
+            "typesupport_sha256": plan["pins"]["python_typesupport"], "rmw": "rmw_fastrtps_cpp",
+            "vehicle_status_version": 1, "disarmed_constant": 1, "timesync_version": None,
+            "status_typesupport_loaded": True, "timesync_typesupport_loaded": True,
+            "loaded_middleware_paths": ["/opt/ros/humble/lib/libfastrtps.so.2.6.11",
+                                        "/opt/ros/humble/lib/libfastcdr.so.1.0.29"]}
+
+
+def test_exact_provenance_rejects_wrong_values_and_boolean_numbers(tmp_path):
+    """Require canonical module identity, exact paths, and strict numeric constants."""
+    plan = module.runtime_plan(tmp_path)
+    good = _good_provenance(plan)
+    assert module.validate_observer_provenance(plan, good)
+    for key, value in (("typesupport_module", "guessed"), ("rmw", "wrong"),
+                       ("vehicle_status_version", True), ("disarmed_constant", False)):
+        bad = copy.deepcopy(good); bad[key] = value
+        assert not module.validate_observer_provenance(plan, bad)
+
+
+def test_observer_uses_canonical_import_and_observed_publishers(tmp_path):
+    """Freeze the no-publication observer API and three publisher inventories."""
+    source = module._observer_program(module.runtime_plan(tmp_path), tmp_path / "evidence.json")
+    assert "import_type_support('px4_msgs')" in source
+    assert "px4_msgs._px4_msgs_s" not in source
+    assert "create_publisher" not in source and ".publish(" not in source
+    assert all(f"['{stage}']" in source for stage in ("before", "during", "end"))
+
+
+def test_real_evidence_requires_empty_publisher_inventories(tmp_path):
+    """Reject a runtime claim when any application publisher was observed."""
+    rows = [{"timestamp": i, "receive_monotonic_ns": 10 + i} for i in range(1, 4)]
+    evidence = {"status_samples": [{**row, "arming_state": 1} for row in rows],
+                "timesync_samples": rows, "identity_verified": True, "isolated_loopback": True,
+                "modules_verified": True, "cleanup_complete": True,
+                "child_returncodes": {"agent": -15, "px4": -15, "observer": 0},
+                "returncodes_before_cleanup": {"agent": None, "px4": None, "observer": 0},
+                "elapsed_seconds": 1.0, "output_bytes": 0, "runtime_errors": [],
+                "application_publishers": {"before": [], "during": [], "end": []},
+                "publication_api_present": False, "zero_application_tx": True,
+                "observer_provenance": _good_provenance(module.runtime_plan()),
+                "provenance": {"hashes": module.runtime_plan()["pins"],
+                               "commits": module.runtime_plan()["source_commits"],
+                               "aliases": module.runtime_plan()["aliases"]},
+                "launches": {name: {"command": [], "environment": {}, "cwd": "/tmp"}
+                             for name in ("agent", "px4", "observer")},
+                "child_output": {name: "" for name in ("agent", "px4", "observer")}}
+    assert module.validate_rx_evidence(evidence)
+    evidence["application_publishers"]["during"] = [{"name": "/bad", "types": ["Bad"]}]
+    assert not module.validate_rx_evidence(evidence)
