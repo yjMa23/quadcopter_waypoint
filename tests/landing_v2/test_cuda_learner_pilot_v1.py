@@ -29,6 +29,34 @@ def test_protocol_rejects_identity_and_budget_expansion():
     changed = protocol(); changed["budget"]["optimizer_steps"] = 6
     with pytest.raises(ValueError):
         pilot.validate_protocol(changed)
+    for path in ("control_hash", "reward_hash", "reward_event_hash", "probe_trace_sha256",
+                 "physics_budget", "guard", "save_every"):
+        changed = protocol(); changed[path] = None
+        with pytest.raises(ValueError):
+            pilot.validate_protocol(changed)
+    changed = protocol(); changed["unexpected"] = 1
+    with pytest.raises(ValueError):
+        pilot.validate_protocol(changed)
+
+
+def test_failed_step_persists_consumption_and_still_requires_four(tmp_path):
+    """Retain partial failure evidence before rejecting a non-four-solve public call."""
+    class Sim:
+        """Provide the SDK counters consumed by the journal."""
+        current_time_step_index = 3
+        current_time = .03
+
+    class Task:
+        """Provide the minimal task surface consumed by the journal."""
+        sim = Sim()
+
+    path = tmp_path / "physics.jsonl"
+    journal = pilot.PhysicsJournal(path)
+    journal.native_solves = 3
+    journal.public_step_calls = 1
+    with pytest.raises(ValueError):
+        journal.end_step(Task(), (2, 2), False)
+    assert '"native_delta": 1' in path.read_text()
 
 
 def test_physics_admission_has_exact_start_and_final_reservation():

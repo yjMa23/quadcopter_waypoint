@@ -10,32 +10,57 @@ import torch
 
 PROTOCOL_ID = "landing-v2-cuda-learner-pilot-20261124-01"
 
+FROZEN_PROTOCOL = {
+    "version": "landing-v2-cuda-learner-pilot-v1",
+    "protocol_id": PROTOCOL_ID,
+    "qualification": "exploratory_CUDA_LEARNER_ONLY",
+    "output_root": "outputs/landing_v2/cuda_learner_pilot_v1",
+    "parent_checkpoint": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
+    "parent_sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
+    "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
+    "input_rms_mode": "frozen_parent",
+    "control_version": "route-a-support-load-v3",
+    "control_hash": "792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827",
+    "reward_hash": "cf1dd53e615edcbd0d72188a75e7c63a7e643b5806fa5c078a15d31dc9ff64a5",
+    "reward_event_version": "terminal-failure-abort-deadline-v1",
+    "reward_event_hash": "d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b",
+    "probe_trace": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/evaluation/main_u020/combined_warm/trace.jsonl.gz",
+    "probe_trace_sha256": "5fbdc57ebc111f95b0c2c54f97ca0d1170e21ffae080d7494d58a2b2f1a95b68",
+    "profiles": ["combined_warm"], "training_seeds": [42], "num_envs": 16,
+    "horizon": 64, "minibatch": 1024, "mini_epochs": 5, "max_updates_per_run": 1,
+    "save_every": 1, "sim_device": "cpu", "learner_device": "cuda:0", "torch_threads": 1,
+    "state_source": "sensor_emulated",
+    "schedule": [{"start": 1, "end": 1, "profile": "combined_warm"}],
+    "arms": {"fixed": {"learning_rate": 3e-5, "lr_schedule": None,
+                         "schedule_type": "legacy", "gamma": .99, "tau": .95}},
+    "guard": {"stop_flight_kl": .03, "stop_parent_kl": .15},
+    "physics_budget": {"startup_solves": 2, "solves_per_step": 4, "public_step_calls": 64,
+                       "native_solves": 258, "environment_samples": 4128},
+    "budget": {"teacher_attempts": 0, "bc_epochs": 0, "training_starts": 1,
+               "starts_per_arm": 1, "transitions_per_arm": 1024, "training_transitions": 1024,
+               "updates_per_arm": 1, "update_attempts": 1, "optimizer_steps": 5,
+               "evaluation_episodes": 0, "evaluation_transitions": 0,
+               "total_reserved_transitions": 1024},
+}
+
+
+def _same_typed_value(actual, expected):
+    """Return whether nested protocol values and their concrete types match exactly."""
+    if type(actual) is not type(expected):
+        return False
+    if isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            _same_typed_value(actual[key], value) for key, value in expected.items())
+    if isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            _same_typed_value(left, right) for left, right in zip(actual, expected))
+    return actual == expected
+
 
 def validate_protocol(protocol):
     """Validate every frozen CUDA-pilot identity, budget, and stock-PPO parameter."""
-    expected = {
-        "protocol_id": PROTOCOL_ID, "output_root": "outputs/landing_v2/cuda_learner_pilot_v1",
-        "parent_checkpoint": "/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth",
-        "parent_sha256": "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56",
-        "input_rms_sha256": "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7",
-        "profiles": ["combined_warm"], "training_seeds": [42], "num_envs": 16,
-        "horizon": 64, "minibatch": 1024, "mini_epochs": 5, "max_updates_per_run": 1,
-        "sim_device": "cpu", "learner_device": "cuda:0", "state_source": "sensor_emulated",
-    }
-    for key, value in expected.items():
-        if protocol.get(key) != value or type(protocol.get(key)) is not type(value):
-            raise ValueError(f"Frozen CUDA pilot field differs: {key}")
-    budget = {"training_starts": 1, "starts_per_arm": 1, "training_transitions": 1024,
-              "transitions_per_arm": 1024, "updates_per_arm": 1, "update_attempts": 1,
-              "optimizer_steps": 5, "evaluation_episodes": 0, "evaluation_transitions": 0,
-              "teacher_attempts": 0, "bc_epochs": 0}
-    if any(type(protocol["budget"].get(k)) is not int or protocol["budget"].get(k) != v
-           for k, v in budget.items()):
-        raise ValueError("Frozen CUDA pilot budget differs")
-    if (protocol.get("schedule") != [{"start": 1, "end": 1, "profile": "combined_warm"}]
-            or protocol.get("arms") != {"fixed": {"learning_rate": 3e-5, "lr_schedule": None,
-                                                    "schedule_type": "legacy", "gamma": .99, "tau": .95}}):
-        raise ValueError("Frozen CUDA pilot schedule or PPO parameters differ")
+    if not _same_typed_value(protocol, FROZEN_PROTOCOL):
+        raise ValueError("Frozen CUDA pilot protocol differs")
     return True
 
 
@@ -209,12 +234,12 @@ class PhysicsJournal:
         return self.native_solves, task.sim.current_time_step_index
 
     def end_step(self, task, before, returned):
-        """Persist actual increments after success or failure, then require four on success."""
+        """Persist actual increments after success or failure, then require exactly four."""
         native_before, sdk_before = before
         native_delta = self.native_solves - native_before
         sdk_delta = task.sim.current_time_step_index - sdk_before
         self._write("step", task, native_delta, sdk_delta, returned)
-        if returned and (native_delta != 4 or sdk_delta != 4 or self.native_solves != task.sim.current_time_step_index):
+        if native_delta != 4 or sdk_delta != 4 or self.native_solves != task.sim.current_time_step_index:
             raise ValueError("CUDA pilot public step did not complete exactly four native solves")
 
     def _write(self, event, task, native_delta, sdk_delta, returned):
