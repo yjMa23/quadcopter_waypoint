@@ -19,7 +19,11 @@ from quadcopter_waypoint.landing_v2.contracts import (
 )
 from quadcopter_waypoint.landing_v2.motion import CONFIG_ROOT, initial_root_offset
 from quadcopter_waypoint.landing_v2.sea_deck_motion import make_trajectory
-from quadcopter_waypoint.landing_v2.vessel_deck_table import vessel_reset_pose
+from quadcopter_waypoint.landing_v2.vessel_deck_table import (
+    BatchedVesselDeckTable,
+    batched_vessel_reset_pose,
+    vessel_reset_pose,
+)
 from quadcopter_waypoint.landing_v2.observation import (
     ObservationProvider,
     ObservationEncoder,
@@ -709,7 +713,12 @@ class ShipLandingV2(DirectRLEnv):
         state = self.robot.data.default_root_state[ids].clone()
         if self.vessel_initial_template is not None:
             pose = torch.cat((deck.p_w[ids], deck.q_w[ids]), dim=1)
-            state[:] = vessel_reset_pose(pose, self.vessel_initial_template)
+            if isinstance(self.vessel_initial_template, tuple):
+                state[:] = batched_vessel_reset_pose(
+                    pose, self.vessel_initial_template, ids
+                )
+            else:
+                state[:] = vessel_reset_pose(pose, self.vessel_initial_template)
         else:
             easy = self.trajectory.cfg["easy"]
             for k, (i, seed) in enumerate(zip(ids.tolist(), seeds)):
@@ -787,24 +796,41 @@ class ShipLandingV2(DirectRLEnv):
     def set_profile(self, profile, scenario_seeds, *, sea_waves=None, sea_config=None,
                     vessel_trajectory=None, vessel_initial_template=None):
         """Install a profile, optional archived motion and reset template before the next reset."""
-        if vessel_trajectory is None and vessel_initial_template is None:
-            self.trajectory = make_trajectory(
+        batched = isinstance(vessel_trajectory, BatchedVesselDeckTable)
+        current_batched = isinstance(self.trajectory, BatchedVesselDeckTable)
+        if current_batched and not batched:
+            raise ValueError("A bound batched vessel profile cannot be overwritten")
+        if batched:
+            if (profile != "otter_source_batched_v1" or self.num_envs != vessel_trajectory.num_envs
+                    or len(scenario_seeds) != self.num_envs
+                    or tuple(scenario_seeds) != vessel_trajectory.initial_state_seeds
+                    or not isinstance(vessel_initial_template, tuple)
+                    or len(vessel_initial_template) != self.num_envs
+                    or sea_waves is not None or sea_config is not None
+                    or vessel_trajectory.origins.device.type != "cpu"
+                    or str(self.device) != "cpu"):
+                raise ValueError("Invalid batched vessel profile binding")
+            trajectory = vessel_trajectory
+        elif vessel_trajectory is None and vessel_initial_template is None:
+            trajectory = make_trajectory(
                 self.num_envs, self.device, profile, sea_waves=sea_waves, sea_config=sea_config
             )
         elif (vessel_trajectory is not None and vessel_initial_template is not None
               and self.num_envs == 1 and len(scenario_seeds) == 1
               and sea_waves is None and sea_config is None):
-            self.trajectory = vessel_trajectory
+            trajectory = vessel_trajectory
         else:
             raise ValueError("Vessel profile requires one trajectory and one relative reset template")
+        xy = trajectory.cfg.get("target_xy_m", [0.0, 0.0])
+        vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
+        self.trajectory = trajectory
         self.vessel_initial_template = vessel_initial_template
         self.cfg.profile = profile
         self.cfg.scenario_seeds = list(scenario_seeds)
         self.cfg.sea_waves = sea_waves
         self.cfg.sea_config = sea_config
         self.driver.trajectory = self.trajectory
-        xy = self.trajectory.cfg.get("target_xy_m", [0.0, 0.0])
-        self.vehicle = VehicleModel(r_dc_m=(*xy, 0.0))
+        self.vehicle = vehicle
         self.provider.model = self.encoder.model = self.planner.model = self.vehicle
 
     def get_debug_state(self):

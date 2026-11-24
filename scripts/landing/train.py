@@ -73,6 +73,7 @@ def main():
         register_agent,
         create_rlgames_wrapper,
     )
+    from quadcopter_waypoint.landing_v2.vessel_training_v1 import prepare_vessel_training_profile
     from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
     from quadcopter_waypoint.landing_v2.learning_guard import (
         load_protocol, is_bounded, is_cuda_pilot, BudgetLedger, resolved_params, source_fingerprint,
@@ -96,6 +97,12 @@ def main():
         raise ValueError("The declared BC checkpoint must exist before BC-init PPO")
     runs = []
     variants = ("scratch", "bc_init") if args.variant == "all" else (args.variant,)
+    vessel_profile = prepare_vessel_training_profile(
+        env.unwrapped,
+        experiment,
+        repository=Path(__file__).resolve().parents[2],
+        bounded=recovery,
+    )
     wrapper = create_rlgames_wrapper(env, args.learner_device)
     vecenv.register(
         "IsaacRlgWrapper",
@@ -136,6 +143,7 @@ def main():
                 params_before=copy.deepcopy(params["params"]),
                 experiment=experiment,
                 physics_journal=physics_journal,
+                vessel_profile=vessel_profile,
             )
             if recovery:
                 context.update(recovery=experiment, ledger=ledger, arm=args.arm,

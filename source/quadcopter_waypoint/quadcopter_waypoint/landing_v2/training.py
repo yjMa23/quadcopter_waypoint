@@ -75,8 +75,39 @@ def preserve_training_rng():
             torch.cuda.set_rng_state_all(cuda_state)
 
 
+def configure_training_profile(context):
+    """Validate and bind the vessel profile prepared before wrapper construction."""
+    spec = context.get("experiment", {}).get("vessel_motion")
+    if spec is None:
+        return
+    from .vessel_training_v1 import VESSEL_PROFILE, VesselTrainingProfile
+
+    prepared = context.get("vessel_profile")
+    task = context["env"].unwrapped
+    if (not isinstance(prepared, VesselTrainingProfile) or context.get("recovery") is None
+            or spec.get("profile") != VESSEL_PROFILE
+            or task.trajectory is not prepared.trajectory
+            or task.cfg.profile != VESSEL_PROFILE
+            or tuple(task.cfg.scenario_seeds) != prepared.scenario_seeds):
+        raise ValueError("Main entry did not install the declared vessel profile")
+    context["profile_installer"] = prepared.install
+    context["vessel_binding"] = prepared.binding
+
+
+def install_training_profile(context, profile):
+    """Install an epoch profile through the prepared vessel binding or ordinary path."""
+    if context.get("experiment", {}).get("vessel_motion") is None:
+        context["env"].unwrapped.set_profile(profile, list(range(1000, 1128)))
+        return
+    installer = context.get("profile_installer")
+    if installer is None:
+        raise ValueError("Missing prepared vessel profile installer")
+    installer(context["env"].unwrapped, profile)
+
+
 def register_agent(runner, context):
     """Register a thin audit/checkpoint subclass around unmodified rl_games A2CAgent PPO."""
+    configure_training_profile(context)
     import copy
     import json
     import random
@@ -118,6 +149,10 @@ def register_agent(runner, context):
             self.meta["launch_source"] = self.launch_source
             self.meta["parameter_devices"] = sorted({str(parameter.device)
                                                        for parameter in self.model.parameters()})
+            if context.get("vessel_binding") is not None:
+                self.meta["vessel_binding"] = copy.deepcopy(context["vessel_binding"])
+                self.meta["construction_profile"] = context["vessel_binding"]["construction_profile"]
+                self.meta["installed_profile"] = context["vessel_binding"]["profile"]
             if self.recovery:
                 self.meta["recovery_protocol"] = copy.deepcopy(self.recovery)
             context["agent"] = self
@@ -408,7 +443,7 @@ def register_agent(runner, context):
             """Delegate stock PPO, aggregate full-update diagnostics, save then stop at frozen boundaries."""
             profile = profile_at_update(self.epoch_num, context.get("experiment"))
             if profile != self.current_profile:
-                context["env"].unwrapped.set_profile(profile, list(range(1000, 1128)))
+                install_training_profile(context, profile)
                 self.obs = self.env_reset()
                 self.current_profile = profile
             if self.ledger:
@@ -437,6 +472,8 @@ def register_agent(runner, context):
                 **metrics,
                 update_seconds=time.monotonic() - started,
             )
+            if context.get("vessel_binding") is not None:
+                record["vessel_binding"] = copy.deepcopy(context["vessel_binding"])
             if self.recovery:
                 mu, sigma = policy_distribution(self.model, self.rollout_reference.observation)
                 kl = self.rollout_reference.kl(mu, sigma)
@@ -519,7 +556,7 @@ def register_agent(runner, context):
                             context["output"] / f"validation_{self.epoch_num}" / p,
                             log_mode="train",
                         )
-                context["env"].unwrapped.set_profile(profile, list(range(1000, 1128)))
+                install_training_profile(context, profile)
                 self.obs = self.env_reset()
                 self.dones.zero_()
                 self.current_rewards.zero_()
