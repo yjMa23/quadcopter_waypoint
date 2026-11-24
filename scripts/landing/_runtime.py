@@ -19,13 +19,28 @@ def settle_cuda_worker_exit(output_dir, exit_code):
     diagnostics = []
     try:
         saved = json.loads(summary_path.read_text())
+        if not isinstance(saved, dict):
+            raise ValueError("worker business evidence is not a JSON object")
     except (OSError, ValueError) as error:
         saved = {"run_completed": False, "runtime_error": f"Missing or corrupt worker evidence: {error}"}
     rows = []
+    history_corrupt = False
     try:
         lines = (output / "native_physics.jsonl").read_text().splitlines()
-        rows = [json.loads(line) for line in lines]
-    except (OSError, ValueError) as error:
+        for line_number, line in enumerate(lines, 1):
+            try:
+                row = json.loads(line)
+                if not isinstance(row, dict):
+                    raise ValueError("entry is not a JSON object")
+                for key in ("native_solves", "environment_samples"):
+                    if key in row and (type(row[key]) is not int or row[key] < 0):
+                        raise ValueError(f"invalid {key}")
+                rows.append(row)
+            except (ValueError, TypeError) as error:
+                history_corrupt = True
+                diagnostics.append(f"Corrupt physics history line {line_number}: {error}")
+    except OSError as error:
+        history_corrupt = True
         diagnostics.append(f"Missing or corrupt physics history: {error}")
     physics = rows[-1] if rows else {}
     native_observed = max((row.get("native_solves", 0) for row in rows
@@ -54,17 +69,38 @@ def settle_cuda_worker_exit(output_dir, exit_code):
         and row.get("returned") is True
         for index, row in enumerate(steps, 1)
     )
-    valid_physics = bool(rows and monotonic and valid_startup and valid_steps
+    valid_physics = bool(not history_corrupt and rows and monotonic and valid_startup and valid_steps
                          and native_observed == 258 and environment_observed == 4128)
+    expected_business = {
+        "actual_transitions": 1024,
+        "completed_updates": 1,
+        "optimizer_steps": 5,
+    }
+    valid_business = all(type(saved.get(key)) is int and saved.get(key) == value
+                         for key, value in expected_business.items())
+    budget_path = output.parent / "budget.json"
+    budget = None
+    arm = None
+    try:
+        budget = json.loads(budget_path.read_text())
+        arm = budget["arms"]["fixed"]
+        valid_business = valid_business and all(
+            type(arm.get(key)) is int and arm.get(key) == value
+            and arm.get(key) == saved.get(key)
+            for key, value in expected_business.items())
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        diagnostics.append(f"Budget reconciliation failed: {error}")
     close_error = any(saved.get(key) for key in
                       ("environment_close_error", "app_close_error", "physics_finalize_error"))
     complete = bool(saved.get("run_completed") and not saved.get("runtime_error")
-                    and not close_error and exit_code == 0 and valid_physics)
+                    and not close_error and exit_code == 0 and valid_physics and valid_business)
     saved.update(exit_code=exit_code, physics=physics or None, worker_settled=True,
                  run_completed=complete, native_solves_observed=native_observed,
                  environment_physics_samples_observed=environment_observed)
     if not valid_physics:
         diagnostics.append("CUDA physics history failed startup/step/callback validation")
+    if not valid_business:
+        diagnostics.append("CUDA business result failed typed count and ledger validation")
     if exit_code != 0:
         diagnostics.append(f"CUDA worker exited with code {exit_code}")
     if diagnostics:
@@ -72,10 +108,9 @@ def settle_cuda_worker_exit(output_dir, exit_code):
     if not complete and not saved.get("runtime_error"):
         saved["runtime_error"] = "CUDA worker exit or durable evidence failed settlement"
 
-    budget_path = output.parent / "budget.json"
     try:
-        budget = json.loads(budget_path.read_text())
-        arm = budget["arms"]["fixed"]
+        if budget is None or arm is None:
+            raise ValueError("budget evidence is unavailable")
         arm["native_solves_observed"] = max(arm.get("native_solves_observed", 0), native_observed)
         arm["environment_physics_samples_observed"] = max(
             arm.get("environment_physics_samples_observed", 0), environment_observed)

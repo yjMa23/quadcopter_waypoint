@@ -75,7 +75,7 @@ def main():
     )
     from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
     from quadcopter_waypoint.landing_v2.learning_guard import (
-        load_protocol, is_bounded, BudgetLedger, resolved_params, source_fingerprint,
+        load_protocol, is_bounded, is_cuda_pilot, BudgetLedger, resolved_params, source_fingerprint,
     )
 
     torch.set_num_threads(1)
@@ -195,6 +195,17 @@ def main():
         experiment=experiment,
     )
     assert result["ppo_transitions"] <= 768000
+    if is_cuda_pilot(experiment):
+        arm = ledger.read()["arms"][args.arm]
+        actual = {
+            "actual_transitions": sum(run["transitions"] for run in runs),
+            "completed_updates": sum(run["completed_updates"] for run in runs),
+            "optimizer_steps": arm["optimizer_steps"],
+        }
+        if any(type(arm.get(key)) is not int or arm[key] != value
+               for key, value in actual.items()):
+            raise ValueError("CUDA run counts disagree with the durable budget ledger")
+        result.update(actual)
     return result
 
 

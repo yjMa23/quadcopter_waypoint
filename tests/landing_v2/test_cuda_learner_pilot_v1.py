@@ -257,3 +257,18 @@ def test_train_finalize_error_marks_run_incomplete():
     _, _, result = run_train_finalizer(finalize_error=True)
     assert result["physics_finalize_error"] == "finalize_injected"
     assert result["run_completed"] is False
+
+
+def test_cuda_settlement_source_has_strict_business_and_partial_history_guards():
+    """Keep settlement's object, exact-int, ledger, and corrupt-history gates explicit."""
+    source = (ROOT / "scripts/landing/_runtime.py").read_text()
+    tree = ast.parse(source)
+    function = next(node for node in tree.body
+                    if isinstance(node, ast.FunctionDef)
+                    and node.name == "settle_cuda_worker_exit")
+    compiled = compile(ast.Module(body=[copy.deepcopy(function)], type_ignores=[]),
+                       "cuda_settlement", "exec")
+    assert compiled
+    assert "type(saved.get(key)) is int" in source
+    assert "history_corrupt" in source
+    assert "arm.get(key) == saved.get(key)" in source
