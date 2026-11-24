@@ -113,7 +113,13 @@ def _require_counters(task, journal, guard, expected):
 def _capture_and_write(phase, observation, capture, write_phase):
     """Validate observations and durably hand one phase receipt to the caller."""
     _policy_rows(observation)
-    evidence = capture(phase, observation)
+    try:
+        evidence = capture(phase, observation)
+    except Exception:
+        captured = capture.captured_evidence
+        if captured is not None and captured[0] == phase:
+            write_phase(phase, captured[1])
+        raise
     write_phase(phase, evidence)
 
 
@@ -346,6 +352,8 @@ def _phase_capture(task, installed):
     def capture(phase, observation):
         """Snapshot native bodies, provider cache/queue, clocks, memory, and raw observation."""
         nonlocal indexed_install_offset, step1_state
+        # Clear the handoff first so failures while reading actual APIs cannot reuse an old receipt.
+        capture.captured_evidence = None
         robot = task.robot.root_physx_view
         deck = task.deck.root_physx_view
         pending = [_packet_value(packet) for packet in provider.pending]
@@ -372,6 +380,8 @@ def _phase_capture(task, installed):
             "deck_twist_w": deck.get_velocities(),
             "installed": list(installed),
         })
+        # Validation can fail below, but this actual snapshot must remain durably auditable.
+        capture.captured_evidence = (phase, evidence)
         if phase == "step1":
             for packet in pending:
                 valid = packet["valid"]
@@ -423,6 +433,7 @@ def _phase_capture(task, installed):
                 raise RuntimeError("not every delayed selected packet produced an old-tag callback")
         return evidence
 
+    capture.captured_evidence = None
     return capture
 
 
