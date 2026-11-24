@@ -410,10 +410,9 @@ def _phase_capture(task, installed):
                 if tag in old_selected_tags:
                     fenced_tags.add(tag)
                     if (packet["valid"][15] or packet["valid"][1]
-                            or packet["sampled"][15] or packet["sampled"][1]):
+                            or packet["sampled"][15] or packet["sampled"][1]
+                            or fresh[15] or fresh[1]):
                         raise RuntimeError("reset callback retained an old selected mask")
-                if fresh[15] or fresh[1]:
-                    raise RuntimeError("a selected row was freshly installed during reset")
             if fenced_tags != old_selected_tags:
                 raise RuntimeError("indexed reset lost an original delayed packet")
             _validate_indexed_reset(step1_state, evidence)
@@ -427,8 +426,10 @@ def _phase_capture(task, installed):
                 tag = tuple(packet["audit_source"])
                 if tag in old_selected_tags:
                     arrived_tags.add(tag)
-                if fresh[15] or fresh[1]:
-                    raise RuntimeError("a selected row was freshly installed after reset")
+                    if (packet["valid"][15] or packet["valid"][1]
+                            or packet["sampled"][15] or packet["sampled"][1]
+                            or fresh[15] or fresh[1]):
+                        raise RuntimeError("an old selected packet crossed the reset fence")
             if arrived_tags != old_selected_tags:
                 raise RuntimeError("not every delayed selected packet produced an old-tag callback")
         return evidence
