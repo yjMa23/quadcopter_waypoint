@@ -95,12 +95,33 @@ FROZEN_OTTER_PPO["budget"].update(
     update_attempts=5, optimizer_steps=25, total_reserved_transitions=5120)
 
 OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
-OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID)
 FROZEN_OTTER_PPO_V2 = deepcopy(FROZEN_OTTER_PPO)
 FROZEN_OTTER_PPO_V2.update(
     version="landing-v2-otter-bounded-ppo-v2",
     protocol_id=OTTER_PPO_V2_ID,
     output_root="outputs/landing_v2/otter_bounded_ppo_v2")
+
+OTTER_PPO_V3_ID = "landing-v2-otter-bounded-ppo-20261126-03"
+OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID)
+OTTER_PPO_ALL_IDS = (*OTTER_PPO_IDS, OTTER_PPO_V3_ID)
+FROZEN_OTTER_PPO_V3 = deepcopy(FROZEN_OTTER_PPO_V2)
+FROZEN_OTTER_PPO_V3.update(
+    version="landing-v2-otter-bounded-ppo-v3",
+    protocol_id="landing-v2-otter-bounded-ppo-20261126-03",
+    output_root="outputs/landing_v2/otter_bounded_ppo_v3",
+    max_updates_per_run=20)
+FROZEN_OTTER_PPO_V3["schedule"] = [
+    {"start": 1, "end": 20, "profile": "otter_source_batched_v1"}]
+FROZEN_OTTER_PPO_V3["physics_budget"] = {
+    "startup_solves": 2, "solves_per_step": 4, "public_step_calls": 1280,
+    "native_solves": 5122, "environment_samples": 81952}
+FROZEN_OTTER_PPO_V3["forward_budget"] = {
+    "parent_calls": 64, "worker_calls": 3840,
+    "parent_rows": 131072, "worker_rows": 7864320}
+FROZEN_OTTER_PPO_V3["episode_upper_bound"] = 20480
+FROZEN_OTTER_PPO_V3["budget"].update(
+    transitions_per_arm=20480, training_transitions=20480, updates_per_arm=20,
+    update_attempts=20, optimizer_steps=100, total_reserved_transitions=20480)
 
 
 def _same_typed_value(actual, expected):
@@ -122,7 +143,9 @@ def validate_protocol(protocol):
                 V2_PROTOCOL_ID: FROZEN_PROTOCOL_V2,
                 V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3,
                 OTTER_PPO_ID: FROZEN_OTTER_PPO,
-                OTTER_PPO_V2_ID: FROZEN_OTTER_PPO_V2}.get(protocol.get("protocol_id"))
+                OTTER_PPO_V2_ID: FROZEN_OTTER_PPO_V2,
+                "landing-v2-otter-bounded-ppo-20261126-03": FROZEN_OTTER_PPO_V3}.get(
+                    protocol.get("protocol_id"))
     if expected is None:
         raise ValueError("Unknown CUDA pilot protocol ID")
     if not _same_typed_value(protocol, expected):
@@ -137,7 +160,7 @@ def validate_args(args, protocol, role):
     validate_protocol(protocol)
     parent = Path(protocol["parent_checkpoint"])
     expected_output = (ROOT / protocol["output_root"] / "fixed").resolve()
-    expected_updates = 5 if protocol["protocol_id"] in OTTER_PPO_IDS else 1
+    expected_updates = protocol["max_updates_per_run"]
     valid = (role == "ppo" and args.device == args.sim_device == "cpu"
              and args.learner_device == "cuda:0" and args.num_envs == 16
              and args.updates == expected_updates
@@ -265,11 +288,12 @@ def admit_physics_step(native_solves, public_step_calls):
     return True
 
 
-def admit_otter_physics_step(native_solves, public_step_calls):
-    """Admit one OTTER public step while preserving the exact native-solve equation."""
+def admit_otter_physics_step(native_solves, public_step_calls, public_limit=320,
+                             native_limit=1282):
+    """Admit one OTTER step against the selected frozen protocol limits."""
     if (type(native_solves) is not int or type(public_step_calls) is not int
             or native_solves != 2 + 4 * public_step_calls
-            or not 0 <= public_step_calls < 320 or native_solves + 4 > 1282):
+            or not 0 <= public_step_calls < public_limit or native_solves + 4 > native_limit):
         raise ValueError("OTTER native-physics reservation exhausted or inconsistent")
     return True
 
@@ -330,11 +354,13 @@ class OtterForwardBudget:
 class PhysicsJournal:
     """Observe completed native solves and persist spent increments, including failed public steps."""
 
-    def __init__(self, path, otter_ppo=False):
-        """Create an empty completion journal; the callback is observational, not interception."""
+    def __init__(self, path, otter_ppo=False, physics_budget=None):
+        """Create a completion journal using the selected frozen physics budget."""
         self.path, self.native_solves, self.public_step_calls, self.subscription = Path(path), 0, 0, None
         self.otter_ppo = otter_ppo
-        self.native_limit = 1282 if otter_ppo else 258
+        self.public_limit = (physics_budget or {}).get("public_step_calls", 320)
+        self.native_limit = ((physics_budget or {}).get("native_solves", 1282)
+                             if otter_ppo else 258)
         self.native_dt = []
         self._last_native = 0
         self._last_sdk = None
@@ -358,8 +384,11 @@ class PhysicsJournal:
 
     def begin_step(self, task):
         """Reserve the next public call and return native/SDK snapshots."""
-        admission = admit_otter_physics_step if self.otter_ppo else admit_physics_step
-        admission(self.native_solves, self.public_step_calls)
+        if self.otter_ppo:
+            admit_otter_physics_step(self.native_solves, self.public_step_calls,
+                                     self.public_limit, self.native_limit)
+        else:
+            admit_physics_step(self.native_solves, self.public_step_calls)
         self.public_step_calls += 1
         return self.native_solves, task.sim.current_time_step_index
 

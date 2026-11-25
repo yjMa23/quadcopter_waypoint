@@ -13,9 +13,11 @@ import time
 
 OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
 OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
-OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID)
+OTTER_PPO_V3_ID = "landing-v2-otter-bounded-ppo-20261126-03"
+OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID)
 OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
 OTTER_V2_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter079_owner_registration.json")
+OTTER_V3_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter091_owner_registration.json")
 OTTER_OWNER_BUDGET = {
     "starts": 1, "num_envs": 16, "updates": 5, "transitions": 5120,
     "adam_steps": 25, "public_steps": 320, "native_solves": 1282,
@@ -24,6 +26,23 @@ OTTER_OWNER_BUDGET = {
     "worker_forward_rows": 1966080, "natural_episode_completions_max": 5120,
     "evaluation": 0, "wall_seconds": 180, "retries": 0,
 }
+OTTER_V3_OWNER_BUDGET = {
+    "starts": 1, "num_envs": 16, "updates": 20, "transitions": 20480,
+    "adam_steps": 100, "public_steps": 1280, "native_solves": 5122,
+    "environment_samples": 81952, "parent_forward_calls": 64,
+    "parent_forward_rows": 131072, "worker_forward_calls": 3840,
+    "worker_forward_rows": 7864320, "natural_episode_completions_max": 20480,
+    "evaluation": 0, "wall_seconds": 600, "retries": 0,
+}
+
+
+def otter_owner_budget(protocol_id):
+    """Return the immutable owner budget for an exact registered protocol ID."""
+    if protocol_id == OTTER_PPO_V3_ID:
+        return OTTER_V3_OWNER_BUDGET
+    if protocol_id in (OTTER_PPO_ID, OTTER_PPO_V2_ID):
+        return OTTER_OWNER_BUDGET
+    raise ValueError("Unknown Otter protocol ID")
 
 
 def otter_authority_paths(protocol_id):
@@ -34,18 +53,24 @@ def otter_authority_paths(protocol_id):
     if protocol_id == OTTER_PPO_V2_ID:
         return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v2.yaml",
                 OTTER_V2_REGISTRATION)
+    if protocol_id == OTTER_PPO_V3_ID:
+        return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v3.yaml",
+                OTTER_V3_REGISTRATION)
     raise ValueError("Unknown Otter protocol ID")
 
 
 class OtterOwnerDeadline:
-    """Track the immutable 180-second Otter owner deadline using a monotonic clock."""
+    """Track a selected immutable Otter owner deadline using a monotonic clock."""
 
-    def __init__(self, started_at, *, clock=time.monotonic):
-        """Create a deadline from a finite numeric start and an injectable clock."""
+    def __init__(self, started_at, *, clock=time.monotonic, wall_seconds=None):
+        """Create a deadline from a finite start and an optional frozen duration."""
         if (isinstance(started_at, bool) or not isinstance(started_at, (int, float))
                 or not math.isfinite(started_at)):
             raise TypeError("Otter deadline start must be a finite number")
-        self.deadline = started_at + OTTER_OWNER_BUDGET["wall_seconds"]
+        duration = OTTER_OWNER_BUDGET["wall_seconds"] if wall_seconds is None else wall_seconds
+        if type(duration) is not int or duration not in (180, 600):
+            raise ValueError("Otter deadline duration differs from a frozen budget")
+        self.deadline = started_at + duration
         self.clock = clock
 
     def remaining(self, reserve=0.0):
@@ -72,7 +97,7 @@ def run_otter_worker(argv, environment, deadline, *, run=subprocess.run):
 
 def validate_otter_registration(registration, *, candidate_sha, protocol_sha256,
                                 archive_manifest_sha256, entrypoint, cwd, argv,
-                                output_dir, dependency_receipt):
+                                output_dir, dependency_receipt, protocol_id=None):
     """Return true when registration exactly matches the supplied authority facts.
 
     The keyword arguments are independently derived repository, content, invocation,
@@ -104,11 +129,12 @@ def validate_otter_registration(registration, *, candidate_sha, protocol_sha256,
             or any(type(key) is not str or type(value) is not str
                    for key, value in dependency_receipt["modules"].items())):
         raise ValueError("Otter dependency receipt is invalid")
+    expected_budget = otter_owner_budget(protocol_id) if protocol_id else OTTER_OWNER_BUDGET
     budget = registration.get("budget")
-    if (type(budget) is not dict or set(budget) != set(OTTER_OWNER_BUDGET)
+    if (type(budget) is not dict or set(budget) != set(expected_budget)
             or any(type(value) is not int for value in budget.values())):
         raise TypeError("Otter registration budget is not exact typed integers")
-    expected = {**facts, "budget": OTTER_OWNER_BUDGET, "admission": "OWNER_APPROVED"}
+    expected = {**facts, "budget": expected_budget, "admission": "OWNER_APPROVED"}
     if registration != expected:
         raise ValueError("Otter registration differs from actual authority facts")
     return True
@@ -201,7 +227,7 @@ def validate_otter_ppo_worker(protocol, args, dependency_preflight):
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
     registration_bytes = registration_path.read_bytes()
     registration = json.loads(registration_bytes)
-    validate_otter_registration(registration, **facts)
+    validate_otter_registration(registration, protocol_id=protocol_id, **facts)
     parent = output.parent
     owner = json.loads((parent / "otter_owner_start.json").read_text())
     expected = {**facts, "protocol_id": protocol_id, "owner_pid": os.getppid(),
@@ -225,7 +251,7 @@ def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
     registration_bytes = registration_path.read_bytes()
     registration = json.loads(registration_bytes)
-    validate_otter_registration(registration, **facts)
+    validate_otter_registration(registration, protocol_id=protocol_id, **facts)
     owner = output.parent / "otter_owner_start.json"
     worker = output.parent / "otter_worker_start.json"
     if (output.exists() or owner.exists() or worker.exists()
@@ -314,13 +340,21 @@ def install_otter_forward_budget(protocol, output_dir, role):
 
 def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
                               optimizer, updates, checkpoints, artifact_hashes,
-                              exit_code):
+                              exit_code, owner_budget=None):
     """Reconcile raw Otter receipts in memory and return observed consumption.
 
     All arguments must be decoded production evidence. The function fails closed,
     while valid receipt prefixes remain observable as conservative consumption.
     """
     errors = []
+    dose = OTTER_OWNER_BUDGET if owner_budget is None else owner_budget
+    if dose not in (OTTER_OWNER_BUDGET, OTTER_V3_OWNER_BUDGET):
+        raise ValueError("Otter settlement budget is not frozen")
+    update_limit = dose["updates"]
+    transition_limit = dose["transitions"]
+    optimizer_limit = dose["adam_steps"]
+    public_limit = dose["public_steps"]
+    native_limit = dose["native_solves"]
 
     def require(condition, message):
         """Record one settlement diagnostic when an invariant is false."""
@@ -356,8 +390,9 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         for key in ("runtime_error", "environment_close_error", "app_close_error",
                     "physics_finalize_error", "summary_error"):
             require(not summary.get(key), f"summary reports {key}")
-        for key, expected in (("actual_transitions", 5120),
-                              ("completed_updates", 5), ("optimizer_steps", 25)):
+        for key, expected in (("actual_transitions", transition_limit),
+                              ("completed_updates", update_limit),
+                              ("optimizer_steps", optimizer_limit)):
             require(type(summary.get(key)) is int and summary.get(key) == expected,
                     f"summary {key} differs")
     require(type(exit_code) is int and exit_code == 0, "worker exit is nonzero")
@@ -371,11 +406,11 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         except (KeyError, TypeError):
             errors.append("ledger fixed arm or evaluation is missing")
     expected_arm = {
-        "training_starts": 1, "update_attempts": 5,
-        "reserved_transitions": 5120, "step_calls": 320,
-        "actual_transitions": 5120, "completed_updates": 5,
-        "optimized_transitions": 5120, "optimizer_steps": 25,
-        "optimizer_step_attempts": 25, "last_guard_passed_update": 5,
+        "training_starts": 1, "update_attempts": update_limit,
+        "reserved_transitions": transition_limit, "step_calls": public_limit,
+        "actual_transitions": transition_limit, "completed_updates": update_limit,
+        "optimized_transitions": transition_limit, "optimizer_steps": optimizer_limit,
+        "optimizer_step_attempts": optimizer_limit, "last_guard_passed_update": update_limit,
     }
     if type(arm) is dict:
         for key, expected in expected_arm.items():
@@ -399,11 +434,11 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         ("callback", 2, 0, 1, None, None),
         ("startup", 2, 0, 0, 0, 2),
     ])
-    for step in range(1, 321):
+    for step in range(1, public_limit + 1):
         expected_physics.extend(("callback", native, step, 1, None, None)
                                 for native in range(3 + 4 * (step - 1), 3 + 4 * step))
         expected_physics.append(("step", 2 + 4 * step, step, 4, 4, 2 + 4 * step))
-    expected_physics.append(("final", 1282, 320, 0, 0, 1282))
+    expected_physics.append(("final", native_limit, public_limit, 0, 0, native_limit))
     require(len(physics_rows) == len(expected_physics), "physics sequence length differs")
     if len(physics_rows) == len(expected_physics):
         for row, expected in zip(physics_rows, expected_physics):
@@ -427,7 +462,7 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
                 break
 
     solve_rows = solves if type(solves) is list else []
-    require(len(solve_rows) == 2564, "solve receipt count differs")
+    require(len(solve_rows) == native_limit * 2, "solve receipt count differs")
     solves_reserved = 0
     solves_completed = 0
     reserved_dt = None
@@ -439,7 +474,7 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
                  and type(row.get("reserved")) is int and row["reserved"] == n
                  and type(row.get("completed")) is int
                  and row["completed"] == solves_completed + (event == "complete")
-                 and type(row.get("limit")) is int and row["limit"] == 1282
+                 and type(row.get("limit")) is int and row["limit"] == native_limit
                  and type(dt) in (int, float) and math.isfinite(dt)
                  and abs(dt - 0.01) <= 1e-9 and not row.get("denied"))
         if event == "complete":
@@ -461,7 +496,8 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
 
     forward_rows = forwards if type(forwards) is list else []
     role_state = {"parent": [0, 0, None], "worker": [0, 0, None]}
-    caps = {"parent": (64, 131072), "worker": (960, 1966080)}
+    caps = {"parent": (dose["parent_forward_calls"], dose["parent_forward_rows"]),
+            "worker": (dose["worker_forward_calls"], dose["worker_forward_rows"])}
     forwards_valid = bool(forward_rows)
     for row in forward_rows:
         if type(row) is not dict or row.get("role") not in role_state:
@@ -492,13 +528,13 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
             forwards_valid = False
             break
     require(forwards_valid and role_state["parent"][0] > 0
-            and role_state["worker"][0] >= 320
+            and role_state["worker"][0] >= public_limit
             and all(state[2] is None for state in role_state.values()),
             "forward receipts are incomplete or corrupt")
 
     optimizer_rows = optimizer if type(optimizer) is list else []
-    require(len(optimizer_rows) == 25, "optimizer receipt count differs")
-    if len(optimizer_rows) == 25:
+    require(len(optimizer_rows) == optimizer_limit, "optimizer receipt count differs")
+    if len(optimizer_rows) == optimizer_limit:
         require(all(type(row) is dict and type(row.get("epoch")) is int
                     and row.get("epoch") == index // 5 + 1
                     and type(row.get("step_in_update")) is int
@@ -508,8 +544,8 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
                 "optimizer receipts are corrupt")
 
     update_rows = updates if type(updates) is list else []
-    require(len(update_rows) == 5, "update receipt count differs")
-    if len(update_rows) == 5:
+    require(len(update_rows) == update_limit, "update receipt count differs")
+    if len(update_rows) == update_limit:
         for index, row in enumerate(update_rows, 1):
             budget = row.get("budget") if type(row) is dict else None
             valid = (type(row) is dict and type(row.get("epoch")) is int
@@ -534,8 +570,8 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
                 break
 
     checkpoint_rows = checkpoints if type(checkpoints) is list else []
-    require(len(checkpoint_rows) == 6, "checkpoint receipt count differs")
-    if len(checkpoint_rows) == 6 and type(artifact_hashes) is dict:
+    require(len(checkpoint_rows) == update_limit + 1, "checkpoint receipt count differs")
+    if len(checkpoint_rows) == update_limit + 1 and type(artifact_hashes) is dict:
         for index, row in enumerate(checkpoint_rows):
             name = f"u{index:03d}.pth"
             digest = artifact_hashes.get(name)
@@ -610,7 +646,10 @@ def settle_otter_worker_exit(output_dir, exit_code):
                      "updates.jsonl", "checkpoints.jsonl")
     receipts = [_read_otter_jsonl(output / name, diagnostics) for name in receipt_names]
     artifact_hashes = {}
-    for name in [*(f"u{index:03d}.pth" for index in range(6)), "final.pth"]:
+    dose = (OTTER_V3_OWNER_BUDGET if output.parent.name == "otter_bounded_ppo_v3"
+            else OTTER_OWNER_BUDGET)
+    for name in [*(f"u{index:03d}.pth" for index in range(dose["updates"] + 1)),
+                 "final.pth"]:
         try:
             artifact_hashes[name] = hashlib.sha256((output / name).read_bytes()).hexdigest()
         except OSError as error:
@@ -618,7 +657,8 @@ def settle_otter_worker_exit(output_dir, exit_code):
     result = validate_otter_settlement(
         summary=saved, ledger=ledger, physics=receipts[0], solves=receipts[1],
         forwards=receipts[2], optimizer=receipts[3], updates=receipts[4],
-        checkpoints=receipts[5], artifact_hashes=artifact_hashes, exit_code=exit_code)
+        checkpoints=receipts[5], artifact_hashes=artifact_hashes, exit_code=exit_code,
+        owner_budget=dose)
     diagnostics.extend(result["settlement_errors"])
     # Pure schema success is insufficient when any source file was unreadable or
     # had a corrupt tail: every durable evidence channel participates in the gate.
@@ -802,7 +842,9 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
             if protocol.get("protocol_id") in OTTER_PPO_IDS:
                 if dependency_preflight is None:
                     raise ValueError("Otter dependency preflight is required")
-                otter_deadline = OtterOwnerDeadline(owner_started_at)
+                otter_deadline = OtterOwnerDeadline(
+                    owner_started_at,
+                    wall_seconds=otter_owner_budget(protocol["protocol_id"])["wall_seconds"])
                 otter_deadline.remaining()
                 admit_otter_ppo_owner(protocol, checked, dependency_preflight)
                 install_otter_forward_budget(protocol, checked.output_dir, "parent")

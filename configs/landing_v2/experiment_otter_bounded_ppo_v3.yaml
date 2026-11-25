@@ -1,0 +1,57 @@
+version: landing-v2-otter-bounded-ppo-v3
+protocol_id: landing-v2-otter-bounded-ppo-20261126-03
+qualification: exploratory_OTTER_PROXY_TRAINING_ONLY
+output_root: outputs/landing_v2/otter_bounded_ppo_v3
+parent_checkpoint: /home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth
+parent_sha256: 1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56
+input_rms_sha256: 70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7
+input_rms_mode: frozen_parent
+control_version: route-a-support-load-v3
+control_hash: 792fe148fad786f643c11066654fcb3b7683df769f6bf8982784deb204096827
+reward_hash: cf1dd53e615edcbd0d72188a75e7c63a7e643b5806fa5c078a15d31dc9ff64a5
+reward_event_version: terminal-failure-abort-deadline-v1
+reward_event_hash: d3e1ad468d049d0f75adc25c08f03dc14160d53749f2a176c48cf2cff718ad5b
+probe_trace: /home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/evaluation/main_u020/combined_warm/trace.jsonl.gz
+probe_trace_sha256: 5fbdc57ebc111f95b0c2c54f97ca0d1170e21ffae080d7494d58a2b2f1a95b68
+profiles: [combined_warm]
+training_seeds: [42]
+num_envs: 16
+horizon: 64
+minibatch: 1024
+mini_epochs: 5
+max_updates_per_run: 20
+save_every: 1
+sim_device: cpu
+learner_device: cuda:0
+torch_threads: 1
+state_source: sensor_emulated
+schedule:
+  - {start: 1, end: 20, profile: otter_source_batched_v1}
+arms:
+  fixed: {learning_rate: 3.0e-05, lr_schedule: null, schedule_type: legacy, gamma: 0.99, tau: 0.95}
+guard:
+  stop_flight_kl: 0.03
+  stop_parent_kl: 0.15
+  first_minibatch_limits: {mu_max_error: 1.0e-05, sigma_max_error: 1.0e-06, neglogp_max_error: 1.0e-05, ratio_max_deviation: 1.0e-05}
+physics_budget: {startup_solves: 2, solves_per_step: 4, public_step_calls: 1280, native_solves: 5122, environment_samples: 81952}
+budget:
+  teacher_attempts: 0
+  bc_epochs: 0
+  training_starts: 1
+  starts_per_arm: 1
+  transitions_per_arm: 20480
+  training_transitions: 20480
+  updates_per_arm: 20
+  update_attempts: 20
+  optimizer_steps: 100
+  evaluation_episodes: 0
+  evaluation_transitions: 0
+  total_reserved_transitions: 20480
+vessel_motion:
+  profile: otter_source_batched_v1
+  manifest_path: benchmarks/landing_v2/otter_learning_inputs_v1/train/manifest.json
+  manifest_sha256: 9a2146a4a053be26c06767d44006f4ac52bef72cfb9fcd196f83fc8480ca20bd
+  scenario_ids: [w64100-i62100-d000, w64100-i62100-d045, w64100-i62100-d090, w64100-i62101-d000, w64100-i62101-d045, w64100-i62101-d090, w64101-i62100-d000, w64101-i62100-d045, w64101-i62100-d090, w64101-i62101-d000, w64101-i62101-d045, w64101-i62101-d090, w64102-i62100-d000, w64102-i62100-d045, w64102-i62100-d090, w64102-i62101-d000]
+  archive_repository: /home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-d06d3ac14e5480fbd25fa6ca95fb97a423a3e51fadc5fbcfbeae6664637991c8/candidate
+forward_budget: {parent_calls: 64, worker_calls: 3840, parent_rows: 131072, worker_rows: 7864320}
+episode_upper_bound: 20480
