@@ -2,9 +2,49 @@
 
 import json
 import argparse
+import hashlib
+import os
+import re
+import subprocess
+import sys
 import traceback
 from pathlib import Path
 from _runtime import launch_worker, bootstrap
+
+OTTER_OUTPUT = "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter067_training_entry_owner"
+OTTER_REGISTRATION = "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter067_owner_registration.json"
+OTTER_ARCHIVE = "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-d06d3ac14e5480fbd25fa6ca95fb97a423a3e51fadc5fbcfbeae6664637991c8/candidate"
+OTTER_MANIFEST = "benchmarks/landing_v2/otter_learning_inputs_v1/train/manifest.json"
+OTTER_MANIFEST_SHA = "9a2146a4a053be26c06767d44006f4ac52bef72cfb9fcd196f83fc8480ca20bd"
+OTTER_ARGV = ["--headless", "--sim-device", "cpu", "--learner-device", "cuda:0",
+               "--num-envs", "16", "--profile", "combined_warm", "--state-source",
+               "sensor_emulated", "--seed", "42", "--output-dir",
+               "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter067_training_entry_owner",
+               "--qualify-otter-entry"]
+OTTER_BUDGET = {"launches": 1, "num_envs": 16, "native_solves_max": 14,
+                "environment_samples_max": 224, "public_steps_max": 3,
+                "natural_episode_completions_max": 48, "policy_forwards": 0,
+                "optimizer_steps": 0, "training_transitions": 0,
+                "evaluation_episodes": 0, "wall_seconds": 180, "retries": 0}
+
+
+def validate_otter_entry_contract(argv, worker, registration, candidate_sha, manifest_sha):
+    """Validate the exact owner-approved 067 invocation and immutable registration."""
+    if (argv != OTTER_ARGV or worker != "1"
+            or not isinstance(candidate_sha, str)
+            or re.fullmatch(r"[0-9a-f]{40}", candidate_sha) is None
+            or manifest_sha != OTTER_MANIFEST_SHA):
+        raise ValueError("067 invocation, worker, candidate, or manifest differs")
+    expected = {"scope": "OTTER_ACTUAL_TRAINING_ENTRY_V1",
+                "candidate_sha": candidate_sha, "output_directory": OTTER_OUTPUT,
+                "archive_manifest_sha256": OTTER_MANIFEST_SHA,
+                "budget": OTTER_BUDGET, "admission": "OWNER_APPROVED"}
+    if (type(registration) is not dict or registration != expected
+            or set(registration) != set(expected)
+            or type(registration.get("budget")) is not dict
+            or any(type(value) is not int for value in registration["budget"].values())):
+        raise ValueError("067 owner registration differs")
+    return True
 
 def options(parser):
     """Expose historical pilot options and registered bounded-protocol training arms."""
@@ -25,9 +65,73 @@ def options(parser):
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--restore-only", action="store_true")
     parser.add_argument("--arm", choices=("adaptive", "fixed"))
+    parser.add_argument("--qualify-otter-entry", action="store_true")
 
 
-launch_worker("ppo", options)
+if "--qualify-otter-entry" not in sys.argv[1:]:
+    launch_worker("ppo", options)
+
+
+def _admit_otter_entry():
+    """Read and validate owner authority and archive, then exclusively reserve output."""
+    registration_path = Path(OTTER_REGISTRATION)
+    registration = json.loads(registration_path.read_text())
+    repository = Path(__file__).resolve().parents[2]
+    candidate_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repository, check=True,
+        capture_output=True, text=True).stdout.strip()
+    manifest_path = Path(OTTER_ARCHIVE) / OTTER_MANIFEST
+    raw = manifest_path.read_bytes()
+    manifest_sha = hashlib.sha256(raw).hexdigest()
+    validate_otter_entry_contract(
+        sys.argv[1:], os.environ.get("LANDING_V2_WORKER"), registration,
+        candidate_sha, manifest_sha)
+    manifest = json.loads(raw)
+    scenarios = manifest.get("scenarios")
+    scenario_ids = sorted(scenarios) if isinstance(scenarios, dict) else []
+    if (manifest.get("split") != "train" or len(scenario_ids) != 48
+            or len(set(scenario_ids)) != 48):
+        raise ValueError("067 archive is not the frozen train split")
+    output = Path(OTTER_OUTPUT)
+    if not output.parent.is_dir():
+        raise FileNotFoundError("067 output parent does not exist")
+    os.mkdir(output, 0o700)
+    spec = {"profile": "otter_source_batched_v1", "manifest_path": OTTER_MANIFEST,
+            "manifest_sha256": OTTER_MANIFEST_SHA, "scenario_ids": scenario_ids[:16],
+            "archive_repository": OTTER_ARCHIVE}
+    return registration, spec, output
+
+
+otter_registration = otter_spec = otter_output = otter_guard = None
+if "--qualify-otter-entry" in sys.argv[1:]:
+    otter_registration, otter_spec, otter_output = _admit_otter_entry()
+    from native_solve_budget_v1 import create_worker_guard
+    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
+    from otter_guarded_archive_startup_v1 import _write_json
+    otter_guard = create_worker_guard(otter_output / "solve_receipts.jsonl", 14)
+    physics_journal = PhysicsJournal(otter_output / "native_physics.jsonl")
+
+    def otter_after_launch():
+        """Require the stopped empty stage before construction and subscribe the journal."""
+        import omni.physx
+        import omni.timeline
+        import omni.usd
+        from pxr import UsdPhysics
+        timeline = omni.timeline.get_timeline_interface()
+        stage = omni.usd.get_context().get_stage()
+        scenes = 0 if stage is None else sum(
+            bool(prim.IsA(UsdPhysics.Scene)) for prim in stage.Traverse())
+        safe = not timeline.is_playing() and scenes == 0
+        _write_json(otter_output / "preconstruction.json", {
+            "timeline_playing": timeline.is_playing(), "usd_physics_scene_count": scenes,
+            "safe_for_construction": safe})
+        _write_json(otter_output / "registration.json", otter_registration)
+        if not safe:
+            raise RuntimeError("unsafe 067 preconstruction state")
+        physics_journal.subscription = omni.physx.get_physx_interface().subscribe_physics_on_step_events(
+            physics_journal.on_physics, False, 0)
+
+    after_launch = otter_after_launch
 
 
 def cuda_physics_hook():
@@ -56,25 +160,112 @@ def cuda_physics_hook():
     return journal, subscribe
 
 
-physics_journal, after_launch = cuda_physics_hook()
+if otter_guard is None:
+    physics_journal, after_launch = cuda_physics_hook()
 args = app = env = None
+
+
+def qualify_otter_entry(env, wrapper, vessel_profile, experiment, physics_journal, guard, output):
+    """Exercise the real prepared task and official wrapper within the 14-solve budget."""
+    import torch
+    from otter_guarded_archive_startup_v1 import _write_json
+    from otter_native_indexed_reset_v1 import (
+        install_capture, _phase_capture, execute_sequence, _require_counters,
+        _policy_rows, _vector, _native_value, _journal_error,
+    )
+    from quadcopter_waypoint.landing_v2.training import (
+        configure_training_profile, install_training_profile,
+    )
+    task = env.unwrapped
+    physics_journal.startup(task)
+    context = {"env": env, "wrapper": wrapper, "output": output,
+               "experiment": experiment, "recovery": experiment,
+               "physics_journal": physics_journal, "vessel_profile": vessel_profile}
+    configure_training_profile(context)
+    if context.get("vessel_binding") is not vessel_profile.binding:
+        raise ValueError("067 prepared profile identity was not retained")
+    install_training_profile(context, "otter_source_batched_v1")
+    reset = env.reset(seed=42)
+    reset_observation = reset[0] if isinstance(reset, (tuple, list)) else reset
+    _policy_rows(reset_observation)
+    _require_counters(task, physics_journal, guard, (2, 0, 2, 2, 2))
+    _write_json(output / "startup.json", {"observations": reset_observation,
+                "binding": vessel_profile.binding,
+                "construction_profile": vessel_profile.binding.get("construction_profile")})
+    installed = []
+
+    def observe(packet, fresh):
+        """Retain provider-owned install evidence for the existing provenance oracle."""
+        installed.append({"packet": _native_value(packet), "fresh": _native_value(fresh)})
+
+    restore = install_capture(task.provider, observe)
+    capture = _phase_capture(task, installed)
+
+    def write_phase(phase, evidence):
+        """Persist one existing-helper phase snapshot exclusively."""
+        _write_json(output / f"phase_{phase}.json", evidence)
+
+    failure = None
+    try:
+        actions = torch.zeros((16, 4), device=task.device)
+        execute_sequence(env, physics_journal, guard, actions, capture, write_phase)
+        _require_counters(task, physics_journal, guard, (10, 8, 10, 10, 10))
+        wrapper_reset = wrapper.reset()
+        reset_policy = wrapper_reset.get("obs", wrapper_reset.get("policy")) \
+            if isinstance(wrapper_reset, dict) else wrapper_reset
+        _policy_rows(reset_policy)
+        _require_counters(task, physics_journal, guard, (10, 8, 10, 10, 10))
+        before = physics_journal.begin_step(task)
+        returned = wrapper.step(torch.zeros((16, 4), device="cuda:0"))
+        if not isinstance(returned, (tuple, list)) or len(returned) != 4:
+            raise ValueError("official wrapper did not return four values")
+        wrapper_obs, reward, done, info = returned
+        physics_journal.end_step(task, before, True)
+        policy = wrapper_obs.get("obs", wrapper_obs.get("policy")) \
+            if isinstance(wrapper_obs, dict) else wrapper_obs
+        rows = _policy_rows(policy)
+        rewards = _vector(reward, "wrapper reward")
+        dones = _vector(done, "wrapper done", boolean=True)
+        if any(dones) or (isinstance(info, dict)
+                          and any(key in info for key in ("external_cut", "critic"))):
+            raise RuntimeError("wrapper reported termination or external policy data")
+        if str(policy.device) != "cuda:0":
+            raise RuntimeError("wrapper observation is not on cuda:0")
+        cached = task._get_observations()
+        cached_policy = cached.get("policy") if isinstance(cached, dict) else cached
+        if not torch.allclose(policy, cached_policy.to(policy.device), atol=1e-5, rtol=0.0):
+            raise RuntimeError("wrapper observation differs from cached encoder output")
+        _require_counters(task, physics_journal, guard, (14, 12, 14, 14, 14))
+        if physics_journal.public_step_calls != 3:
+            raise RuntimeError("067 public call count differs from three")
+        _write_json(output / "wrapper.json", {
+            "reset": reset_policy, "reset_device": str(reset_policy.device),
+            "step": rows, "device": str(policy.device),
+            "reward": rewards, "done": dones, "binding": vessel_profile.binding,
+            "counters": [task.sim.current_time_step_index, task._sim_step_counter,
+                         physics_journal.native_solves, guard.reserved, guard.completed]})
+        return {"run_completed": True, "FINAL_METHOD": "NOT_COMPLETE",
+                "scope": "environment/training I/O qualification"}
+    except BaseException as error:
+        failure = error
+        _write_json(output / "qualification_error.json", {
+            "error": _journal_error(error), "traceback": traceback.format_exc()})
+        raise
+    finally:
+        restore()
+        _write_json(output / "qualification_close_intent.json", {
+            "error": _journal_error(failure), "environment_close_pending": True})
 
 
 def main():
     """Use official wrappers/Runner and stock PPO; record each run's real frames and checkpoint."""
     import torch
-    import yaml
-    import copy
     from rl_games.common import env_configurations, vecenv
-    from rl_games.common.algo_observer import IsaacAlgoObserver
-    from rl_games.torch_runner import Runner
-    from isaaclab_rl.rl_games import RlGamesGpuEnv
     from quadcopter_waypoint.landing_v2.training import (
         register_agent,
         create_rlgames_wrapper,
     )
     from quadcopter_waypoint.landing_v2.vessel_training_v1 import prepare_vessel_training_profile
-    from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
     from quadcopter_waypoint.landing_v2.learning_guard import (
         load_protocol, is_bounded, is_cuda_pilot, BudgetLedger, resolved_params, source_fingerprint,
     )
@@ -86,17 +277,22 @@ def main():
         and args.sim_device == args.device == "cpu"
     )
     assert all(s in (42, 43) for s in args.training_seeds)
-    experiment = load_protocol(args.experiment)
-    recovery = is_bounded(experiment)
-    ledger = BudgetLedger(experiment) if recovery else None
-    if args.bc_init is None and experiment.get("bc_checkpoint"):
+    qualification = bool(args.qualify_otter_entry)
+    experiment = ({"vessel_motion": otter_spec,
+                   "schedule": [{"start": 1, "end": 1,
+                                 "profile": "otter_source_batched_v1"}]}
+                  if qualification else load_protocol(args.experiment))
+    recovery = True if qualification else is_bounded(experiment)
+    ledger = BudgetLedger(experiment) if recovery and not qualification else None
+    if not qualification and args.bc_init is None and experiment.get("bc_checkpoint"):
         args.bc_init = Path(experiment["bc_checkpoint"])
-    if args.variant in ("all", "bc_init") and (
+    if not qualification and args.variant in ("all", "bc_init") and (
         args.bc_init is None or not args.bc_init.is_file()
     ):
         raise ValueError("The declared BC checkpoint must exist before BC-init PPO")
     runs = []
-    variants = ("scratch", "bc_init") if args.variant == "all" else (args.variant,)
+    variants = (() if qualification else
+                (("scratch", "bc_init") if args.variant == "all" else (args.variant,)))
     vessel_profile = prepare_vessel_training_profile(
         env.unwrapped,
         experiment,
@@ -104,6 +300,16 @@ def main():
         bounded=recovery,
     )
     wrapper = create_rlgames_wrapper(env, args.learner_device)
+    if qualification:
+        return qualify_otter_entry(
+            env, wrapper, vessel_profile, experiment, physics_journal, otter_guard,
+            otter_output)
+    import copy
+    import yaml
+    from isaaclab_rl.rl_games import RlGamesGpuEnv
+    from rl_games.common.algo_observer import IsaacAlgoObserver
+    from rl_games.torch_runner import Runner
+    from quadcopter_waypoint.landing_v2.checkpoint import AGENT_CFG, FrozenPolicy
     vecenv.register(
         "IsaacRlgWrapper",
         lambda config_name, num_actors, **kwargs: RlGamesGpuEnv(
@@ -219,8 +425,12 @@ def main():
 
 result = dict(run_completed=False)
 try:
-    args, app, env = bootstrap(options, after_launch=after_launch)
-    if physics_journal:
+    if otter_guard is None:
+        args, app, env = bootstrap(options, after_launch=after_launch)
+    else:
+        args, app, env = bootstrap(options, after_launch=after_launch,
+                                   pre_solve_guard=otter_guard)
+    if physics_journal and not args.qualify_otter_entry:
         physics_journal.startup(env.unwrapped)
     result = main()
 except Exception as error:
@@ -237,6 +447,13 @@ finally:
             env.close()
     except Exception as error:
         final_errors["environment_close_error"] = str(error)
+    if args is not None and args.qualify_otter_entry:
+        try:
+            _write_json(otter_output / "environment_close.json", {
+                "close_returned": "environment_close_error" not in final_errors,
+                "error": final_errors.get("environment_close_error")})
+        except Exception as error:
+            final_errors["environment_close_receipt_error"] = str(error)
     try:
         if physics_journal:
             try:
@@ -250,10 +467,23 @@ finally:
             physics_journal.finalize(final_task, receipt_errors or None)
     except Exception as error:
         final_errors["physics_finalize_error"] = str(error)
+    if args is not None and args.qualify_otter_entry:
+        try:
+            _write_json(otter_output / "journal_finalize.json", {
+                "finalize_returned": "physics_finalize_error" not in final_errors,
+                "error": final_errors.get("physics_finalize_error")})
+        except Exception as error:
+            final_errors["journal_finalize_receipt_error"] = str(error)
     if final_errors:
         result["run_completed"] = False
     result.update(final_errors)
-    if args is not None and args.output_dir is not None:
+    if args is not None and args.qualify_otter_entry:
+        try:
+            _write_json(otter_output / "summary.json", result)
+        except Exception as error:
+            result["summary_error"] = str(error)
+    if (args is not None and args.output_dir is not None
+            and not args.qualify_otter_entry):
         try:
             args.output_dir.mkdir(parents=True, exist_ok=True)
             (args.output_dir / "summary.json").write_text(json.dumps(result, indent=2))
@@ -265,7 +495,7 @@ finally:
     except Exception as error:
         final_errors["app_close_error"] = str(error)
     try:
-        if physics_journal:
+        if physics_journal and not (args is not None and args.qualify_otter_entry):
             try:
                 final_task = env.unwrapped if env is not None else None
             except Exception:
@@ -281,7 +511,8 @@ finally:
     if final_errors:
         result["run_completed"] = False
     result.update(final_errors)
-    if args is not None and args.output_dir is not None:
+    if (args is not None and args.output_dir is not None
+            and not args.qualify_otter_entry):
         try:
             if physics_journal:
                 args.output_dir.mkdir(parents=True, exist_ok=True)
