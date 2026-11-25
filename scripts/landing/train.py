@@ -43,6 +43,7 @@ OTTER_068_ARGV = ["--headless", "--sim-device", "cpu", "--learner-device", "cuda
                    "sensor_emulated", "--seed", "42", "--output-dir", OTTER_068_OUTPUT,
                    "--qualify-otter-wrapper-causal"]
 OTTER_068_BUDGET = dict(OTTER_BUDGET)
+OTTER_069_REGISTRATION = "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json"
 
 
 def validate_otter_dependency_receipt(receipt):
@@ -249,15 +250,22 @@ def cuda_physics_hook():
     parser.add_argument("--output-dir", type=Path)
     checked, _ = parser.parse_known_args()
     if checked.experiment is None:
-        return None, None
-    from quadcopter_waypoint.landing_v2.learning_guard import load_protocol, is_cuda_pilot
+        return None, None, None
+    from quadcopter_waypoint.landing_v2.learning_guard import (
+        OTTER_PPO_ID, load_protocol, is_cuda_pilot,
+    )
     protocol = load_protocol(checked.experiment)
     if not is_cuda_pilot(protocol):
-        return None, None
+        return None, None, None
     if checked.output_dir is None:
         raise ValueError("CUDA pilot requires --output-dir")
     from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
-    journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl")
+    is_otter_ppo = protocol["protocol_id"] == OTTER_PPO_ID
+    journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl", is_otter_ppo)
+    guard = None
+    if is_otter_ppo:
+        from native_solve_budget_v1 import create_worker_guard
+        guard = create_worker_guard(checked.output_dir / "solve_receipts.jsonl", 1282)
 
     def subscribe():
         """Hold the PhysX completion subscription for the complete worker lifetime."""
@@ -265,11 +273,11 @@ def cuda_physics_hook():
         journal.subscription = get_physx_interface().subscribe_physics_on_step_events(
             journal.on_physics, False, 0)
 
-    return journal, subscribe
+    return journal, subscribe, guard
 
 
 if otter_guard is None:
-    physics_journal, after_launch = cuda_physics_hook()
+    physics_journal, after_launch, otter_guard = cuda_physics_hook()
 args = app = env = None
 
 

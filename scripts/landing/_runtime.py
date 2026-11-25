@@ -7,6 +7,117 @@ from pathlib import Path
 import subprocess
 import sys
 
+OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
+OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
+
+
+def _otter_protocol_args(extra):
+    """Load the optional protocol using only the pre-Kit argument surface."""
+    if not extra:
+        return None, None
+    parser = common_parser(extra)
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--device", default="cpu")
+    checked, _ = parser.parse_known_args()
+    if not checked.experiment:
+        return checked, None
+    from quadcopter_waypoint.landing_v2.learning_guard import load_protocol
+    return checked, load_protocol(checked.experiment)
+
+
+def validate_otter_ppo_worker(protocol, args):
+    """Bind an Otter worker to the exclusive owner receipt before Kit construction."""
+    if protocol.get("protocol_id") != OTTER_PPO_ID:
+        return False
+    receipt = Path(args.output_dir).parent / "otter_owner_start.json"
+    saved = json.loads(receipt.read_text())
+    if (saved.get("protocol_id") != OTTER_PPO_ID or saved.get("state") != "SPAWNED"
+            or saved.get("argv") != sys.argv[1:] or saved.get("consumed") is True):
+        raise ValueError("Otter worker authority is missing, mismatched, or replayed")
+    saved["consumed"] = True
+    temporary = receipt.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(saved, indent=2, allow_nan=False))
+    os.replace(temporary, receipt)
+    return True
+
+
+def admit_otter_ppo_owner(protocol, args):
+    """Validate preregistered Otter authority and persist one exclusive spawn receipt."""
+    if protocol.get("protocol_id") != OTTER_PPO_ID:
+        return False
+    registration = json.loads(OTTER_REGISTRATION.read_text())
+    required = {"candidate_sha", "protocol_sha256", "archive_manifest_sha256", "budget",
+                "entrypoint", "cwd", "argv", "admission"}
+    if set(registration) != required or registration["admission"] != "OWNER_APPROVED":
+        raise ValueError("Otter owner registration is absent or noncanonical")
+    budget = registration["budget"]
+    if type(budget) is not dict or any(type(value) is not int for value in budget.values()):
+        raise TypeError("Otter registration budgets must be strict integers")
+    if (Path(registration["entrypoint"]).resolve() != Path(sys.argv[0]).resolve()
+            or Path(registration["cwd"]).resolve() != Path.cwd().resolve()
+            or registration["argv"] != sys.argv[1:]):
+        raise ValueError("Otter registered command differs")
+    output = Path(args.output_dir)
+    receipt = output.parent / "otter_owner_start.json"
+    if output.exists() or receipt.exists() or (output.parent / "budget.json").exists():
+        raise FileExistsError("Otter output, ledger, or exclusive receipt already exists")
+    receipt.write_text(json.dumps({"protocol_id": OTTER_PPO_ID, "state": "SPAWNED",
+                                   "argv": sys.argv[1:], "consumed": False}, indent=2))
+    return True
+
+
+def install_otter_forward_budget(protocol, output_dir, role):
+    """Install a type-filtered global pre/post hook before any Otter model is built."""
+    if not protocol or protocol.get("protocol_id") != OTTER_PPO_ID:
+        return None
+    import torch
+    from rl_games.algos_torch.models import ModelA2CContinuousLogStd
+    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import OtterForwardBudget
+    limits = protocol["forward_budget"]
+    budget = OtterForwardBudget(Path(output_dir) / "forward_receipts.jsonl", role,
+                                limits[f"{role}_calls"], limits[f"{role}_rows"])
+    expected = ModelA2CContinuousLogStd.Network
+    reservations = {}
+    def reserve(module, inputs):
+        """Reserve exact input rows only for the stock top-level policy model."""
+        if type(module) is expected:
+            payload = inputs[0]
+            observation = payload.get("obs") if isinstance(payload, dict) else payload
+            budget.calls, budget.rows = __import__(
+                "quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1", fromlist=["admit_otter_forward"]
+            ).admit_otter_forward(budget.calls, budget.rows, int(observation.shape[0]),
+                                  budget.call_cap, budget.row_cap)
+            reservations[id(module)] = int(observation.shape[0])
+            budget._write("reserved", int(observation.shape[0]))
+    def returned(module, _inputs, _output):
+        """Record successful return without releasing its pre-reserved charge."""
+        if type(module) is expected:
+            budget._write("returned", reservations.pop(id(module)))
+    budget.pre_handle = torch.nn.modules.module.register_module_forward_pre_hook(reserve)
+    budget.post_handle = torch.nn.modules.module.register_module_forward_hook(returned)
+    return budget
+
+
+def settle_otter_worker_exit(output_dir, exit_code):
+    """Require exact typed Otter totals; incomplete evidence is always NOT_FULL_PASS."""
+    output = Path(output_dir)
+    summary_path = output / "summary.json"
+    try:
+        saved = json.loads(summary_path.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    expected = {"completed_updates": 5, "actual_transitions": 5120,
+                "optimizer_steps": 25, "public_step_calls": 320,
+                "native_solves": 1282, "environment_samples": 20512}
+    complete = exit_code == 0 and all(type(saved.get(k)) is int and saved[k] == v
+                                      for k, v in expected.items())
+    saved.update(worker_settled=True, run_completed=complete,
+                 final_method="FULL_PASS" if complete else "NOT_FULL_PASS")
+    if not complete:
+        saved["runtime_error"] = saved.get("runtime_error") or "Otter evidence requires REPLAN"
+    summary_path.write_text(json.dumps(saved, indent=2, allow_nan=False))
+    return saved
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "source/quadcopter_waypoint"))
 sys.path.insert(0, str(ROOT / "scripts/rl_games"))
@@ -130,7 +241,11 @@ def settle_cuda_worker_exit(output_dir, exit_code):
 
 def launch_worker(role, extra=None):
     """Admit recovery before spawning one Kit worker; require evidence because Kit may mask errors."""
+    checked, early_protocol = _otter_protocol_args(extra)
     if os.environ.get("LANDING_V2_WORKER") == "1":
+        if early_protocol and early_protocol.get("protocol_id") == OTTER_PPO_ID:
+            validate_otter_ppo_worker(early_protocol, checked)
+            install_otter_forward_budget(early_protocol, checked.output_dir, "worker")
         return False
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -146,8 +261,11 @@ def launch_worker(role, extra=None):
             prepare_recovery, source_fingerprint,
         )
 
-        protocol = load_protocol(checked.experiment) if checked.experiment else {}
+        protocol = early_protocol or {}
         if is_bounded(protocol):
+            if protocol.get("protocol_id") == OTTER_PPO_ID:
+                admit_otter_ppo_owner(protocol, checked)
+                install_otter_forward_budget(protocol, checked.output_dir, "parent")
             validate_recovery_args(checked, protocol, role)
             ledger = BudgetLedger(protocol)
             if (checked.output_dir / "summary.json").exists():
@@ -170,9 +288,13 @@ def launch_worker(role, extra=None):
     args.output_dir.mkdir(parents=True, exist_ok=True)
     environment = os.environ.copy()
     environment["LANDING_V2_WORKER"] = "1"
-    result = subprocess.run(
-        [sys.executable, sys.argv[0], *sys.argv[1:]], env=environment
-    )
+    result = subprocess.run([sys.executable, sys.argv[0], *sys.argv[1:]], env=environment,
+                            timeout=180)
+    if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
+        saved = settle_otter_worker_exit(args.output_dir, result.returncode)
+        if not saved.get("run_completed"):
+            ledger.technical_stop(saved.get("runtime_error", "Otter worker failed settlement"))
+        raise SystemExit(0 if saved.get("run_completed") else 1)
     if ledger and is_cuda_pilot(protocol):
         saved = settle_cuda_worker_exit(args.output_dir, result.returncode)
         if not saved.get("run_completed"):

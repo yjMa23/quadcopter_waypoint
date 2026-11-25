@@ -61,6 +61,39 @@ FROZEN_PROTOCOL_V3.update(version="landing-v2-cuda-learner-pilot-v3",
                           protocol_id=V3_PROTOCOL_ID,
                           output_root="outputs/landing_v2/cuda_learner_pilot_v3")
 
+OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
+FROZEN_OTTER_PPO = deepcopy(FROZEN_PROTOCOL_V3)
+FROZEN_OTTER_PPO.update(version="landing-v2-otter-bounded-ppo-v1",
+                        protocol_id=OTTER_PPO_ID,
+                        qualification="exploratory_OTTER_PROXY_TRAINING_ONLY",
+                        output_root="outputs/landing_v2/otter_bounded_ppo_v1",
+                        max_updates_per_run=5)
+FROZEN_OTTER_PPO["schedule"] = [
+    {"start": 1, "end": 5, "profile": "otter_source_batched_v1"}]
+FROZEN_OTTER_PPO["vessel_motion"] = {
+    "profile": "otter_source_batched_v1",
+    "manifest_path": "benchmarks/landing_v2/otter_learning_inputs_v1/train/manifest.json",
+    "manifest_sha256": "9a2146a4a053be26c06767d44006f4ac52bef72cfb9fcd196f83fc8480ca20bd",
+    "scenario_ids": [
+        "w64100-i62100-d000", "w64100-i62100-d045", "w64100-i62100-d090",
+        "w64100-i62101-d000", "w64100-i62101-d045", "w64100-i62101-d090",
+        "w64101-i62100-d000", "w64101-i62100-d045", "w64101-i62100-d090",
+        "w64101-i62101-d000", "w64101-i62101-d045", "w64101-i62101-d090",
+        "w64102-i62100-d000", "w64102-i62100-d045", "w64102-i62100-d090",
+        "w64102-i62101-d000"],
+    "archive_repository": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-d06d3ac14e5480fbd25fa6ca95fb97a423a3e51fadc5fbcfbeae6664637991c8/candidate",
+}
+FROZEN_OTTER_PPO["physics_budget"] = {
+    "startup_solves": 2, "solves_per_step": 4, "public_step_calls": 320,
+    "native_solves": 1282, "environment_samples": 20512}
+FROZEN_OTTER_PPO["forward_budget"] = {
+    "parent_calls": 64, "worker_calls": 960,
+    "parent_rows": 131072, "worker_rows": 1966080}
+FROZEN_OTTER_PPO["episode_upper_bound"] = 5120
+FROZEN_OTTER_PPO["budget"].update(
+    transitions_per_arm=5120, training_transitions=5120, updates_per_arm=5,
+    update_attempts=5, optimizer_steps=25, total_reserved_transitions=5120)
+
 
 def _same_typed_value(actual, expected):
     """Return whether nested protocol values and their concrete types match exactly."""
@@ -79,7 +112,8 @@ def validate_protocol(protocol):
     """Validate every frozen CUDA-pilot identity, budget, and stock-PPO parameter."""
     expected = {PROTOCOL_ID: FROZEN_PROTOCOL,
                 V2_PROTOCOL_ID: FROZEN_PROTOCOL_V2,
-                V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3}.get(protocol.get("protocol_id"))
+                V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3,
+                OTTER_PPO_ID: FROZEN_OTTER_PPO}.get(protocol.get("protocol_id"))
     if expected is None:
         raise ValueError("Unknown CUDA pilot protocol ID")
     if not _same_typed_value(protocol, expected):
@@ -94,8 +128,10 @@ def validate_args(args, protocol, role):
     validate_protocol(protocol)
     parent = Path(protocol["parent_checkpoint"])
     expected_output = (ROOT / protocol["output_root"] / "fixed").resolve()
+    expected_updates = 5 if protocol["protocol_id"] == OTTER_PPO_ID else 1
     valid = (role == "ppo" and args.device == args.sim_device == "cpu"
-             and args.learner_device == "cuda:0" and args.num_envs == 16 and args.updates == 1
+             and args.learner_device == "cuda:0" and args.num_envs == 16
+             and args.updates == expected_updates
              and args.training_seeds == [42] and args.seed == 42 and args.profile == "combined_warm"
              and args.variant == "ppo_warm_start" and args.arm == "fixed"
              and args.state_source == "sensor_emulated" and not args.video and not args.resume
@@ -220,12 +256,76 @@ def admit_physics_step(native_solves, public_step_calls):
     return True
 
 
+def admit_otter_physics_step(native_solves, public_step_calls):
+    """Admit one OTTER public step while preserving the exact native-solve equation."""
+    if (type(native_solves) is not int or type(public_step_calls) is not int
+            or native_solves != 2 + 4 * public_step_calls
+            or not 0 <= public_step_calls < 320 or native_solves + 4 > 1282):
+        raise ValueError("OTTER native-physics reservation exhausted or inconsistent")
+    return True
+
+
+def admit_otter_forward(calls, rows, batch_rows, call_cap, row_cap):
+    """Reserve one policy forward before execution and return its new typed counters."""
+    values = (calls, rows, batch_rows, call_cap, row_cap)
+    if (any(type(value) is not int for value in values) or calls < 0 or rows < 0
+            or batch_rows <= 0 or call_cap < 0 or row_cap < 0
+            or calls + 1 > call_cap or rows + batch_rows > row_cap):
+        raise ValueError("OTTER policy-forward budget exhausted or invalid")
+    return calls + 1, rows + batch_rows
+
+
+class OtterForwardBudget:
+    """Pre-admit actual stock policy forwards and durably retain consumed counters."""
+
+    def __init__(self, path, role, call_cap, row_cap):
+        """Create a monotonic role-specific forward budget receipt writer."""
+        if role not in ("parent", "worker"):
+            raise ValueError("OTTER forward role differs")
+        self.path, self.role = Path(path), role
+        self.call_cap, self.row_cap = call_cap, row_cap
+        self.calls = self.rows = 0
+
+    def install(self, model):
+        """Attach only to the configured rl_games continuous-policy network type."""
+        from rl_games.algos_torch.models import ModelA2CContinuousLogStd
+
+        expected = ModelA2CContinuousLogStd.Network
+        if type(model) is not expected:
+            raise TypeError("Unknown top-level OTTER policy model type")
+
+        def reserve(_module, inputs):
+            """Charge the observation batch before the model forward can execute."""
+            if not inputs:
+                raise ValueError("OTTER policy forward has no inputs")
+            payload = inputs[0]
+            observation = payload.get("obs") if isinstance(payload, dict) else payload
+            if not isinstance(observation, torch.Tensor) or observation.ndim < 1:
+                raise TypeError("OTTER policy forward observation differs")
+            self.calls, self.rows = admit_otter_forward(
+                self.calls, self.rows, int(observation.shape[0]), self.call_cap, self.row_cap)
+            self._write("reserved", int(observation.shape[0]))
+
+        return model.register_forward_pre_hook(reserve)
+
+    def _write(self, event, batch_rows):
+        """Append a strict receipt without performing an extra reporting forward."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        row = {"event": event, "role": self.role, "calls": self.calls,
+               "rows": self.rows, "batch_rows": batch_rows,
+               "call_cap": self.call_cap, "row_cap": self.row_cap}
+        with self.path.open("a") as stream:
+            stream.write(json.dumps(row, allow_nan=False) + "\n")
+
+
 class PhysicsJournal:
     """Observe completed native solves and persist spent increments, including failed public steps."""
 
-    def __init__(self, path):
+    def __init__(self, path, otter_ppo=False):
         """Create an empty completion journal; the callback is observational, not interception."""
         self.path, self.native_solves, self.public_step_calls, self.subscription = Path(path), 0, 0, None
+        self.otter_ppo = otter_ppo
+        self.native_limit = 1282 if otter_ppo else 258
         self.native_dt = []
         self._last_native = 0
         self._last_sdk = None
@@ -249,7 +349,8 @@ class PhysicsJournal:
 
     def begin_step(self, task):
         """Reserve the next public call and return native/SDK snapshots."""
-        admit_physics_step(self.native_solves, self.public_step_calls)
+        admission = admit_otter_physics_step if self.otter_ppo else admit_physics_step
+        admission(self.native_solves, self.public_step_calls)
         self.public_step_calls += 1
         return self.native_solves, task.sim.current_time_step_index
 
@@ -268,7 +369,7 @@ class PhysicsJournal:
                      if task is not None and self._last_sdk is not None else 0)
         self._write("final", task, self.native_solves - self._last_native, sdk_delta,
                     error is None, error=error)
-        if self.native_solves > 258:
+        if self.native_solves > self.native_limit:
             raise ValueError("CUDA pilot final native-physics consumption exceeded its budget")
 
     def _write(self, event, task, native_delta, sdk_delta, returned, error=None):

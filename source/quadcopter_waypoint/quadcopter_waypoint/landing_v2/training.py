@@ -442,6 +442,10 @@ def register_agent(runner, context):
         def train_epoch(self):
             """Delegate stock PPO, aggregate full-update diagnostics, save then stop at frozen boundaries."""
             profile = profile_at_update(self.epoch_num, context.get("experiment"))
+            if (context.get("experiment", {}).get("protocol_id")
+                    == "landing-v2-otter-bounded-ppo-20261125-01"):
+                if profile != "otter_source_batched_v1" or context.get("vessel_binding") is None:
+                    raise ValueError("Otter rollout is not bound to its archived vessel profile")
             if profile != self.current_profile:
                 install_training_profile(context, profile)
                 self.obs = self.env_reset()
