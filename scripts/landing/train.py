@@ -507,6 +507,10 @@ def qualify_otter_wrapper_causal(env, wrapper, vessel_profile, experiment,
         full = wrapper.reset()
         full_policy = policy_value(full)
         full_rows = _policy_rows(full_policy)
+        if str(full_policy.device) != "cuda:0" or not torch.isfinite(full_policy).all():
+            raise RuntimeError("full wrapper observation is not finite cuda:0 data")
+        if isinstance(full, dict) and any(key in full for key in ("states", "critic")):
+            raise RuntimeError("full wrapper observation contains privileged state")
         compare_cached(full_policy)
         _require_counters(task, physics_journal, guard, (10, 8, 10, 10, 10))
         clocks = _native_value(task.driver.clock)
