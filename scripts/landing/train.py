@@ -244,7 +244,7 @@ if "--qualify-otter-entry" in sys.argv[1:] or otter_wrapper_causal:
 
 
 def cuda_physics_hook():
-    """Create the new-protocol native completion observer before task construction."""
+    """Create the native observer and verify safe Otter task construction state."""
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--experiment", type=Path)
     parser.add_argument("--output-dir", type=Path)
@@ -268,7 +268,25 @@ def cuda_physics_hook():
         guard = create_worker_guard(checked.output_dir / "solve_receipts.jsonl", 1282)
 
     def subscribe():
-        """Hold the PhysX completion subscription for the complete worker lifetime."""
+        """Verify Otter construction state and hold the PhysX subscription."""
+        if is_otter_ppo:
+            import omni.timeline
+            import omni.usd
+            from pxr import UsdPhysics
+            from otter_guarded_archive_startup_v1 import _write_json
+            timeline = omni.timeline.get_timeline_interface()
+            stage = omni.usd.get_context().get_stage()
+            timeline_playing = timeline.is_playing()
+            scenes = 0 if stage is None else sum(
+                bool(prim.IsA(UsdPhysics.Scene)) for prim in stage.Traverse())
+            safe = not timeline_playing and scenes == 0
+            _write_json(checked.output_dir / "preconstruction.json", {
+                "timeline_playing": timeline_playing,
+                "usd_physics_scene_count": scenes,
+                "safe_for_construction": safe,
+            })
+            if not safe:
+                raise RuntimeError("unsafe 069 preconstruction state")
         from omni.physx import get_physx_interface
         journal.subscription = get_physx_interface().subscribe_physics_on_step_events(
             journal.on_physics, False, 0)
@@ -792,8 +810,9 @@ finally:
     except Exception as error:
         final_errors["app_close_error"] = str(error)
     try:
-        if physics_journal and not (args is not None and (
-                args.qualify_otter_entry or args.qualify_otter_wrapper_causal)):
+        if (physics_journal and not physics_journal.otter_ppo
+                and not (args is not None and (
+                    args.qualify_otter_entry or args.qualify_otter_wrapper_causal))):
             try:
                 final_task = env.unwrapped if env is not None else None
             except Exception:
