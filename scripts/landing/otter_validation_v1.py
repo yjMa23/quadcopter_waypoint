@@ -5,7 +5,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
+import time
+import traceback
 
 
 BASE_COMMIT = "260ff571e0e432005d9315378414db48f4902358"
@@ -20,9 +23,12 @@ U005_PATH = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/
 U005_SHA256 = "c60a0bbb6fe6fa70ec5b5b59f3a61c805a179ac841477b5c4e6f270f4776c70a"
 ACTOR_RMS_SHA256 = "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7"
 OWNER_079_SHA256 = "2e6290a02ce58fb099dbdf56387239ca2921601702d11151ed586d5aa4ad2702"
+OWNER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter081_owner_registration.json")
+U005_MODEL_SHA256 = "685e63c1a217f66133c7544b1b597448b23154554593db3e6151ef92a5dbc568"
 METHODS = ("u020", "u005", "rules")
 PHASE_LIMITS = {
-    "qualification": {"native_solves": 42, "public_calls": 10, "policy_calls": 16, "policy_rows": 32, "outer_deadline_s": 180},
+    "qualification": {"launches": 1, "attempts": 2, "native_solves": 42, "public_calls": 10,
+                      "policy_calls": 16, "policy_rows": 32, "outer_deadline_s": 180, "retries": 0},
     "formal": {"native_solves": 36002, "public_calls": 9000, "policy_calls": 6010, "policy_rows": 6050, "outer_deadline_s": 900},
 }
 
@@ -162,6 +168,77 @@ def validate_archive_inputs():
     return manifest
 
 
+def validate_owner_registration(output):
+    """Validate prospective qualification authority before importing runtime dependencies.
+
+    Args:
+        output: Canonical output directory supplied on the worker command line.
+
+    Returns:
+        The exact registered runtime contract.
+
+    Raises:
+        ValueError: If authority, source identity, invocation, or limits differ.
+    """
+    registration = json.loads(_require_sha256(
+        OWNER_REGISTRATION, os.environ.get("OTTER_QUALIFICATION_REGISTRATION_SHA256", "")).read_bytes())
+    source = Path(__file__).resolve()
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=source.parents[2], check=True,
+                          capture_output=True, text=True).stdout.strip()
+    expected_argv = ["--worker", "--headless", "--device", "cpu", "--num-envs", "1",
+                     "--profile", "combined_warm", "--state-source", "sensor_emulated",
+                     "--seed", "62200", "--output-dir", str(output)]
+    required = {"admission", "candidate_sha", "source_sha256", "manifest_sha256", "owner079_path",
+                "owner079_sha256",
+                "entrypoint", "cwd", "argv", "output_dir", "interpreter", "phase", "budget",
+                "runtime_manifest", "u005_value_rms_sha256", "deadline_unix", "owner_pid"}
+    if (type(registration) is not dict or set(registration) != required
+            or registration["admission"] != "OWNER_APPROVED"
+            or registration["candidate_sha"] != head
+            or registration["source_sha256"] != _sha256(source)
+            or registration["manifest_sha256"] != MANIFEST_SHA256
+            or registration["owner079_sha256"] != OWNER_079_SHA256
+            or not Path(registration["owner079_path"]).is_absolute()
+            or _sha256(Path(registration["owner079_path"])) != OWNER_079_SHA256
+            or registration["entrypoint"] != str(source)
+            or registration["cwd"] != str(source.parents[2])
+            or registration["argv"] != expected_argv or sys.argv[1:] != expected_argv
+            or registration["output_dir"] != str(output)
+            or registration["interpreter"] != sys.executable
+            or registration["phase"] != "qualification"
+            or registration["budget"] != PHASE_LIMITS["qualification"]
+            or type(registration["runtime_manifest"]) is not dict
+            or type(registration["u005_value_rms_sha256"]) is not str
+            or len(registration["u005_value_rms_sha256"]) != 64
+            or type(registration["owner_pid"]) is not int
+            or registration["owner_pid"] != os.getppid()
+            or type(registration["deadline_unix"]) not in (int, float)
+            or not time.time() < registration["deadline_unix"] <= time.time() + 180):
+        raise ValueError("qualification owner registration differs from actual worker facts")
+    try:
+        bytes.fromhex(registration["u005_value_rms_sha256"])
+    except ValueError as error:
+        raise ValueError("qualification value RMS digest is invalid") from error
+    if output.exists() or not output.parent.is_dir():
+        raise FileExistsError("qualification output must be a new child of an existing directory")
+    return registration
+
+
+def qualification_manifest(manifest, runtime_manifest, slots):
+    """Combine frozen runtime facts with archive-bound N1 inputs for existing adapters."""
+    combined = dict(runtime_manifest)
+    combined.update(manifest)
+    combined["schedule"] = {"qualification": slots, "formal": []}
+    combined["budget"] = {"attempts": 2, "technical": 2, "transitions": 10, "physical": 42,
+                          "formal": 0}
+    combined.setdefault("contact_audit_version", 2)
+    combined["scenarios"] = json.loads(json.dumps(manifest["scenarios"]))
+    for scenario in combined["scenarios"].values():
+        scenario["trajectory"]["path"] = str(
+            (ARCHIVE_REPOSITORY / scenario["trajectory"]["path"]).resolve())
+    return combined
+
+
 def run_qualification_slots(env, journal, slots, policy, inputs, probe):
     """Run the registered cold then warm five-step qualification probes.
 
@@ -182,42 +259,145 @@ def run_qualification_slots(env, journal, slots, policy, inputs, probe):
         if spec.get("method") != "u005" or spec.get("max_transitions") != 5:
             raise ValueError("qualification slot differs from the bounded u005 probe")
         journal.begin(spec)
-        probe(env, journal, spec, policy, profile_settings=inputs.options(spec))
-        journal.end()
+        try:
+            probe(env, journal, spec, policy, profile_settings=inputs.options(spec))
+        except BaseException:
+            raise
+        else:
+            journal.end()
 
 
 def get_runtime_components():
     """Defer all established runtime imports until an admitted worker is running."""
-    from _runtime import bootstrap
+    import torch
+    from rl_games.algos_torch.models import BaseModelNetwork, ModelA2CContinuousLogStd
+    from _runtime import bootstrap, OtterForwardHooks
     from cold_start_recovery_v1 import evaluate_slot, probe, verify_sync
     from native_solve_budget_v1 import create_worker_guard
-    from sea_deck_gap_v1 import get_runtime, load_policy
+    from method_value_v1 import load_policy, policy_identity
+    from sea_deck_gap_v1 import get_runtime
     from vessel_motion_source_v1 import VesselInputs, VesselLedger, check_vessel_sample
     from quadcopter_waypoint.landing_v2.vessel_deck_table import VesselDeckTable
+    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import (
+        OtterForwardBudget, admit_otter_forward)
 
-    return {"bootstrap": bootstrap, "evaluate_slot": evaluate_slot, "probe": probe,
+    return {"bootstrap": bootstrap, "OtterForwardHooks": OtterForwardHooks,
+            "evaluate_slot": evaluate_slot, "probe": probe,
             "verify_sync": verify_sync, "create_worker_guard": create_worker_guard,
             "get_runtime": get_runtime, "load_policy": load_policy,
             "VesselInputs": VesselInputs, "VesselLedger": VesselLedger,
-            "check_vessel_sample": check_vessel_sample, "VesselDeckTable": VesselDeckTable}
+            "check_vessel_sample": check_vessel_sample, "VesselDeckTable": VesselDeckTable,
+            "policy_identity": policy_identity, "OtterForwardBudget": OtterForwardBudget,
+            "admit_otter_forward": admit_otter_forward, "BaseModelNetwork": BaseModelNetwork,
+            "ExpectedNetwork": ModelA2CContinuousLogStd.Network, "Tensor": torch.Tensor,
+            "torch": torch}
 
 
 def worker():
-    """Enter an externally admitted qualification worker without launching formal work."""
+    """Run the one externally admitted, guarded N1 qualification and seal its evidence."""
     if os.environ.get("LANDING_V2_WORKER") != "1":
         raise RuntimeError("LANDING_V2_WORKER=1 is required")
     manifest = validate_archive_inputs()
     slots = build_validation_schedule(manifest)["qualification"]
-    # Owner admission must provide these objects after installing solve/forward guards;
-    # this entry never constructs Kit, a model, or an output before that admission.
-    admitted = os.environ.get("OTTER_QUALIFICATION_ADMITTED")
-    if admitted != "1":
-        raise RuntimeError("prospective owner qualification admission is required")
+    try:
+        output = Path(sys.argv[sys.argv.index("--output-dir") + 1])
+    except (ValueError, IndexError) as error:
+        raise ValueError("canonical qualification output argument is required") from error
+    if not output.is_absolute():
+        raise ValueError("qualification output must be absolute")
+    registration = validate_owner_registration(output)
     components = get_runtime_components()
-    args, app, env = components["bootstrap"]()
-    del args, app
-    policy, inputs, journal = components["get_runtime"](env, manifest)
-    run_qualification_slots(env, journal, slots, policy, inputs, components["probe"])
+    os.mkdir(output, 0o700)
+    guard = components["create_worker_guard"](output / "solve_receipts.jsonl", 42)
+    app = env = forward_budget = stream = audit_stream = None
+    first_error = close_error = None
+    try:
+        # The global typed hook is installed before bootstrap can construct a policy model.
+        forward_budget = components["OtterForwardBudget"](
+            output / "forward_receipts.jsonl", "worker", 16, 32)
+        hooks = components["OtterForwardHooks"](
+            forward_budget, components["BaseModelNetwork"], components["ExpectedNetwork"],
+            components["Tensor"], components["admit_otter_forward"])
+        modules = components["torch"].nn.modules.module
+        forward_budget.pre_handle = modules.register_module_forward_pre_hook(hooks.reserve)
+        forward_budget.post_handle = modules.register_module_forward_hook(
+            hooks.returned, always_call=True)
+        runtime_manifest = qualification_manifest(
+            manifest, registration["runtime_manifest"], slots)
+        inputs = components["VesselInputs"](runtime_manifest)
+        stream = (output / "events.jsonl").open("x", buffering=1)
+        audit_stream = (output / "samples.jsonl").open("x", buffering=1)
+        journal = components["VesselLedger"](
+            stream, audit_stream, {}, runtime_manifest, sample_check=inputs.check)
+
+        def subscribe():
+            """Observe completed solves from scene construction through shutdown."""
+            from omni.physx import get_physx_interface
+
+            journal.subscription = get_physx_interface().subscribe_physics_on_step_events(
+                journal.on_physics, False, 0)
+
+        args, app, env = components["bootstrap"](
+            pre_solve_guard=guard, after_launch=subscribe)
+        task = journal.task = env.unwrapped
+        components["verify_sync"](task.cold_start_sync, task.sim.current_time,
+                                  task.sim.current_time_step_index, journal.native_ticks)
+        journal.record("initialization", sync=task.cold_start_sync,
+                       physical_samples=journal.native_ticks,
+                       sdk_steps=task.sim.current_time_step_index,
+                       sdk_time_s=task.sim.current_time)
+        expected, runtime = components["get_runtime"](args, task, runtime_manifest)
+        policy_spec = {"path": str(U005_PATH), "sha256": U005_SHA256,
+                       "model_and_rms_sha256": U005_MODEL_SHA256,
+                       "value_rms_sha256": registration["u005_value_rms_sha256"]}
+        policy, identity = components["load_policy"](policy_spec, expected, ACTOR_RMS_SHA256)
+        journal.record("runtime", **runtime)
+        journal.record("policy", method="u005", **identity)
+        task.cold_start_audit = journal.audit
+        task.envelope_diagnostics = True
+        run_qualification_slots(env, journal, slots, policy, inputs, components["probe"])
+        if (components["policy_identity"](policy) != identity
+                or task.sim.current_time_step_index != journal.native_ticks):
+            raise ValueError("policy identity or native solve accounting changed")
+        journal.phase = "shutdown"
+        before_close = journal.native_ticks
+        env.close()
+        env = None
+        if journal.native_ticks != before_close or journal.reset_error:
+            raise ValueError("unexpected native solve during environment shutdown")
+        journal.record("session_end", status="PASS", attempts=2, formal="NOT_RUN",
+                       counts=dict(journal.counts))
+    except BaseException as error:
+        first_error = error
+        if stream is not None:
+            journal.record("session_end", status="ERROR", error=repr(error),
+                           traceback=traceback.format_exc(), formal="NOT_RUN")
+    finally:
+        if env is not None:
+            try:
+                env.close()
+            except BaseException as error:
+                close_error = close_error or error
+                if stream is not None:
+                    journal.record("environment_close_error", error=repr(error))
+        if stream is not None:
+            journal.subscription = None
+        for opened in (audit_stream, stream):
+            if opened is not None:
+                opened.flush()
+                os.fsync(opened.fileno())
+                opened.close()
+        if app is not None:
+            try:
+                app.close()
+            except BaseException as error:
+                close_error = close_error or error
+        if forward_budget is not None:
+            forward_budget.pre_handle.remove()
+            forward_budget.post_handle.remove()
+    if first_error is not None or close_error is not None:
+        raise RuntimeError("qualification failed; durable evidence retains actual spend") from (
+            first_error or close_error)
 
 
 def main():
