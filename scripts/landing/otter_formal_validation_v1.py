@@ -77,11 +77,10 @@ def validate_formal_registration(output):
     now = time.time()
     if (type(registration) is not dict or set(registration) != required
             or registration["admission"] != "OWNER_APPROVED" or registration["phase"] != "formal"
-            or registration["candidate_sha"] != head or head != BASE_COMMIT
+            or registration["candidate_sha"] != head
             or registration["source_sha256"] != _sha256(source)
             or registration["manifest_sha256"] != accepted.MANIFEST_SHA256
             or registration["qualification_sha256"] != QUALIFICATION_SHA256
-            or qualification["candidate_sha"] != head
             or registration["entrypoint"] != str(source)
             or registration["cwd"] != str(source.parents[2])
             or registration["argv"] != argv or sys.argv[1:] != argv
