@@ -136,7 +136,7 @@ def options(parser):
 
 if not any(flag in sys.argv[1:] for flag in
            ("--qualify-otter-entry", "--qualify-otter-wrapper-causal")):
-    launch_worker("ppo", options)
+    launch_worker("ppo", options, dependency_preflight=_otter_dependency_preflight)
 
 
 def _admit_otter_entry():

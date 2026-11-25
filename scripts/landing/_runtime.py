@@ -1,14 +1,114 @@
 """Shared local Isaac bootstrap and checked worker protocol for v2 command-line entrypoints."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
 OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
+OTTER_OWNER_BUDGET = {
+    "starts": 1, "num_envs": 16, "updates": 5, "transitions": 5120,
+    "adam_steps": 25, "public_steps": 320, "native_solves": 1282,
+    "environment_samples": 20512, "parent_forward_calls": 64,
+    "parent_forward_rows": 131072, "worker_forward_calls": 960,
+    "worker_forward_rows": 1966080, "natural_episode_completions_max": 5120,
+    "evaluation": 0, "wall_seconds": 180, "retries": 0,
+}
+
+
+def validate_otter_registration(registration, *, candidate_sha, protocol_sha256,
+                                archive_manifest_sha256, entrypoint, cwd, argv,
+                                output_dir, dependency_receipt):
+    """Return true when registration exactly matches the supplied authority facts.
+
+    The keyword arguments are independently derived repository, content, invocation,
+    path, and dependency identities. Invalid types or values fail closed.
+    """
+    facts = {
+        "candidate_sha": candidate_sha, "protocol_sha256": protocol_sha256,
+        "archive_manifest_sha256": archive_manifest_sha256, "entrypoint": entrypoint,
+        "cwd": cwd, "argv": argv, "output_dir": output_dir,
+        "dependency_receipt": dependency_receipt,
+    }
+    if type(registration) is not dict or set(registration) != {
+            *facts, "budget", "admission"}:
+        raise ValueError("Otter registration keys differ")
+    if re.fullmatch(r"[0-9a-f]{40}", candidate_sha or "") is None:
+        raise ValueError("Otter candidate SHA is invalid")
+    for value in (protocol_sha256, archive_manifest_sha256):
+        if type(value) is not str or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+            raise ValueError("Otter content digest is invalid")
+    if any(type(value) is not str or not Path(value).is_absolute()
+           for value in (entrypoint, cwd, output_dir)):
+        raise ValueError("Otter authority paths must be absolute strings")
+    if type(argv) is not list or any(type(value) is not str for value in argv):
+        raise TypeError("Otter argv must be a list of strings")
+    if (type(dependency_receipt) is not dict
+            or set(dependency_receipt) != {"version", "modules"}
+            or type(dependency_receipt.get("version")) is not str
+            or type(dependency_receipt.get("modules")) is not dict
+            or any(type(key) is not str or type(value) is not str
+                   for key, value in dependency_receipt["modules"].items())):
+        raise ValueError("Otter dependency receipt is invalid")
+    budget = registration.get("budget")
+    if (type(budget) is not dict or set(budget) != set(OTTER_OWNER_BUDGET)
+            or any(type(value) is not int for value in budget.values())):
+        raise TypeError("Otter registration budget is not exact typed integers")
+    expected = {**facts, "budget": OTTER_OWNER_BUDGET, "admission": "OWNER_APPROVED"}
+    if registration != expected:
+        raise ValueError("Otter registration differs from actual authority facts")
+    return True
+
+
+def claim_otter_receipt(path, payload):
+    """Durably create payload at path and return true, rejecting every replay."""
+    with Path(path).open("x") as stream:
+        json.dump(payload, stream, indent=2, allow_nan=False)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return True
+
+
+def _otter_authority_facts(protocol, args, dependency_preflight):
+    """Return actual authority facts for protocol and args using dependency_preflight."""
+    root = ROOT.resolve()
+    if Path.cwd().resolve() != root:
+        raise ValueError("Otter owner must run from the candidate root")
+    status = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=no"], cwd=root,
+        check=True, capture_output=True, text=True).stdout
+    if status:
+        raise ValueError("Otter candidate tracked tree is dirty")
+    candidate_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+        capture_output=True, text=True).stdout.strip()
+    protocol_path = (root / "configs/landing_v2/experiment_otter_bounded_ppo_v1.yaml").resolve()
+    if Path(args.experiment).resolve() != protocol_path:
+        raise ValueError("Otter protocol path is not canonical")
+    protocol_sha256 = hashlib.sha256(protocol_path.read_bytes()).hexdigest()
+    vessel = protocol.get("vessel_motion")
+    if type(vessel) is not dict:
+        raise ValueError("Otter vessel-motion protocol is missing")
+    manifest_path = Path(vessel["archive_repository"]).resolve() / vessel["manifest_path"]
+    archive_manifest_sha256 = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    if archive_manifest_sha256 != vessel.get("manifest_sha256"):
+        raise ValueError("Otter archive manifest differs from the frozen protocol")
+    facts = {
+        "candidate_sha": candidate_sha, "protocol_sha256": protocol_sha256,
+        "archive_manifest_sha256": archive_manifest_sha256,
+        "entrypoint": str((root / "scripts/landing/train.py").resolve()),
+        "cwd": str(root), "argv": list(sys.argv[1:]),
+        "output_dir": str(Path(args.output_dir).resolve()),
+        "dependency_receipt": dependency_preflight(),
+    }
+    if Path(sys.argv[0]).resolve() != Path(facts["entrypoint"]):
+        raise ValueError("Otter entrypoint differs from train.py")
+    return facts
 
 
 def _otter_protocol_args(extra):
@@ -25,44 +125,45 @@ def _otter_protocol_args(extra):
     return checked, load_protocol(checked.experiment)
 
 
-def validate_otter_ppo_worker(protocol, args):
+def validate_otter_ppo_worker(protocol, args, dependency_preflight):
     """Bind an Otter worker to the exclusive owner receipt before Kit construction."""
     if protocol.get("protocol_id") != OTTER_PPO_ID:
         return False
-    receipt = Path(args.output_dir).parent / "otter_owner_start.json"
-    saved = json.loads(receipt.read_text())
-    if (saved.get("protocol_id") != OTTER_PPO_ID or saved.get("state") != "SPAWNED"
-            or saved.get("argv") != sys.argv[1:] or saved.get("consumed") is True):
-        raise ValueError("Otter worker authority is missing, mismatched, or replayed")
-    saved["consumed"] = True
-    temporary = receipt.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(saved, indent=2, allow_nan=False))
-    os.replace(temporary, receipt)
+    facts = _otter_authority_facts(protocol, args, dependency_preflight)
+    registration_bytes = OTTER_REGISTRATION.read_bytes()
+    registration = json.loads(registration_bytes)
+    validate_otter_registration(registration, **facts)
+    parent = Path(args.output_dir).parent
+    owner = json.loads((parent / "otter_owner_start.json").read_text())
+    expected = {**facts, "protocol_id": OTTER_PPO_ID, "owner_pid": os.getppid(),
+                "registration_sha256": hashlib.sha256(registration_bytes).hexdigest()}
+    if owner != expected:
+        raise ValueError("Otter worker authority or parent PID differs")
+    claim_otter_receipt(parent / "otter_worker_start.json",
+                        {**facts, "protocol_id": OTTER_PPO_ID,
+                         "owner_pid": os.getppid(), "worker_pid": os.getpid(),
+                         "registration_sha256": expected["registration_sha256"]})
     return True
 
 
-def admit_otter_ppo_owner(protocol, args):
+def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     """Validate preregistered Otter authority and persist one exclusive spawn receipt."""
     if protocol.get("protocol_id") != OTTER_PPO_ID:
         return False
-    registration = json.loads(OTTER_REGISTRATION.read_text())
-    required = {"candidate_sha", "protocol_sha256", "archive_manifest_sha256", "budget",
-                "entrypoint", "cwd", "argv", "admission"}
-    if set(registration) != required or registration["admission"] != "OWNER_APPROVED":
-        raise ValueError("Otter owner registration is absent or noncanonical")
-    budget = registration["budget"]
-    if type(budget) is not dict or any(type(value) is not int for value in budget.values()):
-        raise TypeError("Otter registration budgets must be strict integers")
-    if (Path(registration["entrypoint"]).resolve() != Path(sys.argv[0]).resolve()
-            or Path(registration["cwd"]).resolve() != Path.cwd().resolve()
-            or registration["argv"] != sys.argv[1:]):
-        raise ValueError("Otter registered command differs")
+    facts = _otter_authority_facts(protocol, args, dependency_preflight)
+    registration_bytes = OTTER_REGISTRATION.read_bytes()
+    registration = json.loads(registration_bytes)
+    validate_otter_registration(registration, **facts)
     output = Path(args.output_dir)
-    receipt = output.parent / "otter_owner_start.json"
-    if output.exists() or receipt.exists() or (output.parent / "budget.json").exists():
+    owner = output.parent / "otter_owner_start.json"
+    worker = output.parent / "otter_worker_start.json"
+    if (output.exists() or owner.exists() or worker.exists()
+            or (output.parent / "budget.json").exists()):
         raise FileExistsError("Otter output, ledger, or exclusive receipt already exists")
-    receipt.write_text(json.dumps({"protocol_id": OTTER_PPO_ID, "state": "SPAWNED",
-                                   "argv": sys.argv[1:], "consumed": False}, indent=2))
+    claim_otter_receipt(owner, {**facts, "protocol_id": OTTER_PPO_ID,
+                                "owner_pid": os.getpid(),
+                                "registration_sha256": hashlib.sha256(
+                                    registration_bytes).hexdigest()})
     return True
 
 
@@ -239,12 +340,14 @@ def settle_cuda_worker_exit(output_dir, exit_code):
     return saved
 
 
-def launch_worker(role, extra=None):
+def launch_worker(role, extra=None, *, dependency_preflight=None):
     """Admit recovery before spawning one Kit worker; require evidence because Kit may mask errors."""
     checked, early_protocol = _otter_protocol_args(extra)
     if os.environ.get("LANDING_V2_WORKER") == "1":
         if early_protocol and early_protocol.get("protocol_id") == OTTER_PPO_ID:
-            validate_otter_ppo_worker(early_protocol, checked)
+            if dependency_preflight is None:
+                raise ValueError("Otter dependency preflight is required")
+            validate_otter_ppo_worker(early_protocol, checked, dependency_preflight)
             install_otter_forward_budget(early_protocol, checked.output_dir, "worker")
         return False
     parser = argparse.ArgumentParser(add_help=False)
@@ -263,10 +366,12 @@ def launch_worker(role, extra=None):
 
         protocol = early_protocol or {}
         if is_bounded(protocol):
-            if protocol.get("protocol_id") == OTTER_PPO_ID:
-                admit_otter_ppo_owner(protocol, checked)
-                install_otter_forward_budget(protocol, checked.output_dir, "parent")
             validate_recovery_args(checked, protocol, role)
+            if protocol.get("protocol_id") == OTTER_PPO_ID:
+                if dependency_preflight is None:
+                    raise ValueError("Otter dependency preflight is required")
+                admit_otter_ppo_owner(protocol, checked, dependency_preflight)
+                install_otter_forward_budget(protocol, checked.output_dir, "parent")
             ledger = BudgetLedger(protocol)
             if (checked.output_dir / "summary.json").exists():
                 raise FileExistsError("Recovery worker output already exists")
