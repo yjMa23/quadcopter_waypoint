@@ -94,6 +94,14 @@ FROZEN_OTTER_PPO["budget"].update(
     transitions_per_arm=5120, training_transitions=5120, updates_per_arm=5,
     update_attempts=5, optimizer_steps=25, total_reserved_transitions=5120)
 
+OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
+OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID)
+FROZEN_OTTER_PPO_V2 = deepcopy(FROZEN_OTTER_PPO)
+FROZEN_OTTER_PPO_V2.update(
+    version="landing-v2-otter-bounded-ppo-v2",
+    protocol_id=OTTER_PPO_V2_ID,
+    output_root="outputs/landing_v2/otter_bounded_ppo_v2")
+
 
 def _same_typed_value(actual, expected):
     """Return whether nested protocol values and their concrete types match exactly."""
@@ -113,7 +121,8 @@ def validate_protocol(protocol):
     expected = {PROTOCOL_ID: FROZEN_PROTOCOL,
                 V2_PROTOCOL_ID: FROZEN_PROTOCOL_V2,
                 V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3,
-                OTTER_PPO_ID: FROZEN_OTTER_PPO}.get(protocol.get("protocol_id"))
+                OTTER_PPO_ID: FROZEN_OTTER_PPO,
+                OTTER_PPO_V2_ID: FROZEN_OTTER_PPO_V2}.get(protocol.get("protocol_id"))
     if expected is None:
         raise ValueError("Unknown CUDA pilot protocol ID")
     if not _same_typed_value(protocol, expected):
@@ -128,7 +137,7 @@ def validate_args(args, protocol, role):
     validate_protocol(protocol)
     parent = Path(protocol["parent_checkpoint"])
     expected_output = (ROOT / protocol["output_root"] / "fixed").resolve()
-    expected_updates = 5 if protocol["protocol_id"] == OTTER_PPO_ID else 1
+    expected_updates = 5 if protocol["protocol_id"] in OTTER_PPO_IDS else 1
     valid = (role == "ppo" and args.device == args.sim_device == "cpu"
              and args.learner_device == "cuda:0" and args.num_envs == 16
              and args.updates == expected_updates

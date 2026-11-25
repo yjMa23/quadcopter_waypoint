@@ -12,7 +12,10 @@ import sys
 import time
 
 OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
+OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
+OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID)
 OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
+OTTER_V2_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter079_owner_registration.json")
 OTTER_OWNER_BUDGET = {
     "starts": 1, "num_envs": 16, "updates": 5, "transitions": 5120,
     "adam_steps": 25, "public_steps": 320, "native_solves": 1282,
@@ -21,6 +24,17 @@ OTTER_OWNER_BUDGET = {
     "worker_forward_rows": 1966080, "natural_episode_completions_max": 5120,
     "evaluation": 0, "wall_seconds": 180, "retries": 0,
 }
+
+
+def otter_authority_paths(protocol_id):
+    """Return the canonical config and registration paths for an exact Otter ID."""
+    if protocol_id == OTTER_PPO_ID:
+        return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v1.yaml",
+                OTTER_REGISTRATION)
+    if protocol_id == OTTER_PPO_V2_ID:
+        return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v2.yaml",
+                OTTER_V2_REGISTRATION)
+    raise ValueError("Unknown Otter protocol ID")
 
 
 class OtterOwnerDeadline:
@@ -138,7 +152,8 @@ def _otter_authority_facts(protocol, args, dependency_preflight):
     candidate_sha = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=root, check=True,
         capture_output=True, text=True).stdout.strip()
-    protocol_path = (root / "configs/landing_v2/experiment_otter_bounded_ppo_v1.yaml").resolve()
+    protocol_path, _ = otter_authority_paths(protocol.get("protocol_id"))
+    protocol_path = protocol_path.resolve()
     if Path(args.experiment).resolve() != protocol_path:
         raise ValueError("Otter protocol path is not canonical")
     protocol_sha256 = hashlib.sha256(protocol_path.read_bytes()).hexdigest()
@@ -178,21 +193,23 @@ def _otter_protocol_args(extra):
 
 def validate_otter_ppo_worker(protocol, args, dependency_preflight):
     """Bind an Otter worker to the exclusive owner receipt before Kit construction."""
-    if protocol.get("protocol_id") != OTTER_PPO_ID:
+    protocol_id = protocol.get("protocol_id")
+    if protocol_id not in OTTER_PPO_IDS:
         return False
+    _, registration_path = otter_authority_paths(protocol_id)
     output = canonical_otter_output(protocol, args.output_dir)
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
-    registration_bytes = OTTER_REGISTRATION.read_bytes()
+    registration_bytes = registration_path.read_bytes()
     registration = json.loads(registration_bytes)
     validate_otter_registration(registration, **facts)
     parent = output.parent
     owner = json.loads((parent / "otter_owner_start.json").read_text())
-    expected = {**facts, "protocol_id": OTTER_PPO_ID, "owner_pid": os.getppid(),
+    expected = {**facts, "protocol_id": protocol_id, "owner_pid": os.getppid(),
                 "registration_sha256": hashlib.sha256(registration_bytes).hexdigest()}
     if owner != expected:
         raise ValueError("Otter worker authority or parent PID differs")
     claim_otter_receipt(parent / "otter_worker_start.json",
-                        {**facts, "protocol_id": OTTER_PPO_ID,
+                        {**facts, "protocol_id": protocol_id,
                          "owner_pid": os.getppid(), "worker_pid": os.getpid(),
                          "registration_sha256": expected["registration_sha256"]})
     return True
@@ -200,11 +217,13 @@ def validate_otter_ppo_worker(protocol, args, dependency_preflight):
 
 def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     """Validate preregistered Otter authority and persist one exclusive spawn receipt."""
-    if protocol.get("protocol_id") != OTTER_PPO_ID:
+    protocol_id = protocol.get("protocol_id")
+    if protocol_id not in OTTER_PPO_IDS:
         return False
+    _, registration_path = otter_authority_paths(protocol_id)
     output = canonical_otter_output(protocol, args.output_dir)
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
-    registration_bytes = OTTER_REGISTRATION.read_bytes()
+    registration_bytes = registration_path.read_bytes()
     registration = json.loads(registration_bytes)
     validate_otter_registration(registration, **facts)
     owner = output.parent / "otter_owner_start.json"
@@ -216,7 +235,7 @@ def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     if (output.exists() or owner.exists() or worker.exists()
             or (output.parent / "budget.json").exists()):
         raise FileExistsError("Otter output, ledger, or exclusive receipt already exists")
-    claim_otter_receipt(owner, {**facts, "protocol_id": OTTER_PPO_ID,
+    claim_otter_receipt(owner, {**facts, "protocol_id": protocol_id,
                                 "owner_pid": os.getpid(),
                                 "registration_sha256": hashlib.sha256(
                                     registration_bytes).hexdigest()})
@@ -274,7 +293,7 @@ class OtterForwardHooks:
 
 def install_otter_forward_budget(protocol, output_dir, role):
     """Install a type-filtered global pre/post hook before any Otter model is built."""
-    if not protocol or protocol.get("protocol_id") != OTTER_PPO_ID:
+    if not protocol or protocol.get("protocol_id") not in OTTER_PPO_IDS:
         return None
     import torch
     from rl_games.algos_torch.models import BaseModelNetwork, ModelA2CContinuousLogStd
@@ -756,7 +775,7 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
     owner_started_at = time.monotonic()
     checked, early_protocol = _otter_protocol_args(extra)
     if os.environ.get("LANDING_V2_WORKER") == "1":
-        if early_protocol and early_protocol.get("protocol_id") == OTTER_PPO_ID:
+        if early_protocol and early_protocol.get("protocol_id") in OTTER_PPO_IDS:
             if dependency_preflight is None:
                 raise ValueError("Otter dependency preflight is required")
             validate_otter_ppo_worker(early_protocol, checked, dependency_preflight)
@@ -780,7 +799,7 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
         protocol = early_protocol or {}
         if is_bounded(protocol):
             validate_recovery_args(checked, protocol, role)
-            if protocol.get("protocol_id") == OTTER_PPO_ID:
+            if protocol.get("protocol_id") in OTTER_PPO_IDS:
                 if dependency_preflight is None:
                     raise ValueError("Otter dependency preflight is required")
                 otter_deadline = OtterOwnerDeadline(owner_started_at)
@@ -820,7 +839,7 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
         else:
             result = subprocess.run(worker_argv, env=environment, timeout=180)
     except Exception as error:
-        if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
+        if ledger and protocol.get("protocol_id") in OTTER_PPO_IDS:
             # subprocess.run has already killed and reaped a timed-out child. Once
             # owner admission occurred, durable partial work must still be charged.
             try:
@@ -842,7 +861,7 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
         if otter_deadline:
             raise SystemExit(1)
         raise
-    if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
+    if ledger and protocol.get("protocol_id") in OTTER_PPO_IDS:
         saved = None
         try:
             otter_deadline.remaining()

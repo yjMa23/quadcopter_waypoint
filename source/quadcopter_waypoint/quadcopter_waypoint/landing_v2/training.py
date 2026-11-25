@@ -80,7 +80,9 @@ def configure_training_profile(context):
     if "offline_parent_probe" in context:
         experiment = context.get("experiment", {})
         if (context["offline_parent_probe"] is not True
-                or experiment.get("protocol_id") != "landing-v2-otter-bounded-ppo-20261125-01"
+                or experiment.get("protocol_id") not in (
+                    "landing-v2-otter-bounded-ppo-20261125-01",
+                    "landing-v2-otter-bounded-ppo-20261125-02")
                 or experiment.get("vessel_motion", {}).get("profile") != "otter_source_batched_v1"
                 or context.get("recovery") is not experiment
                 or context.get("probe") is None
@@ -254,7 +256,9 @@ def register_agent(runner, context):
                 limits = (context["experiment"]["guard"]["first_minibatch_limits"]
                           if context["experiment"].get("protocol_id") in (
                               "landing-v2-cuda-learner-pilot-20261124-02",
-                              "landing-v2-cuda-learner-pilot-20261124-03") else None)
+                              "landing-v2-cuda-learner-pilot-20261124-03",
+                              "landing-v2-otter-bounded-ppo-20261125-01",
+                              "landing-v2-otter-bounded-ppo-20261125-02") else None)
                 self.first_minibatch = first_minibatch_evidence(input_dict, output, limits)
                 self.first_minibatch["input_rms_sha256"] = self.assert_input_rms()
 
@@ -455,7 +459,8 @@ def register_agent(runner, context):
             """Delegate stock PPO, aggregate full-update diagnostics, save then stop at frozen boundaries."""
             profile = profile_at_update(self.epoch_num, context.get("experiment"))
             if (context.get("experiment", {}).get("protocol_id")
-                    == "landing-v2-otter-bounded-ppo-20261125-01"):
+                    in ("landing-v2-otter-bounded-ppo-20261125-01",
+                        "landing-v2-otter-bounded-ppo-20261125-02")):
                 if profile != "otter_source_batched_v1" or context.get("vessel_binding") is None:
                     raise ValueError("Otter rollout is not bound to its archived vessel profile")
             if profile != self.current_profile:

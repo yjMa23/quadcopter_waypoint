@@ -252,7 +252,7 @@ def cuda_physics_hook():
     if checked.experiment is None:
         return None, None, None
     from quadcopter_waypoint.landing_v2.learning_guard import (
-        OTTER_PPO_ID, load_protocol, is_cuda_pilot,
+        OTTER_PPO_ID, OTTER_PPO_V2_ID, load_protocol, is_cuda_pilot,
     )
     protocol = load_protocol(checked.experiment)
     if not is_cuda_pilot(protocol):
@@ -260,7 +260,7 @@ def cuda_physics_hook():
     if checked.output_dir is None:
         raise ValueError("CUDA pilot requires --output-dir")
     from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
-    is_otter_ppo = protocol["protocol_id"] == OTTER_PPO_ID
+    is_otter_ppo = protocol["protocol_id"] in (OTTER_PPO_ID, OTTER_PPO_V2_ID)
     journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl", is_otter_ppo)
     guard = None
     if is_otter_ppo:
