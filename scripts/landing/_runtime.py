@@ -3,11 +3,13 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
 OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
@@ -19,6 +21,39 @@ OTTER_OWNER_BUDGET = {
     "worker_forward_rows": 1966080, "natural_episode_completions_max": 5120,
     "evaluation": 0, "wall_seconds": 180, "retries": 0,
 }
+
+
+class OtterOwnerDeadline:
+    """Track the immutable 180-second Otter owner deadline using a monotonic clock."""
+
+    def __init__(self, started_at, *, clock=time.monotonic):
+        """Create a deadline from a finite numeric start and an injectable clock."""
+        if (isinstance(started_at, bool) or not isinstance(started_at, (int, float))
+                or not math.isfinite(started_at)):
+            raise TypeError("Otter deadline start must be a finite number")
+        self.deadline = started_at + OTTER_OWNER_BUDGET["wall_seconds"]
+        self.clock = clock
+
+    def remaining(self, reserve=0.0):
+        """Return usable seconds after reserve, raising when the deadline is exhausted."""
+        if (isinstance(reserve, bool) or not isinstance(reserve, (int, float))
+                or not math.isfinite(reserve)):
+            raise TypeError("Otter deadline reserve must be a finite number")
+        if reserve < 0:
+            raise ValueError("Otter deadline reserve cannot be negative")
+        current = self.clock()
+        if (isinstance(current, bool) or not isinstance(current, (int, float))
+                or not math.isfinite(current)):
+            raise TypeError("Otter deadline clock must return a finite number")
+        remaining = self.deadline - current - reserve
+        if remaining <= 0:
+            raise TimeoutError("Otter owner deadline exhausted")
+        return remaining
+
+
+def run_otter_worker(argv, environment, deadline, *, run=subprocess.run):
+    """Run one Otter worker with two seconds reserved for fail-closed settlement."""
+    return run(argv, env=environment, timeout=deadline.remaining(2.0))
 
 
 def validate_otter_registration(registration, *, candidate_sha, protocol_sha256,
@@ -157,6 +192,10 @@ def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     output = Path(args.output_dir)
     owner = output.parent / "otter_owner_start.json"
     worker = output.parent / "otter_worker_start.json"
+    if (output.exists() or owner.exists() or worker.exists()
+            or (output.parent / "budget.json").exists()):
+        raise FileExistsError("Otter output, ledger, or exclusive receipt already exists")
+    output.parent.mkdir(parents=True, exist_ok=True)
     if (output.exists() or owner.exists() or worker.exists()
             or (output.parent / "budget.json").exists()):
         raise FileExistsError("Otter output, ledger, or exclusive receipt already exists")
@@ -342,6 +381,7 @@ def settle_cuda_worker_exit(output_dir, exit_code):
 
 def launch_worker(role, extra=None, *, dependency_preflight=None):
     """Admit recovery before spawning one Kit worker; require evidence because Kit may mask errors."""
+    owner_started_at = time.monotonic()
     checked, early_protocol = _otter_protocol_args(extra)
     if os.environ.get("LANDING_V2_WORKER") == "1":
         if early_protocol and early_protocol.get("protocol_id") == OTTER_PPO_ID:
@@ -354,6 +394,7 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
     parser.add_argument("--output-dir", type=Path, required=True)
     args, _ = parser.parse_known_args()
     ledger = None
+    otter_deadline = None
     if extra:
         parser = common_parser(extra)
         parser.add_argument("--headless", action="store_true")
@@ -370,13 +411,19 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
             if protocol.get("protocol_id") == OTTER_PPO_ID:
                 if dependency_preflight is None:
                     raise ValueError("Otter dependency preflight is required")
+                otter_deadline = OtterOwnerDeadline(owner_started_at)
+                otter_deadline.remaining()
                 admit_otter_ppo_owner(protocol, checked, dependency_preflight)
                 install_otter_forward_budget(protocol, checked.output_dir, "parent")
             ledger = BudgetLedger(protocol)
             if (checked.output_dir / "summary.json").exists():
                 raise FileExistsError("Recovery worker output already exists")
             try:
+                if otter_deadline:
+                    otter_deadline.remaining()
                 prepare_recovery(protocol)
+                if otter_deadline:
+                    otter_deadline.remaining()
             except Exception as error:
                 ledger.technical_stop(error)
                 raise
@@ -393,10 +440,31 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
     args.output_dir.mkdir(parents=True, exist_ok=True)
     environment = os.environ.copy()
     environment["LANDING_V2_WORKER"] = "1"
-    result = subprocess.run([sys.executable, sys.argv[0], *sys.argv[1:]], env=environment,
-                            timeout=180)
+    worker_argv = [sys.executable, sys.argv[0], *sys.argv[1:]]
+    try:
+        if otter_deadline:
+            otter_deadline.remaining(2.0)
+            result = run_otter_worker(worker_argv, environment, otter_deadline)
+        else:
+            result = subprocess.run(worker_argv, env=environment, timeout=180)
+    except Exception as error:
+        if ledger:
+            ledger.technical_stop(error)
+        raise
     if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
-        saved = settle_otter_worker_exit(args.output_dir, result.returncode)
+        saved = None
+        try:
+            otter_deadline.remaining()
+            saved = settle_otter_worker_exit(args.output_dir, result.returncode)
+            otter_deadline.remaining()
+        except Exception as error:
+            if saved is not None:
+                saved.update(run_completed=False, final_method="NOT_FULL_PASS",
+                             runtime_error="Otter owner deadline exhausted during settlement")
+                (args.output_dir / "summary.json").write_text(
+                    json.dumps(saved, indent=2, allow_nan=False))
+            ledger.technical_stop(error)
+            raise
         if not saved.get("run_completed"):
             ledger.technical_stop(saved.get("runtime_error", "Otter worker failed settlement"))
         raise SystemExit(0 if saved.get("run_completed") else 1)
