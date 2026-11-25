@@ -309,8 +309,10 @@ def worker():
     components = get_runtime_components()
     os.mkdir(output, 0o700)
     guard = components["create_worker_guard"](output / "solve_receipts.jsonl", 42)
-    app = env = forward_budget = stream = audit_stream = None
-    first_error = close_error = None
+    app = env = forward_budget = stream = audit_stream = journal = None
+    installed_handles = []
+    errors = []
+    terminating_error = None
     try:
         # The global typed hook is installed before bootstrap can construct a policy model.
         forward_budget = components["OtterForwardBudget"](
@@ -320,8 +322,10 @@ def worker():
             components["Tensor"], components["admit_otter_forward"])
         modules = components["torch"].nn.modules.module
         forward_budget.pre_handle = modules.register_module_forward_pre_hook(hooks.reserve)
+        installed_handles.append(forward_budget.pre_handle)
         forward_budget.post_handle = modules.register_module_forward_hook(
             hooks.returned, always_call=True)
+        installed_handles.append(forward_budget.post_handle)
         runtime_manifest = qualification_manifest(
             manifest, registration["runtime_manifest"], slots)
         inputs = components["VesselInputs"](runtime_manifest)
@@ -337,8 +341,12 @@ def worker():
             journal.subscription = get_physx_interface().subscribe_physics_on_step_events(
                 journal.on_physics, False, 0)
 
+        def add_worker_argument(parser):
+            """Add the worker admission flag to the shared runtime parser."""
+            parser.add_argument("--worker", action="store_true")
+
         args, app, env = components["bootstrap"](
-            pre_solve_guard=guard, after_launch=subscribe)
+            extra=add_worker_argument, pre_solve_guard=guard, after_launch=subscribe)
         task = journal.task = env.unwrapped
         components["verify_sync"](task.cold_start_sync, task.sim.current_time,
                                   task.sim.current_time_step_index, journal.native_ticks)
@@ -351,7 +359,10 @@ def worker():
                        "model_and_rms_sha256": U005_MODEL_SHA256,
                        "value_rms_sha256": registration["u005_value_rms_sha256"]}
         policy, identity = components["load_policy"](policy_spec, expected, ACTOR_RMS_SHA256)
-        journal.record("runtime", **runtime)
+        # SDK configuration can contain historical Path-like values; numeric
+        # accounting remains unmodified and is checked separately below.
+        normalized_runtime = json.loads(json.dumps(runtime, default=str))
+        journal.record("runtime", **normalized_runtime)
         journal.record("policy", method="u005", **identity)
         task.cold_start_audit = journal.audit
         task.envelope_diagnostics = True
@@ -359,51 +370,71 @@ def worker():
         if (components["policy_identity"](policy) != identity
                 or task.sim.current_time_step_index != journal.native_ticks):
             raise ValueError("policy identity or native solve accounting changed")
+        if (journal.counts["attempts"] != 2 or journal.counts["technical"] != 2
+                or journal.counts["transitions"] != 10 or journal.counts["physical"] != 42
+                or guard.completed != 42 or guard.reserved != 42
+                or forward_budget.calls != 10 or forward_budget.rows != 10
+                or hooks.reservations):
+            raise ValueError("qualification consumption differs from registered limits")
         journal.phase = "shutdown"
-        before_close = journal.native_ticks
-        env.close()
-        env = None
-        if journal.native_ticks != before_close or journal.reset_error:
-            raise ValueError("unexpected native solve during environment shutdown")
-        journal.record("session_end", status="PASS", attempts=2, formal="NOT_RUN",
-                       counts=dict(journal.counts))
+        journal.record("qualification_result", status="NOT_PASS", attempts=2,
+                       formal="NOT_RUN", counts=dict(journal.counts))
+        stream.flush()
+        os.fsync(stream.fileno())
     except BaseException as error:
-        first_error = error
-        if stream is not None:
-            journal.record("session_end", status="ERROR", error=repr(error),
-                           traceback=traceback.format_exc(), formal="NOT_RUN")
+        errors.append((error, traceback.format_exc()))
     finally:
         if env is not None:
+            before_close = journal.native_ticks if journal is not None else None
             try:
                 env.close()
             except BaseException as error:
-                close_error = close_error or error
-                if stream is not None:
-                    journal.record("environment_close_error", error=repr(error))
+                errors.append((error, traceback.format_exc()))
+            else:
+                if journal is not None and (journal.native_ticks != before_close
+                                            or journal.reset_error):
+                    errors.append((ValueError(
+                        "unexpected native solve during environment shutdown"), ""))
         if stream is not None:
             journal.subscription = None
-        for opened in (audit_stream, stream):
-            if opened is not None:
-                opened.flush()
-                os.fsync(opened.fileno())
-                opened.close()
         if app is not None:
             try:
                 app.close()
             except BaseException as error:
-                close_error = close_error or error
-        if forward_budget is not None:
-            forward_budget.pre_handle.remove()
-            forward_budget.post_handle.remove()
-    if first_error is not None or close_error is not None:
+                errors.append((error, traceback.format_exc()))
+                if isinstance(error, SystemExit):
+                    terminating_error = error
+        for handle in installed_handles:
+            try:
+                handle.remove()
+            except BaseException as error:
+                errors.append((error, traceback.format_exc()))
+        if stream is not None and terminating_error is None:
+            if errors:
+                journal.record("session_end", status="ERROR",
+                               errors=[{"error": repr(error), "traceback": detail}
+                                       for error, detail in errors], formal="NOT_RUN")
+            else:
+                journal.record("session_end", status="PASS", attempts=2,
+                               formal="NOT_RUN", counts=dict(journal.counts))
+        for opened in (audit_stream, stream):
+            if opened is not None:
+                try:
+                    opened.flush()
+                    os.fsync(opened.fileno())
+                    opened.close()
+                except BaseException as error:
+                    errors.append((error, traceback.format_exc()))
+    if errors:
         raise RuntimeError("qualification failed; durable evidence retains actual spend") from (
-            first_error or close_error)
+            errors[0][0])
 
 
 def main():
     """Reject owner-side execution because registration and launch are external duties."""
     if "--worker" in sys.argv[1:]:
         worker()
+        return
     raise SystemExit("FINAL_METHOD: NOT_COMPLETE; external owner registration required")
 
 
