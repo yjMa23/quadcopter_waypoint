@@ -178,7 +178,7 @@ def resolved_params(protocol, arm, output):
 
 
 def offline_agent(protocol, arm, output, probe):
-    """Construct the real stock Runner/agent with spaces only; perform no environment or PPO steps."""
+    """Construct the stock agent in the explicit Otter parent-probe context without environment steps."""
     from types import SimpleNamespace
     import gym
     import numpy as np
@@ -206,6 +206,8 @@ def offline_agent(protocol, arm, output, probe):
                    output=output, bc_init=None if warm_start else ROOT / protocol["bc_checkpoint"],
                    ppo_warm_start=parent, params_before=params_before,
                    recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
+    if protocol.get("protocol_id") == OTTER_PPO_ID:
+        context["offline_parent_probe"] = True
     runner = Runner()
     register_agent(runner, context)
     runner.load(params)

@@ -76,7 +76,19 @@ def preserve_training_rng():
 
 
 def configure_training_profile(context):
-    """Validate and bind the vessel profile prepared before wrapper construction."""
+    """Validate live vessel binding or admit only the explicit Otter offline parent probe."""
+    if "offline_parent_probe" in context:
+        experiment = context.get("experiment", {})
+        if (context["offline_parent_probe"] is not True
+                or experiment.get("protocol_id") != "landing-v2-otter-bounded-ppo-20261125-01"
+                or experiment.get("vessel_motion", {}).get("profile") != "otter_source_batched_v1"
+                or context.get("recovery") is not experiment
+                or context.get("probe") is None
+                or context.get("wrapper") is not None
+                or context.get("ledger") is not None
+                or context.get("vessel_profile") is not None):
+            raise ValueError("Invalid offline Otter parent-probe context")
+        return
     spec = context.get("experiment", {}).get("vessel_motion")
     if spec is None:
         return
