@@ -23,7 +23,7 @@ U005_PATH = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/
 U005_SHA256 = "c60a0bbb6fe6fa70ec5b5b59f3a61c805a179ac841477b5c4e6f270f4776c70a"
 ACTOR_RMS_SHA256 = "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7"
 OWNER_079_SHA256 = "2e6290a02ce58fb099dbdf56387239ca2921601702d11151ed586d5aa4ad2702"
-OWNER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter081_owner_registration.json")
+OWNER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter084_owner_registration.json")
 U005_MODEL_SHA256 = "685e63c1a217f66133c7544b1b597448b23154554593db3e6151ef92a5dbc568"
 METHODS = ("u020", "u005", "rules")
 PHASE_LIMITS = {
@@ -312,7 +312,6 @@ def worker():
     app = env = forward_budget = stream = audit_stream = journal = None
     installed_handles = []
     errors = []
-    terminating_error = None
     try:
         # The global typed hook is installed before bootstrap can construct a policy model.
         forward_budget = components["OtterForwardBudget"](
@@ -404,29 +403,20 @@ def worker():
                                             or journal.reset_error):
                     errors.append((ValueError(
                         "unexpected native solve during environment shutdown"), ""))
-        if stream is not None:
-            journal.subscription = None
-        if app is not None:
+        if journal is not None:
             try:
-                app.close()
+                journal.subscription = None
             except BaseException as error:
                 errors.append((error, traceback.format_exc()))
-                if isinstance(error, SystemExit):
-                    terminating_error = error
         for handle in installed_handles:
             try:
                 handle.remove()
             except BaseException as error:
                 errors.append((error, traceback.format_exc()))
-        if stream is not None:
+        if journal is not None:
             try:
-                if errors or terminating_error is not None:
-                    journal.record("session_end", status="ERROR",
-                                   errors=[{"error": repr(error), "traceback": detail}
-                                           for error, detail in errors], formal="NOT_RUN")
-                else:
-                    journal.record("session_end", status="PENDING_OWNER", attempts=2,
-                                   formal="NOT_RUN", counts=dict(journal.counts))
+                journal.record("session_end", status="PENDING_OWNER", attempts=2,
+                               formal="NOT_RUN", counts=dict(journal.counts))
             except BaseException as error:
                 errors.append((error, traceback.format_exc()))
         for opened in (audit_stream, stream):
@@ -439,7 +429,7 @@ def worker():
                         errors.append((error, traceback.format_exc()))
     if not errors:
         receipt = {
-            "status": "CLOSED_AWAITING_OWNER", "formal": "NOT_RUN",
+            "status": "CLOSED_AWAITING_SDK_EXIT", "formal": "NOT_RUN",
             "counts": dict(journal.counts), "native_solves": guard.completed,
             "forward_calls": forward_budget.calls, "forward_rows": forward_budget.rows,
         }
@@ -457,6 +447,11 @@ def worker():
                     completion.close()
                 except BaseException as error:
                     errors.append((error, traceback.format_exc()))
+    if not errors:
+        try:
+            app.close()
+        except BaseException as error:
+            errors.append((error, traceback.format_exc()))
     if errors:
         raise RuntimeError("qualification failed; durable evidence retains actual spend") from (
             errors[0][0])
