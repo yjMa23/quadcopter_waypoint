@@ -45,6 +45,11 @@ def _require_sha256(path, expected):
     return path
 
 
+def _error_detail(operation, error):
+    """Return stable text identifying a failed operation and its exception."""
+    return f"{operation}: {type(error).__name__}: {error!r}"
+
+
 def build_validation_schedule(manifest):
     """Validate the development split and return its exact qualification/formal slots.
 
@@ -321,10 +326,10 @@ def worker():
             components["Tensor"], components["admit_otter_forward"])
         modules = components["torch"].nn.modules.module
         forward_budget.pre_handle = modules.register_module_forward_pre_hook(hooks.reserve)
-        installed_handles.append(forward_budget.pre_handle)
+        installed_handles.append(("pre_hook_remove", forward_budget.pre_handle))
         forward_budget.post_handle = modules.register_module_forward_hook(
             hooks.returned, always_call=True)
-        installed_handles.append(forward_budget.post_handle)
+        installed_handles.append(("post_hook_remove", forward_budget.post_handle))
         runtime_manifest = qualification_manifest(
             manifest, registration["runtime_manifest"], slots)
         inputs = components["VesselInputs"](runtime_manifest)
@@ -390,43 +395,48 @@ def worker():
         audit_stream.flush()
         os.fsync(audit_stream.fileno())
     except BaseException as error:
-        errors.append((error, traceback.format_exc()))
+        errors.append(("qualification", error, traceback.format_exc()))
     finally:
         if env is not None:
             before_close = journal.native_ticks if journal is not None else None
             try:
                 env.close()
             except BaseException as error:
-                errors.append((error, traceback.format_exc()))
+                errors.append(("environment_close", error, traceback.format_exc()))
             else:
                 if journal is not None and (journal.native_ticks != before_close
                                             or journal.reset_error):
-                    errors.append((ValueError(
+                    errors.append(("environment_close_accounting", ValueError(
                         "unexpected native solve during environment shutdown"), ""))
         if journal is not None:
             try:
                 journal.subscription = None
             except BaseException as error:
-                errors.append((error, traceback.format_exc()))
-        for handle in installed_handles:
+                errors.append(("subscription_cleanup", error, traceback.format_exc()))
+        for operation, handle in installed_handles:
             try:
                 handle.remove()
             except BaseException as error:
-                errors.append((error, traceback.format_exc()))
+                errors.append((operation, error, traceback.format_exc()))
         if journal is not None:
             try:
                 journal.record("session_end", status="PENDING_OWNER", attempts=2,
-                               formal="NOT_RUN", counts=dict(journal.counts))
+                               formal="NOT_RUN", counts=dict(journal.counts),
+                               errors=[_error_detail(operation, error)
+                                       for operation, error, _ in errors])
             except BaseException as error:
-                errors.append((error, traceback.format_exc()))
-        for opened in (audit_stream, stream):
+                errors.append(("session_end_write", error, traceback.format_exc()))
+        for stream_name, opened in (("samples", audit_stream), ("events", stream)):
             if opened is not None:
-                for operation in (opened.flush, lambda opened=opened: os.fsync(opened.fileno()),
-                                  opened.close):
+                operations = ((f"{stream_name}_flush", opened.flush),
+                              (f"{stream_name}_fsync",
+                               lambda opened=opened: os.fsync(opened.fileno())),
+                              (f"{stream_name}_close", opened.close))
+                for operation_name, operation in operations:
                     try:
                         operation()
                     except BaseException as error:
-                        errors.append((error, traceback.format_exc()))
+                        errors.append((operation_name, error, traceback.format_exc()))
     if not errors:
         receipt = {
             "status": "CLOSED_AWAITING_SDK_EXIT", "formal": "NOT_RUN",
@@ -436,25 +446,29 @@ def worker():
         completion = None
         try:
             completion = (output / "completion.json").open("x")
-            completion.write(json.dumps(receipt, sort_keys=True) + "\n")
-            completion.flush()
-            os.fsync(completion.fileno())
         except BaseException as error:
-            errors.append((error, traceback.format_exc()))
-        finally:
-            if completion is not None:
+            errors.append(("completion_open", error, traceback.format_exc()))
+        if completion is not None:
+            operations = (("completion_write",
+                           lambda: completion.write(json.dumps(receipt, sort_keys=True) + "\n")),
+                          ("completion_flush", completion.flush),
+                          ("completion_fsync", lambda: os.fsync(completion.fileno())),
+                          ("completion_close", completion.close))
+            for operation_name, operation in operations:
                 try:
-                    completion.close()
+                    operation()
                 except BaseException as error:
-                    errors.append((error, traceback.format_exc()))
+                    errors.append((operation_name, error, traceback.format_exc()))
     if not errors:
         try:
             app.close()
         except BaseException as error:
-            errors.append((error, traceback.format_exc()))
+            errors.append(("app_close", error, traceback.format_exc()))
     if errors:
-        raise RuntimeError("qualification failed; durable evidence retains actual spend") from (
-            errors[0][0])
+        details = "; ".join(_error_detail(operation, error)
+                            for operation, error, _ in errors)
+        raise RuntimeError(
+            f"qualification failed; durable evidence retains actual spend; {details}") from errors[0][1]
 
 
 def main():
