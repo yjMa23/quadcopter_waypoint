@@ -8,15 +8,15 @@ from pathlib import Path
 import sys
 
 
-BASE_COMMIT = "87a14f640bf5f8ec1b7a6c3f50953463d0540675"
-PLAN_SHA256 = "29b05194c8f6625a9c28016c24b4e1c98772de67bd7cb8b95ef65be956e7271b"
-CHECKER_SHA256 = "625cb6f4fcf19c985bd46badb6f2e9098d52cce12c153a869668d79ef3956b28"
+BASE_COMMIT = "260ff571e0e432005d9315378414db48f4902358"
+PLAN_SHA256 = "5f00099f2050baa1b43a499f06a2f922fb8ac19e725bf6fb4408e9505d6136a3"
+CHECKER_SHA256 = "30f7c096cfdc475e5e69348434a928bd4c805c1a40d35566e9973ffb807d681a"
 ARCHIVE_REPOSITORY = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-d06d3ac14e5480fbd25fa6ca95fb97a423a3e51fadc5fbcfbeae6664637991c8/candidate")
 MANIFEST_RELATIVE = Path("benchmarks/landing_v2/otter_learning_inputs_v1/validation/manifest.json")
 MANIFEST_SHA256 = "4897052a414bfd4d7e08dc94344680ebc38ffff39a181d4d1993cd32d590078e"
 U020_PATH = Path("/home/wlsea1/quadcopter_waypoint/outputs/landing_v2/support_load_ppo_v1/fixed/u020.pth")
 U020_SHA256 = "1dc03e8b91227b6ab3c5fe60fbe347363e39e8be18b053c881f815bcd8d34b56"
-U005_PATH = ARCHIVE_REPOSITORY / "outputs/landing_v2/otter_bounded_ppo_v2/fixed/u005.pth"
+U005_PATH = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-6ab14b2bb39d6ab0aa7ca9915becb7004168bfc53ed8c831b7a08fb31b5fb752/candidate/outputs/landing_v2/otter_bounded_ppo_v2/fixed/u005.pth")
 U005_SHA256 = "c60a0bbb6fe6fa70ec5b5b59f3a61c805a179ac841477b5c4e6f270f4776c70a"
 ACTOR_RMS_SHA256 = "70cb20353f6f6d7762c0eda140ca14e027a83a20aa7cec73331f2ff4f3c7a1d7"
 OWNER_079_SHA256 = "2e6290a02ce58fb099dbdf56387239ca2921601702d11151ed586d5aa4ad2702"
@@ -100,22 +100,90 @@ def build_validation_schedule(manifest):
     return {"qualification": qualification, "formal": formal}
 
 
+def archive_bindings(manifest):
+    """Validate and return the archive's canonical validation file bindings.
+
+    Args:
+        manifest: Parsed validation archive manifest.
+
+    Returns:
+        The original canonical-relative-path to SHA-256 mapping.
+
+    Raises:
+        TypeError: If the binding schema or a digest has the wrong type.
+        ValueError: If a path escapes the validation archive or references conflict.
+    """
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("bindings"), dict):
+        raise TypeError("validation manifest bindings must be a mapping")
+    bindings = manifest["bindings"]
+    if not bindings:
+        raise ValueError("validation manifest bindings are empty")
+    for relative, digest in bindings.items():
+        if not isinstance(relative, str) or not isinstance(digest, str):
+            raise TypeError("archive paths and digests must be strings")
+        path = Path(relative)
+        if (path.is_absolute() or not path.parts or ".." in path.parts
+                or path.as_posix() != relative or len(digest) != 64):
+            raise ValueError(f"non-canonical archive binding: {relative}")
+        try:
+            bytes.fromhex(digest)
+        except ValueError as error:
+            raise ValueError(f"invalid archive digest: {relative}") from error
+        if "validation" not in path.parts:
+            raise ValueError(f"binding is outside the validation split: {relative}")
+
+    scenarios = manifest.get("scenarios")
+    if not isinstance(scenarios, dict):
+        raise TypeError("validation scenarios must be a mapping")
+    for scenario in scenarios.values():
+        if not isinstance(scenario, dict):
+            raise TypeError("scenario metadata must be a mapping")
+        for name in ("trajectory", "wave"):
+            reference = scenario.get(name)
+            if not isinstance(reference, dict) or set(reference) < {"path", "sha256"}:
+                raise ValueError(f"malformed scenario {name} binding")
+            relative, digest = reference["path"], reference["sha256"]
+            if bindings.get(relative) != digest:
+                raise ValueError(f"conflicting scenario {name} binding: {relative}")
+    for filename in ("source_manifest.json", "numerical_validation.json"):
+        if not any(Path(relative).name == filename for relative in bindings):
+            raise ValueError(f"missing required archive binding: {filename}")
+    return bindings
+
+
 def validate_archive_inputs():
-    """Hash-check the manifest and every archive binding before runtime construction."""
+    """Hash-check qualification inputs before any runtime construction."""
     manifest_path = _require_sha256(ARCHIVE_REPOSITORY / MANIFEST_RELATIVE, MANIFEST_SHA256)
     manifest = json.loads(manifest_path.read_bytes())
     build_validation_schedule(manifest)
-    for binding in manifest.get("bindings", {}).values():
-        if not isinstance(binding, dict) or set(binding) < {"path", "sha256"}:
-            raise ValueError("malformed archive binding")
-        _require_sha256(ARCHIVE_REPOSITORY / binding["path"], binding["sha256"])
-    for scenario in manifest["scenarios"].values():
-        for name in ("trajectory", "wave"):
-            binding = scenario[name]
-            _require_sha256(ARCHIVE_REPOSITORY / binding["path"], binding["sha256"])
-    _require_sha256(U020_PATH, U020_SHA256)
+    for relative, digest in archive_bindings(manifest).items():
+        _require_sha256(ARCHIVE_REPOSITORY / relative, digest)
     _require_sha256(U005_PATH, U005_SHA256)
     return manifest
+
+
+def run_qualification_slots(env, journal, slots, policy, inputs, probe):
+    """Run the registered cold then warm five-step qualification probes.
+
+    Args:
+        env: The admitted runtime environment.
+        journal: Evidence ledger retaining partial consumption on failure.
+        slots: The exact qualification slot sequence.
+        policy: The single strictly loaded u005 policy.
+        inputs: Archive-bound vessel input adapter.
+        probe: Existing startup probe callable.
+
+    Returns:
+        None after both slots complete.
+    """
+    if [slot.get("startup") for slot in slots] != ["cold", "warm"]:
+        raise ValueError("qualification slots must be ordered cold then warm")
+    for spec in slots:
+        if spec.get("method") != "u005" or spec.get("max_transitions") != 5:
+            raise ValueError("qualification slot differs from the bounded u005 probe")
+        journal.begin(spec)
+        probe(env, journal, spec, policy, profile_settings=inputs.options(spec))
+        journal.end()
 
 
 def get_runtime_components():
@@ -135,10 +203,21 @@ def get_runtime_components():
 
 
 def worker():
-    """Enter only an externally registered isolated worker; never self-register or launch."""
+    """Enter an externally admitted qualification worker without launching formal work."""
     if os.environ.get("LANDING_V2_WORKER") != "1":
         raise RuntimeError("LANDING_V2_WORKER=1 is required")
-    raise RuntimeError("prospective owner registration and evidence adapter are required")
+    manifest = validate_archive_inputs()
+    slots = build_validation_schedule(manifest)["qualification"]
+    # Owner admission must provide these objects after installing solve/forward guards;
+    # this entry never constructs Kit, a model, or an output before that admission.
+    admitted = os.environ.get("OTTER_QUALIFICATION_ADMITTED")
+    if admitted != "1":
+        raise RuntimeError("prospective owner qualification admission is required")
+    components = get_runtime_components()
+    args, app, env = components["bootstrap"]()
+    del args, app
+    policy, inputs, journal = components["get_runtime"](env, manifest)
+    run_qualification_slots(env, journal, slots, policy, inputs, components["probe"])
 
 
 def main():
