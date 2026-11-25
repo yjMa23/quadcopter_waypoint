@@ -109,8 +109,24 @@ def claim_otter_receipt(path, payload):
     return True
 
 
+def canonical_otter_output(protocol, output_dir):
+    """Return the fixed absolute Otter output path after rejecting every alias."""
+    if not isinstance(output_dir, Path) or not output_dir.is_absolute():
+        raise TypeError("Otter output must be an absolute Path")
+    output_root = protocol.get("output_root")
+    if type(output_root) is not str:
+        raise ValueError("Otter output root is invalid")
+    fixed = ROOT / output_root / "fixed"
+    # Both comparisons are required: lexical equality rejects '..' spellings,
+    # while resolved equality rejects symlinked destinations or ancestors.
+    if output_dir != fixed or output_dir.resolve() != fixed:
+        raise ValueError("Otter output path is not canonical")
+    return fixed
+
+
 def _otter_authority_facts(protocol, args, dependency_preflight):
     """Return actual authority facts for protocol and args using dependency_preflight."""
+    output = canonical_otter_output(protocol, args.output_dir)
     root = ROOT.resolve()
     if Path.cwd().resolve() != root:
         raise ValueError("Otter owner must run from the candidate root")
@@ -138,7 +154,7 @@ def _otter_authority_facts(protocol, args, dependency_preflight):
         "archive_manifest_sha256": archive_manifest_sha256,
         "entrypoint": str((root / "scripts/landing/train.py").resolve()),
         "cwd": str(root), "argv": list(sys.argv[1:]),
-        "output_dir": str(Path(args.output_dir).resolve()),
+        "output_dir": str(output),
         "dependency_receipt": dependency_preflight(),
     }
     if Path(sys.argv[0]).resolve() != Path(facts["entrypoint"]):
@@ -164,11 +180,12 @@ def validate_otter_ppo_worker(protocol, args, dependency_preflight):
     """Bind an Otter worker to the exclusive owner receipt before Kit construction."""
     if protocol.get("protocol_id") != OTTER_PPO_ID:
         return False
+    output = canonical_otter_output(protocol, args.output_dir)
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
     registration_bytes = OTTER_REGISTRATION.read_bytes()
     registration = json.loads(registration_bytes)
     validate_otter_registration(registration, **facts)
-    parent = Path(args.output_dir).parent
+    parent = output.parent
     owner = json.loads((parent / "otter_owner_start.json").read_text())
     expected = {**facts, "protocol_id": OTTER_PPO_ID, "owner_pid": os.getppid(),
                 "registration_sha256": hashlib.sha256(registration_bytes).hexdigest()}
@@ -185,11 +202,11 @@ def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     """Validate preregistered Otter authority and persist one exclusive spawn receipt."""
     if protocol.get("protocol_id") != OTTER_PPO_ID:
         return False
+    output = canonical_otter_output(protocol, args.output_dir)
     facts = _otter_authority_facts(protocol, args, dependency_preflight)
     registration_bytes = OTTER_REGISTRATION.read_bytes()
     registration = json.loads(registration_bytes)
     validate_otter_registration(registration, **facts)
-    output = Path(args.output_dir)
     owner = output.parent / "otter_owner_start.json"
     worker = output.parent / "otter_worker_start.json"
     if (output.exists() or owner.exists() or worker.exists()
@@ -206,35 +223,73 @@ def admit_otter_ppo_owner(protocol, args, dependency_preflight):
     return True
 
 
+class OtterForwardHooks:
+    """Guard stock policy forwards and persist charged return receipts."""
+
+    def __init__(self, budget, base_type, expected_type, tensor_type, admit):
+        """Store the ledger, exact runtime types, admission callback, and reservations."""
+        self.budget = budget
+        self.base_type = base_type
+        self.expected_type = expected_type
+        self.tensor_type = tensor_type
+        self.admit = admit
+        self.reservations = {}
+
+    def reserve(self, module, inputs):
+        """Charge a validated stock policy input before its model body executes."""
+        if not isinstance(module, self.base_type):
+            return
+        if type(module) is not self.expected_type:
+            raise TypeError("Unknown policy model type")
+        key = id(module)
+        if key in self.reservations:
+            raise RuntimeError("Overlapping policy forward reservation")
+        if type(inputs) is not tuple or len(inputs) != 1 or type(inputs[0]) is not dict:
+            raise TypeError("Policy forward requires one positional input dictionary")
+        observation = inputs[0].get("obs")
+        if (type(observation) is not self.tensor_type or observation.ndim != 2
+                or len(observation.shape) != 2 or type(observation.shape[0]) is not int
+                or observation.shape[0] <= 0 or observation.shape[1] != 39):
+            raise ValueError("Policy observation must be a positive batch of 39 columns")
+        rows = observation.shape[0]
+        self.budget.calls, self.budget.rows = self.admit(
+            self.budget.calls, self.budget.rows, rows,
+            self.budget.call_cap, self.budget.row_cap)
+        # Install the reservation before persistence so an I/O failure cannot
+        # permit a second forward or refund already charged counters.
+        self.reservations[key] = rows
+        self.budget._write("reserved", rows)
+
+    def returned(self, module, _inputs, output):
+        """Close one reservation as returned or failed without refunding its charge."""
+        if type(module) is not self.expected_type:
+            return
+        key = id(module)
+        if key not in self.reservations:
+            return
+        rows = self.reservations.pop(key)
+        # This records only the module return, never downstream training success.
+        self.budget._write("returned" if type(output) is dict else "failed", rows)
+
+
 def install_otter_forward_budget(protocol, output_dir, role):
     """Install a type-filtered global pre/post hook before any Otter model is built."""
     if not protocol or protocol.get("protocol_id") != OTTER_PPO_ID:
         return None
     import torch
-    from rl_games.algos_torch.models import ModelA2CContinuousLogStd
-    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import OtterForwardBudget
+    from rl_games.algos_torch.models import BaseModelNetwork, ModelA2CContinuousLogStd
+    from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import (
+        OtterForwardBudget, admit_otter_forward)
+    output = canonical_otter_output(protocol, output_dir)
     limits = protocol["forward_budget"]
-    budget = OtterForwardBudget(Path(output_dir) / "forward_receipts.jsonl", role,
+    budget = OtterForwardBudget(output / "forward_receipts.jsonl", role,
                                 limits[f"{role}_calls"], limits[f"{role}_rows"])
-    expected = ModelA2CContinuousLogStd.Network
-    reservations = {}
-    def reserve(module, inputs):
-        """Reserve exact input rows only for the stock top-level policy model."""
-        if type(module) is expected:
-            payload = inputs[0]
-            observation = payload.get("obs") if isinstance(payload, dict) else payload
-            budget.calls, budget.rows = __import__(
-                "quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1", fromlist=["admit_otter_forward"]
-            ).admit_otter_forward(budget.calls, budget.rows, int(observation.shape[0]),
-                                  budget.call_cap, budget.row_cap)
-            reservations[id(module)] = int(observation.shape[0])
-            budget._write("reserved", int(observation.shape[0]))
-    def returned(module, _inputs, _output):
-        """Record successful return without releasing its pre-reserved charge."""
-        if type(module) is expected:
-            budget._write("returned", reservations.pop(id(module)))
-    budget.pre_handle = torch.nn.modules.module.register_module_forward_pre_hook(reserve)
-    budget.post_handle = torch.nn.modules.module.register_module_forward_hook(returned)
+    hooks = OtterForwardHooks(budget, BaseModelNetwork,
+                              ModelA2CContinuousLogStd.Network, torch.Tensor,
+                              admit_otter_forward)
+    budget.pre_handle = torch.nn.modules.module.register_module_forward_pre_hook(hooks.reserve)
+    budget.post_handle = torch.nn.modules.module.register_module_forward_hook(
+        hooks.returned, always_call=True)
     return budget
 
 
