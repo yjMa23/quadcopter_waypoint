@@ -90,10 +90,15 @@ class AlignmentGatedPlanner:
         return self._base.step(action, estimate, memory, dt, now_s)
 
 
-def build_alignment_schedule(manifest):
-    """Copy the exact twelve accepted 088 slots and opt in to alignment gating."""
+def build_alignment_schedule(manifest,
+                             _build_ablation_schedule=ablation.build_ablation_schedule):
+    """Copy the exact twelve accepted 088 slots and opt in to alignment gating.
+
+    The captured builder remains the admitted 088 implementation while the worker
+    temporarily installs this sibling builder on the imported module.
+    """
     slots = []
-    for source in ablation.build_ablation_schedule(manifest):
+    for source in _build_ablation_schedule(manifest):
         spec = dict(source)
         spec["slot"] = source["slot"].rsplit("/", 1)[0] + "/u020_alignment_gated"
         spec["alignment_gate"] = True
