@@ -216,11 +216,24 @@ def qualify_otter_entry(env, wrapper, vessel_profile, experiment, physics_journa
         _policy_rows(reset_policy)
         _require_counters(task, physics_journal, guard, (10, 8, 10, 10, 10))
         before = physics_journal.begin_step(task)
-        returned = wrapper.step(torch.zeros((16, 4), device="cuda:0"))
+        step_failure = None
+        try:
+            returned = wrapper.step(torch.zeros((16, 4), device="cuda:0"))
+        except BaseException as error:
+            step_failure = error
+            raise
+        finally:
+            try:
+                # A failed public call still needs its native solve and SDK delta receipt.
+                physics_journal.end_step(task, before, step_failure is None)
+            except Exception:
+                if step_failure is None:
+                    raise
+                # Preserve the wrapper failure when receipt persistence also fails.
+                pass
         if not isinstance(returned, (tuple, list)) or len(returned) != 4:
             raise ValueError("official wrapper did not return four values")
         wrapper_obs, reward, done, info = returned
-        physics_journal.end_step(task, before, True)
         policy = wrapper_obs.get("obs", wrapper_obs.get("policy")) \
             if isinstance(wrapper_obs, dict) else wrapper_obs
         rows = _policy_rows(policy)
