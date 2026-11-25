@@ -358,7 +358,11 @@ def worker():
         policy_spec = {"path": str(U005_PATH), "sha256": U005_SHA256,
                        "model_and_rms_sha256": U005_MODEL_SHA256,
                        "value_rms_sha256": registration["u005_value_rms_sha256"]}
+        load_calls = forward_budget.calls
+        load_rows = forward_budget.rows
         policy, identity = components["load_policy"](policy_spec, expected, ACTOR_RMS_SHA256)
+        loaded_calls = forward_budget.calls
+        loaded_rows = forward_budget.rows
         # SDK configuration can contain historical Path-like values; numeric
         # accounting remains unmodified and is checked separately below.
         normalized_runtime = json.loads(json.dumps(runtime, default=str))
@@ -373,7 +377,10 @@ def worker():
         if (journal.counts["attempts"] != 2 or journal.counts["technical"] != 2
                 or journal.counts["transitions"] != 10 or journal.counts["physical"] != 42
                 or guard.completed != 42 or guard.reserved != 42
-                or forward_budget.calls != 10 or forward_budget.rows != 10
+                or loaded_calls - load_calls != 1 or loaded_rows - load_rows != 3
+                or forward_budget.calls - loaded_calls != 10
+                or forward_budget.rows - loaded_rows != 10
+                or forward_budget.calls != 11 or forward_budget.rows != 13
                 or hooks.reservations):
             raise ValueError("qualification consumption differs from registered limits")
         journal.phase = "shutdown"
@@ -381,6 +388,8 @@ def worker():
                        formal="NOT_RUN", counts=dict(journal.counts))
         stream.flush()
         os.fsync(stream.fileno())
+        audit_stream.flush()
+        os.fsync(audit_stream.fileno())
     except BaseException as error:
         errors.append((error, traceback.format_exc()))
     finally:
@@ -409,20 +418,43 @@ def worker():
                 handle.remove()
             except BaseException as error:
                 errors.append((error, traceback.format_exc()))
-        if stream is not None and terminating_error is None:
-            if errors:
-                journal.record("session_end", status="ERROR",
-                               errors=[{"error": repr(error), "traceback": detail}
-                                       for error, detail in errors], formal="NOT_RUN")
-            else:
-                journal.record("session_end", status="PASS", attempts=2,
-                               formal="NOT_RUN", counts=dict(journal.counts))
+        if stream is not None:
+            try:
+                if errors or terminating_error is not None:
+                    journal.record("session_end", status="ERROR",
+                                   errors=[{"error": repr(error), "traceback": detail}
+                                           for error, detail in errors], formal="NOT_RUN")
+                else:
+                    journal.record("session_end", status="PENDING_OWNER", attempts=2,
+                                   formal="NOT_RUN", counts=dict(journal.counts))
+            except BaseException as error:
+                errors.append((error, traceback.format_exc()))
         for opened in (audit_stream, stream):
             if opened is not None:
+                for operation in (opened.flush, lambda opened=opened: os.fsync(opened.fileno()),
+                                  opened.close):
+                    try:
+                        operation()
+                    except BaseException as error:
+                        errors.append((error, traceback.format_exc()))
+    if not errors:
+        receipt = {
+            "status": "CLOSED_AWAITING_OWNER", "formal": "NOT_RUN",
+            "counts": dict(journal.counts), "native_solves": guard.completed,
+            "forward_calls": forward_budget.calls, "forward_rows": forward_budget.rows,
+        }
+        completion = None
+        try:
+            completion = (output / "completion.json").open("x")
+            completion.write(json.dumps(receipt, sort_keys=True) + "\n")
+            completion.flush()
+            os.fsync(completion.fileno())
+        except BaseException as error:
+            errors.append((error, traceback.format_exc()))
+        finally:
+            if completion is not None:
                 try:
-                    opened.flush()
-                    os.fsync(opened.fileno())
-                    opened.close()
+                    completion.close()
                 except BaseException as error:
                     errors.append((error, traceback.format_exc()))
     if errors:
