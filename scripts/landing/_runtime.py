@@ -299,7 +299,7 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
     """Reconcile raw Otter receipts in memory and return observed consumption.
 
     All arguments must be decoded production evidence. The function fails closed,
-    but physics callback totals remain independently observable on every failure.
+    while valid receipt prefixes remain observable as conservative consumption.
     """
     errors = []
 
@@ -316,16 +316,20 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         require(type(rows) is list and bool(rows), f"{name} receipts are missing")
     require(type(artifact_hashes) is dict, "artifact hashes are missing")
     physics_rows = physics if type(physics) is list else []
-    valid_physics_counts = [row["native_solves"] for row in physics_rows
-                            if type(row) is dict
-                            and type(row.get("native_solves")) is int
-                            and row["native_solves"] >= 0]
-    native_observed = max(valid_physics_counts, default=0)
-    environment_observed = native_observed * 16
-    valid_public_counts = [row["public_step_calls"] for row in physics_rows
-                           if type(row) is dict
-                           and type(row.get("public_step_calls")) is int
-                           and row["public_step_calls"] >= 0]
+    valid_physics_counts = []
+    valid_public_counts = []
+    for row in physics_rows:
+        if (type(row) is not dict
+                or type(row.get("native_solves")) is not int
+                or row["native_solves"] < 0
+                or type(row.get("environment_samples")) is not int
+                or row["environment_samples"] != row["native_solves"] * 16
+                or type(row.get("public_step_calls")) is not int
+                or row["public_step_calls"] < 0):
+            break
+        valid_physics_counts.append(row["native_solves"])
+        valid_public_counts.append(row["public_step_calls"])
+    physics_observed = max(valid_physics_counts, default=0)
     public_observed = max(valid_public_counts, default=0)
 
     if type(summary) is dict:
@@ -405,21 +409,36 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
 
     solve_rows = solves if type(solves) is list else []
     require(len(solve_rows) == 2564, "solve receipt count differs")
-    if len(solve_rows) == 2564:
-        for index, row in enumerate(solve_rows):
-            n = index // 2 + 1
-            event = "reserve" if index % 2 == 0 else "complete"
-            valid = (type(row) is dict and row.get("event") == event
-                     and type(row.get("reserved")) is int and row["reserved"] == n
-                     and type(row.get("completed")) is int
-                     and row["completed"] == n - (event == "reserve")
-                     and type(row.get("limit")) is int and row["limit"] == 1282
-                     and type(row.get("dt")) in (int, float)
-                     and math.isfinite(row["dt"]) and row["dt"] > 0
-                     and not row.get("denied"))
-            if not valid:
-                errors.append("solve receipts are corrupt")
-                break
+    solves_reserved = 0
+    solves_completed = 0
+    reserved_dt = None
+    for row in solve_rows:
+        event = "reserve" if reserved_dt is None else "complete"
+        n = solves_reserved + 1 if event == "reserve" else solves_reserved
+        dt = row.get("dt") if type(row) is dict else None
+        valid = (type(row) is dict and row.get("event") == event
+                 and type(row.get("reserved")) is int and row["reserved"] == n
+                 and type(row.get("completed")) is int
+                 and row["completed"] == solves_completed + (event == "complete")
+                 and type(row.get("limit")) is int and row["limit"] == 1282
+                 and type(dt) in (int, float) and math.isfinite(dt)
+                 and abs(dt - 0.01) <= 1e-9 and not row.get("denied"))
+        if event == "complete":
+            valid = valid and dt == reserved_dt
+        if not valid:
+            errors.append("solve receipts are corrupt")
+            break
+        if event == "reserve":
+            solves_reserved += 1
+            reserved_dt = dt
+        else:
+            solves_completed += 1
+            reserved_dt = None
+
+    # Completion and reservation are separate evidence: an outstanding reserve
+    # is charged, but it must never be reported as a completed physics solve.
+    native_observed = max(solves_completed, physics_observed)
+    environment_observed = native_observed * 16
 
     forward_rows = forwards if type(forwards) is list else []
     role_state = {"parent": [0, 0, None], "worker": [0, 0, None]}
@@ -501,11 +520,14 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         for index, row in enumerate(checkpoint_rows):
             name = f"u{index:03d}.pth"
             digest = artifact_hashes.get(name)
+            model_digest = row.get("model") if type(row) is dict else None
             valid = (type(row) is dict and type(row.get("update")) is int
                      and row.get("update") == index
                      and row.get("checkpoint") == name
                      and type(digest) is str and re.fullmatch(r"[0-9a-f]{64}", digest)
-                     and row.get("model") == digest and row.get("sha256") == digest)
+                     and type(model_digest) is str
+                     and re.fullmatch(r"[0-9a-f]{64}", model_digest)
+                     and row.get("sha256") == digest)
             if index:
                 valid = valid and row.get("technical_pass") is True and row.get("kl_pass") is True
             else:
@@ -522,6 +544,7 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
         "run_completed": not errors,
         "settlement_errors": errors,
         "native_solves_observed": native_observed,
+        "native_solves_reserved": solves_reserved,
         "environment_physics_samples_observed": environment_observed,
         "public_step_calls": public_observed,
     }
@@ -543,7 +566,7 @@ def _read_otter_jsonl(path, diagnostics):
 
 
 def settle_otter_worker_exit(output_dir, exit_code):
-    """Load and atomically reconcile actual Otter receipts after worker exit."""
+    """Load, validate, and atomically persist Otter worker settlement evidence."""
     output = Path(output_dir)
     summary_path = output / "summary.json"
     diagnostics = []
@@ -554,6 +577,7 @@ def settle_otter_worker_exit(output_dir, exit_code):
     except (OSError, ValueError, TypeError) as error:
         saved = {"run_completed": False,
                  "runtime_error": f"Missing or corrupt worker evidence: {error}"}
+        diagnostics.append(f"Missing or corrupt summary.json: {error}")
     budget_path = output.parent / "budget.json"
     try:
         ledger = json.loads(budget_path.read_text())
@@ -577,6 +601,9 @@ def settle_otter_worker_exit(output_dir, exit_code):
         forwards=receipts[2], optimizer=receipts[3], updates=receipts[4],
         checkpoints=receipts[5], artifact_hashes=artifact_hashes, exit_code=exit_code)
     diagnostics.extend(result["settlement_errors"])
+    # Pure schema success is insufficient when any source file was unreadable or
+    # had a corrupt tail: every durable evidence channel participates in the gate.
+    result["run_completed"] = result["run_completed"] and not diagnostics
     saved.update(result, exit_code=exit_code, worker_settled=True,
                  final_method="FULL_PASS" if result["run_completed"] else "NOT_FULL_PASS")
     saved["settlement_errors"] = diagnostics
@@ -584,8 +611,8 @@ def settle_otter_worker_exit(output_dir, exit_code):
         saved["runtime_error"] = "Otter worker exit or durable evidence failed settlement"
     try:
         arm = ledger["arms"]["fixed"]
-        for key in ("native_solves_observed", "environment_physics_samples_observed",
-                    "public_step_calls"):
+        for key in ("native_solves_observed", "native_solves_reserved",
+                    "environment_physics_samples_observed", "public_step_calls"):
             prior = arm.get(key, 0)
             if type(prior) is not int or prior < 0:
                 raise ValueError(f"invalid prior {key}")
