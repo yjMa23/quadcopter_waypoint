@@ -134,6 +134,100 @@ def run_formal_slots(env, journal, slots, policies, inputs, evaluate_slot, outpu
             journal.end()
 
 
+def make_audited_evaluator(evaluate_slot, policies, identities, forward_budget, hooks,
+                           policy_identity, records):
+    """Wrap slot evaluation with model-identity and exact consumption reconciliation."""
+    frozen_identities = json.loads(json.dumps(identities))
+
+    def audited(env, journal, spec, parent_policy, output, *, evaluator_policy,
+                profile_settings):
+        """Evaluate one active slot and append evidence only after full reconciliation."""
+        method = spec["method"]
+        if (journal.active != spec or method not in policies
+                or evaluator_policy is not policies[method] or hooks.reservations
+                or journal.invoked != 0 or journal.returned != 0 or journal.terminal is not None):
+            raise ValueError("slot policy begin state is inconsistent")
+        if method == "rules":
+            if evaluator_policy != "rules":
+                raise ValueError("rules policy identity changed")
+            identity = {"baseline": "rules"}
+        else:
+            if method not in frozen_identities:
+                raise ValueError("learned slot has no frozen identity")
+            identity = json.loads(json.dumps(policy_identity(evaluator_policy)))
+            if identity != frozen_identities[method]:
+                raise ValueError("learned policy identity changed before slot")
+        before_calls, before_rows = forward_budget.calls, forward_budget.rows
+        journal.record("slot_policy_begin", slot=spec["slot"], method=method,
+                       identity=json.loads(json.dumps(identity)),
+                       invoked=journal.invoked, returned=journal.returned,
+                       forward_calls=before_calls, forward_rows=before_rows)
+        evaluate_slot(env, journal, spec, parent_policy, output,
+                      evaluator_policy=evaluator_policy,
+                      profile_settings=profile_settings)
+        transitions = journal.returned
+        calls = forward_budget.calls - before_calls
+        rows = forward_budget.rows - before_rows
+        maximum = spec["max_transitions"]
+        if (hooks.reservations or journal.invoked != transitions
+                or type(transitions) is not int or not 1 <= transitions <= maximum
+                or journal.terminal is None):
+            raise ValueError("slot terminal accounting is incomplete")
+        expected_forward = transitions if method != "rules" else 0
+        if calls != expected_forward or rows != expected_forward:
+            raise ValueError("slot forward accounting differs from its method")
+        if method != "rules" and policy_identity(evaluator_policy) != frozen_identities[method]:
+            raise ValueError("learned policy identity changed during slot")
+        record = {"slot": spec["slot"], "method": method,
+                  "identity": json.loads(json.dumps(identity)),
+                  "transitions": transitions, "forward_calls": calls,
+                  "forward_rows": rows}
+        journal.record("slot_policy_end", **json.loads(json.dumps(record)),
+                       invoked=journal.invoked, returned=journal.returned,
+                       forward_calls_before=before_calls,
+                       forward_calls_after=forward_budget.calls,
+                       forward_rows_before=before_rows,
+                       forward_rows_after=forward_budget.rows,
+                       terminal=json.loads(json.dumps(journal.terminal)))
+        records.append(record)
+
+    return audited
+
+
+def validate_formal_totals(journal, guard, forward_budget, hooks, records, slots):
+    """Validate completed formal records against actual variable-length consumption."""
+    if len(records) != 36 or len(slots) != 36 or hooks.reservations:
+        raise ValueError("formal slot evidence is incomplete")
+    seen = set()
+    transitions = learned = 0
+    for record, spec in zip(records, slots):
+        method = spec["method"]
+        count = record.get("transitions")
+        if (record.get("slot") != spec["slot"] or record.get("method") != method
+                or record["slot"] in seen or type(count) is not int
+                or not 1 <= count <= spec["max_transitions"]):
+            raise ValueError("formal slot evidence differs from schedule")
+        seen.add(record["slot"])
+        expected = count if method != "rules" else 0
+        if record.get("forward_calls") != expected or record.get("forward_rows") != expected:
+            raise ValueError("formal slot forward totals are inconsistent")
+        transitions += count
+        learned += expected
+    physical = 2 + 4 * transitions
+    counts = journal.counts
+    if (counts["attempts"] != 36 or counts["formal"] != 36 or counts["technical"] != 0
+            or counts["transitions"] != transitions or counts["physical"] != physical
+            or transitions > FORMAL_LIMITS["public_calls"]
+            or physical > FORMAL_LIMITS["native_solves"]
+            or guard.completed != physical or guard.reserved != physical
+            or (hasattr(journal, "native_ticks") and journal.native_ticks != physical)
+            or forward_budget.calls != 2 + learned
+            or forward_budget.rows != 6 + learned
+            or forward_budget.calls > FORMAL_LIMITS["policy_calls"]
+            or forward_budget.rows > FORMAL_LIMITS["policy_rows"]):
+        raise ValueError("formal aggregate accounting is inconsistent")
+
+
 def worker():
     """Run one externally admitted formal evaluation and seal provisional evidence."""
     if os.environ.get("LANDING_V2_WORKER") != "1":
@@ -205,16 +299,16 @@ def worker():
         journal.record("runtime", **json.loads(json.dumps(runtime, default=str)))
         task.cold_start_audit = journal.audit
         task.envelope_diagnostics = True
-        run_formal_slots(env, journal, slots, policies, inputs, components["evaluate_slot"], output)
+        records = []
+        audited_evaluator = make_audited_evaluator(
+            components["evaluate_slot"], policies, identities, forward_budget, hooks,
+            components["policy_identity"], records)
+        run_formal_slots(env, journal, slots, policies, inputs, audited_evaluator, output)
+        validate_formal_totals(journal, guard, forward_budget, hooks, records, slots)
         if (any(components["policy_identity"](policies[m]) != identities[m]
                 for m in ("u020", "u005")) or hooks.reservations
                 or task.planner.descent_decoupled is not False
-                or task.sim.current_time_step_index != journal.native_ticks
-                or journal.counts["attempts"] != 36 or journal.counts["formal"] != 36
-                or journal.counts["technical"] != 0 or journal.counts["transitions"] != 9000
-                or journal.counts["physical"] != 36002
-                or guard.completed != 36002 or guard.reserved != 36002
-                or forward_budget.calls != 6002 or forward_budget.rows != 6006):
+                or task.sim.current_time_step_index != journal.native_ticks):
             raise ValueError("formal consumption differs from registered limits")
         journal.phase = "shutdown"
         journal.record("formal_result", status="NOT_PASS", counts=dict(journal.counts))
