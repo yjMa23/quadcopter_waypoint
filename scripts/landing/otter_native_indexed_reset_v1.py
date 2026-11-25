@@ -98,6 +98,13 @@ def _vector(value, name, *, boolean=False):
     return items
 
 
+def _journal_error(error):
+    """Return a strict-JSON journal error record, or ``None`` when no error occurred."""
+    if error is None:
+        return None
+    return {"type": type(error).__name__, "message": str(error)}
+
+
 def _counters(task, journal, guard):
     """Read the independently maintained SDK, task, journal, and guard counters."""
     return (task.sim.current_time_step_index, task._sim_step_counter,
@@ -148,7 +155,7 @@ def execute_sequence(env, journal, guard, zero_actions, capture, write_phase):
         if not isinstance(returned, (list, tuple)) or len(returned) != 5:
             raise ValueError("env.step did not return the Gym five-tuple")
         observation, reward, terminated, truncated, _info = returned
-        journal.end_step(task, before, returned)
+        journal.end_step(task, before, True)
         _policy_rows(observation)
         _vector(reward, "reward")
         term = _vector(terminated, "termination", boolean=True)
@@ -546,7 +553,7 @@ def _main():
         "journal_finalize_pending": True, "environment_close_pending": env is not None})
     try:
         task = env.unwrapped if env is not None else None
-        journal.finalize(task, error=failure)
+        journal.finalize(task, error=_journal_error(failure))
     except BaseException as error:
         finalize_error = error
         _write_json(OUTPUT_DIRECTORY / "journal_finalize_error.json", {
