@@ -293,24 +293,314 @@ def install_otter_forward_budget(protocol, output_dir, role):
     return budget
 
 
+def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
+                              optimizer, updates, checkpoints, artifact_hashes,
+                              exit_code):
+    """Reconcile raw Otter receipts in memory and return observed consumption.
+
+    All arguments must be decoded production evidence. The function fails closed,
+    but physics callback totals remain independently observable on every failure.
+    """
+    errors = []
+
+    def require(condition, message):
+        """Record one settlement diagnostic when an invariant is false."""
+        if not condition:
+            errors.append(message)
+
+    collections = (physics, solves, forwards, optimizer, updates, checkpoints)
+    require(type(summary) is dict, "summary is not an object")
+    require(type(ledger) is dict, "ledger is not an object")
+    for name, rows in zip(("physics", "solves", "forwards", "optimizer",
+                           "updates", "checkpoints"), collections):
+        require(type(rows) is list and bool(rows), f"{name} receipts are missing")
+    require(type(artifact_hashes) is dict, "artifact hashes are missing")
+    physics_rows = physics if type(physics) is list else []
+    valid_physics_counts = [row["native_solves"] for row in physics_rows
+                            if type(row) is dict
+                            and type(row.get("native_solves")) is int
+                            and row["native_solves"] >= 0]
+    native_observed = max(valid_physics_counts, default=0)
+    environment_observed = native_observed * 16
+    valid_public_counts = [row["public_step_calls"] for row in physics_rows
+                           if type(row) is dict
+                           and type(row.get("public_step_calls")) is int
+                           and row["public_step_calls"] >= 0]
+    public_observed = max(valid_public_counts, default=0)
+
+    if type(summary) is dict:
+        require(summary.get("run_completed") is True, "worker did not complete")
+        for key in ("runtime_error", "environment_close_error", "app_close_error",
+                    "physics_finalize_error", "summary_error"):
+            require(not summary.get(key), f"summary reports {key}")
+        for key, expected in (("actual_transitions", 5120),
+                              ("completed_updates", 5), ("optimizer_steps", 25)):
+            require(type(summary.get(key)) is int and summary.get(key) == expected,
+                    f"summary {key} differs")
+    require(type(exit_code) is int and exit_code == 0, "worker exit is nonzero")
+
+    arm = None
+    evaluation = None
+    if type(ledger) is dict:
+        try:
+            arm = ledger["arms"]["fixed"]
+            evaluation = ledger["evaluation"]
+        except (KeyError, TypeError):
+            errors.append("ledger fixed arm or evaluation is missing")
+    expected_arm = {
+        "training_starts": 1, "update_attempts": 5,
+        "reserved_transitions": 5120, "step_calls": 320,
+        "actual_transitions": 5120, "completed_updates": 5,
+        "optimized_transitions": 5120, "optimizer_steps": 25,
+        "optimizer_step_attempts": 25, "last_guard_passed_update": 5,
+    }
+    if type(arm) is dict:
+        for key, expected in expected_arm.items():
+            require(type(arm.get(key)) is int and arm.get(key) == expected,
+                    f"ledger {key} differs")
+        require(arm.get("status") == "BUDGET_COMPLETE", "ledger arm is incomplete")
+    else:
+        require(False, "ledger fixed arm is invalid")
+    if type(evaluation) is dict:
+        for key in ("episode_attempts", "reserved_transitions", "step_calls",
+                    "actual_transitions"):
+            require(type(evaluation.get(key)) is int and evaluation.get(key) == 0,
+                    f"evaluation {key} is nonzero")
+        require(evaluation.get("panels") == {}, "evaluation panels are nonempty")
+    else:
+        require(False, "evaluation ledger is invalid")
+
+    expected_physics = []
+    expected_physics.extend([
+        ("callback", 1, 0, 1, None, None),
+        ("callback", 2, 0, 1, None, None),
+        ("startup", 2, 0, 0, 0, 2),
+    ])
+    for step in range(1, 321):
+        expected_physics.extend(("callback", native, step, 1, None, None)
+                                for native in range(3 + 4 * (step - 1), 3 + 4 * step))
+        expected_physics.append(("step", 2 + 4 * step, step, 4, 4, 2 + 4 * step))
+    expected_physics.append(("final", 1282, 320, 0, 0, 1282))
+    require(len(physics_rows) == len(expected_physics), "physics sequence length differs")
+    if len(physics_rows) == len(expected_physics):
+        for row, expected in zip(physics_rows, expected_physics):
+            if type(row) is not dict:
+                errors.append("physics row is not an object")
+                break
+            actual = tuple(row.get(key) for key in
+                           ("event", "native_solves", "public_step_calls",
+                            "native_delta", "sdk_delta", "sdk_step_index"))
+            numeric = ("native_solves", "environment_samples", "public_step_calls",
+                       "native_delta")
+            exact_types = all(type(row.get(key)) is int for key in numeric)
+            exact_types = exact_types and (row.get("sdk_delta") is None
+                                            or type(row.get("sdk_delta")) is int)
+            exact_types = exact_types and (row.get("sdk_step_index") is None
+                                            or type(row.get("sdk_step_index")) is int)
+            if (not exact_types or actual != expected
+                    or row.get("environment_samples") != expected[1] * 16
+                    or row.get("returned") is not True or row.get("error") is not None):
+                errors.append("physics sequence is corrupt")
+                break
+
+    solve_rows = solves if type(solves) is list else []
+    require(len(solve_rows) == 2564, "solve receipt count differs")
+    if len(solve_rows) == 2564:
+        for index, row in enumerate(solve_rows):
+            n = index // 2 + 1
+            event = "reserve" if index % 2 == 0 else "complete"
+            valid = (type(row) is dict and row.get("event") == event
+                     and type(row.get("reserved")) is int and row["reserved"] == n
+                     and type(row.get("completed")) is int
+                     and row["completed"] == n - (event == "reserve")
+                     and type(row.get("limit")) is int and row["limit"] == 1282
+                     and type(row.get("dt")) in (int, float)
+                     and math.isfinite(row["dt"]) and row["dt"] > 0
+                     and not row.get("denied"))
+            if not valid:
+                errors.append("solve receipts are corrupt")
+                break
+
+    forward_rows = forwards if type(forwards) is list else []
+    role_state = {"parent": [0, 0, None], "worker": [0, 0, None]}
+    caps = {"parent": (64, 131072), "worker": (960, 1966080)}
+    forwards_valid = bool(forward_rows)
+    for row in forward_rows:
+        if type(row) is not dict or row.get("role") not in role_state:
+            forwards_valid = False
+            break
+        role = row["role"]
+        calls, total_rows, pending = role_state[role]
+        batch = row.get("batch_rows")
+        if (row.get("event") == "reserved" and pending is None
+                and type(batch) is int and batch > 0
+                and type(row.get("calls")) is int and type(row.get("rows")) is int
+                and type(row.get("call_cap")) is int and type(row.get("row_cap")) is int
+                and row.get("calls") == calls + 1
+                and row.get("rows") == total_rows + batch
+                and row.get("call_cap") == caps[role][0]
+                and row.get("row_cap") == caps[role][1]
+                and calls + 1 <= caps[role][0]
+                and total_rows + batch <= caps[role][1]):
+            role_state[role] = [calls + 1, total_rows + batch, batch]
+        elif (row.get("event") == "returned" and pending is not None
+              and type(row.get("calls")) is int and type(row.get("rows")) is int
+              and type(row.get("call_cap")) is int and type(row.get("row_cap")) is int
+              and row.get("calls") == calls and row.get("rows") == total_rows
+              and batch == pending and row.get("call_cap") == caps[role][0]
+              and row.get("row_cap") == caps[role][1]):
+            role_state[role][2] = None
+        else:
+            forwards_valid = False
+            break
+    require(forwards_valid and role_state["parent"][0] > 0
+            and role_state["worker"][0] >= 320
+            and all(state[2] is None for state in role_state.values()),
+            "forward receipts are incomplete or corrupt")
+
+    optimizer_rows = optimizer if type(optimizer) is list else []
+    require(len(optimizer_rows) == 25, "optimizer receipt count differs")
+    if len(optimizer_rows) == 25:
+        require(all(type(row) is dict and type(row.get("epoch")) is int
+                    and row.get("epoch") == index // 5 + 1
+                    and type(row.get("step_in_update")) is int
+                    and row.get("step_in_update") == index % 5 + 1
+                    and row.get("lr") == [3e-5]
+                    for index, row in enumerate(optimizer_rows)),
+                "optimizer receipts are corrupt")
+
+    update_rows = updates if type(updates) is list else []
+    require(len(update_rows) == 5, "update receipt count differs")
+    if len(update_rows) == 5:
+        for index, row in enumerate(update_rows, 1):
+            budget = row.get("budget") if type(row) is dict else None
+            valid = (type(row) is dict and type(row.get("epoch")) is int
+                     and row.get("epoch") == index
+                     and type(row.get("transitions")) is int
+                     and row.get("transitions") == index * 1024
+                     and type(row.get("completed_updates")) is int
+                     and row.get("completed_updates") == index
+                     and row.get("profile") == "otter_source_batched_v1"
+                     and row.get("guard") == "OK"
+                     and row.get("model_device") == "cuda:0"
+                     and row.get("optimizer_device") == "cuda:0"
+                     and type(budget) is dict
+                     and type(budget.get("completed_updates")) is int
+                     and budget.get("completed_updates") == index
+                     and type(budget.get("actual_transitions")) is int
+                     and budget.get("actual_transitions") == index * 1024
+                     and type(budget.get("optimizer_steps")) is int
+                     and budget.get("optimizer_steps") == index * 5)
+            if not valid:
+                errors.append("update receipts are corrupt")
+                break
+
+    checkpoint_rows = checkpoints if type(checkpoints) is list else []
+    require(len(checkpoint_rows) == 6, "checkpoint receipt count differs")
+    if len(checkpoint_rows) == 6 and type(artifact_hashes) is dict:
+        for index, row in enumerate(checkpoint_rows):
+            name = f"u{index:03d}.pth"
+            digest = artifact_hashes.get(name)
+            valid = (type(row) is dict and type(row.get("update")) is int
+                     and row.get("update") == index
+                     and row.get("checkpoint") == name
+                     and type(digest) is str and re.fullmatch(r"[0-9a-f]{64}", digest)
+                     and row.get("model") == digest and row.get("sha256") == digest)
+            if index:
+                valid = valid and row.get("technical_pass") is True and row.get("kl_pass") is True
+            else:
+                valid = valid and "technical_pass" not in row and "kl_pass" not in row
+            if not valid:
+                errors.append("checkpoint receipts are corrupt")
+                break
+        final_hash = artifact_hashes.get("final.pth")
+        require(type(final_hash) is str
+                and re.fullmatch(r"[0-9a-f]{64}", final_hash) is not None,
+                "final checkpoint artifact is missing")
+
+    return {
+        "run_completed": not errors,
+        "settlement_errors": errors,
+        "native_solves_observed": native_observed,
+        "environment_physics_samples_observed": environment_observed,
+        "public_step_calls": public_observed,
+    }
+
+
+def _read_otter_jsonl(path, diagnostics):
+    """Decode every JSON object in a receipt file and report corrupt evidence."""
+    rows = []
+    try:
+        lines = path.read_text().splitlines()
+        for line_number, line in enumerate(lines, 1):
+            row = json.loads(line)
+            if type(row) is not dict:
+                raise ValueError(f"line {line_number} is not an object")
+            rows.append(row)
+    except (OSError, ValueError, TypeError) as error:
+        diagnostics.append(f"Missing or corrupt {path.name}: {error}")
+    return rows
+
+
 def settle_otter_worker_exit(output_dir, exit_code):
-    """Require exact typed Otter totals; incomplete evidence is always NOT_FULL_PASS."""
+    """Load and atomically reconcile actual Otter receipts after worker exit."""
     output = Path(output_dir)
     summary_path = output / "summary.json"
+    diagnostics = []
     try:
         saved = json.loads(summary_path.read_text())
-    except (OSError, ValueError):
-        saved = {}
-    expected = {"completed_updates": 5, "actual_transitions": 5120,
-                "optimizer_steps": 25, "public_step_calls": 320,
-                "native_solves": 1282, "environment_samples": 20512}
-    complete = exit_code == 0 and all(type(saved.get(k)) is int and saved[k] == v
-                                      for k, v in expected.items())
-    saved.update(worker_settled=True, run_completed=complete,
-                 final_method="FULL_PASS" if complete else "NOT_FULL_PASS")
-    if not complete:
-        saved["runtime_error"] = saved.get("runtime_error") or "Otter evidence requires REPLAN"
-    summary_path.write_text(json.dumps(saved, indent=2, allow_nan=False))
+        if type(saved) is not dict:
+            raise ValueError("summary is not an object")
+    except (OSError, ValueError, TypeError) as error:
+        saved = {"run_completed": False,
+                 "runtime_error": f"Missing or corrupt worker evidence: {error}"}
+    budget_path = output.parent / "budget.json"
+    try:
+        ledger = json.loads(budget_path.read_text())
+        if type(ledger) is not dict:
+            raise ValueError("budget is not an object")
+    except (OSError, ValueError, TypeError) as error:
+        ledger = {}
+        diagnostics.append(f"Missing or corrupt budget.json: {error}")
+    receipt_names = ("native_physics.jsonl", "solve_receipts.jsonl",
+                     "forward_receipts.jsonl", "optimizer_steps.jsonl",
+                     "updates.jsonl", "checkpoints.jsonl")
+    receipts = [_read_otter_jsonl(output / name, diagnostics) for name in receipt_names]
+    artifact_hashes = {}
+    for name in [*(f"u{index:03d}.pth" for index in range(6)), "final.pth"]:
+        try:
+            artifact_hashes[name] = hashlib.sha256((output / name).read_bytes()).hexdigest()
+        except OSError as error:
+            diagnostics.append(f"Missing checkpoint artifact {name}: {error}")
+    result = validate_otter_settlement(
+        summary=saved, ledger=ledger, physics=receipts[0], solves=receipts[1],
+        forwards=receipts[2], optimizer=receipts[3], updates=receipts[4],
+        checkpoints=receipts[5], artifact_hashes=artifact_hashes, exit_code=exit_code)
+    diagnostics.extend(result["settlement_errors"])
+    saved.update(result, exit_code=exit_code, worker_settled=True,
+                 final_method="FULL_PASS" if result["run_completed"] else "NOT_FULL_PASS")
+    saved["settlement_errors"] = diagnostics
+    if not result["run_completed"] and not saved.get("runtime_error"):
+        saved["runtime_error"] = "Otter worker exit or durable evidence failed settlement"
+    try:
+        arm = ledger["arms"]["fixed"]
+        for key in ("native_solves_observed", "environment_physics_samples_observed",
+                    "public_step_calls"):
+            prior = arm.get(key, 0)
+            if type(prior) is not int or prior < 0:
+                raise ValueError(f"invalid prior {key}")
+            arm[key] = max(prior, result[key])
+        temporary_budget = budget_path.with_suffix(".json.tmp")
+        temporary_budget.write_text(json.dumps(ledger, indent=2, allow_nan=False))
+        os.replace(temporary_budget, budget_path)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        saved["run_completed"] = False
+        saved["final_method"] = "NOT_FULL_PASS"
+        saved["settlement_errors"].append(f"Budget settlement failed: {error}")
+        saved["runtime_error"] = saved.get("runtime_error") or "Otter budget settlement failed"
+    temporary_summary = summary_path.with_suffix(".json.tmp")
+    temporary_summary.write_text(json.dumps(saved, indent=2, allow_nan=False))
+    os.replace(temporary_summary, summary_path)
     return saved
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -503,8 +793,27 @@ def launch_worker(role, extra=None, *, dependency_preflight=None):
         else:
             result = subprocess.run(worker_argv, env=environment, timeout=180)
     except Exception as error:
+        if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
+            # subprocess.run has already killed and reaped a timed-out child. Once
+            # owner admission occurred, durable partial work must still be charged.
+            try:
+                saved = settle_otter_worker_exit(args.output_dir, 75)
+                saved["run_completed"] = False
+                saved["final_method"] = "NOT_FULL_PASS"
+                saved.setdefault("settlement_errors", []).append(
+                    f"Otter worker supervision failed: {error}")
+                saved["runtime_error"] = saved.get("runtime_error") or str(error)
+                temporary = (args.output_dir / "summary.json").with_suffix(".json.tmp")
+                temporary.write_text(json.dumps(saved, indent=2, allow_nan=False))
+                os.replace(temporary, args.output_dir / "summary.json")
+            except Exception as settlement_error:
+                error = RuntimeError(
+                    f"Otter worker supervision failed ({error}); settlement failed "
+                    f"({settlement_error})")
         if ledger:
             ledger.technical_stop(error)
+        if otter_deadline:
+            raise SystemExit(1)
         raise
     if ledger and protocol.get("protocol_id") == OTTER_PPO_ID:
         saved = None
