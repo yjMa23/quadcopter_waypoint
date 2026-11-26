@@ -83,7 +83,8 @@ def configure_training_profile(context):
                 or experiment.get("protocol_id") not in (
                     "landing-v2-otter-bounded-ppo-20261125-01",
                     "landing-v2-otter-bounded-ppo-20261125-02",
-                    "landing-v2-otter-bounded-ppo-20261126-03")
+                    "landing-v2-otter-bounded-ppo-20261126-03",
+                    "landing-v2-otter-bounded-ppo-20261126-04")
                 or experiment.get("vessel_motion", {}).get("profile") != "otter_source_batched_v1"
                 or context.get("recovery") is not experiment
                 or context.get("probe") is None
@@ -260,7 +261,8 @@ def register_agent(runner, context):
                               "landing-v2-cuda-learner-pilot-20261124-03",
                               "landing-v2-otter-bounded-ppo-20261125-01",
                               "landing-v2-otter-bounded-ppo-20261125-02",
-                              "landing-v2-otter-bounded-ppo-20261126-03") else None)
+                              "landing-v2-otter-bounded-ppo-20261126-03",
+                              "landing-v2-otter-bounded-ppo-20261126-04") else None)
                 self.first_minibatch = first_minibatch_evidence(input_dict, output, limits)
                 self.first_minibatch["input_rms_sha256"] = self.assert_input_rms()
 
@@ -463,7 +465,8 @@ def register_agent(runner, context):
             if (context.get("experiment", {}).get("protocol_id")
                     in ("landing-v2-otter-bounded-ppo-20261125-01",
                         "landing-v2-otter-bounded-ppo-20261125-02",
-                        "landing-v2-otter-bounded-ppo-20261126-03")):
+                        "landing-v2-otter-bounded-ppo-20261126-03",
+                        "landing-v2-otter-bounded-ppo-20261126-04")):
                 if profile != "otter_source_batched_v1" or context.get("vessel_binding") is None:
                     raise ValueError("Otter rollout is not bound to its archived vessel profile")
             if profile != self.current_profile:

@@ -252,7 +252,8 @@ def cuda_physics_hook():
     if checked.experiment is None:
         return None, None, None
     from quadcopter_waypoint.landing_v2.learning_guard import (
-        OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID, load_protocol, is_cuda_pilot,
+        OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID, OTTER_PPO_V4_ID,
+        load_protocol, is_cuda_pilot,
     )
     protocol = load_protocol(checked.experiment)
     if not is_cuda_pilot(protocol):
@@ -260,14 +261,16 @@ def cuda_physics_hook():
     if checked.output_dir is None:
         raise ValueError("CUDA pilot requires --output-dir")
     from quadcopter_waypoint.landing_v2.cuda_learner_pilot_v1 import PhysicsJournal
-    is_otter_ppo = protocol["protocol_id"] in (OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID)
+    is_otter_ppo = protocol["protocol_id"] in (
+        OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID, OTTER_PPO_V4_ID)
     journal = PhysicsJournal(checked.output_dir / "native_physics.jsonl", is_otter_ppo,
                              protocol.get("physics_budget"))
     guard = None
     if is_otter_ppo:
         from native_solve_budget_v1 import create_worker_guard
         solve_limit = (protocol["physics_budget"]["native_solves"]
-                       if protocol["protocol_id"] == OTTER_PPO_V3_ID else 1282)
+                       if protocol["protocol_id"] in (OTTER_PPO_V3_ID, OTTER_PPO_V4_ID)
+                       else 1282)
         guard = create_worker_guard(checked.output_dir / "solve_receipts.jsonl", solve_limit)
 
     def subscribe():

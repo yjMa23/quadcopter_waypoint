@@ -14,10 +14,12 @@ import time
 OTTER_PPO_ID = "landing-v2-otter-bounded-ppo-20261125-01"
 OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
 OTTER_PPO_V3_ID = "landing-v2-otter-bounded-ppo-20261126-03"
-OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID)
+OTTER_PPO_V4_ID = "landing-v2-otter-bounded-ppo-20261126-04"
+OTTER_PPO_IDS = (OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID, OTTER_PPO_V4_ID)
 OTTER_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter069_owner_registration.json")
 OTTER_V2_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter079_owner_registration.json")
 OTTER_V3_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter091_owner_registration.json")
+OTTER_V4_REGISTRATION = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter095_owner_registration.json")
 OTTER_OWNER_BUDGET = {
     "starts": 1, "num_envs": 16, "updates": 5, "transitions": 5120,
     "adam_steps": 25, "public_steps": 320, "native_solves": 1282,
@@ -34,12 +36,22 @@ OTTER_V3_OWNER_BUDGET = {
     "worker_forward_rows": 7864320, "natural_episode_completions_max": 20480,
     "evaluation": 0, "wall_seconds": 600, "retries": 0,
 }
+OTTER_V4_OWNER_BUDGET = {
+    "starts": 1, "num_envs": 16, "updates": 80, "transitions": 81920,
+    "adam_steps": 400, "public_steps": 5120, "native_solves": 20482,
+    "environment_samples": 327712, "parent_forward_calls": 64,
+    "parent_forward_rows": 131072, "worker_forward_calls": 15360,
+    "worker_forward_rows": 31457280, "natural_episode_completions_max": 81920,
+    "evaluation": 0, "wall_seconds": 600, "retries": 0,
+}
 
 
 def otter_owner_budget(protocol_id):
     """Return the immutable owner budget for an exact registered protocol ID."""
     if protocol_id == OTTER_PPO_V3_ID:
         return OTTER_V3_OWNER_BUDGET
+    if protocol_id == OTTER_PPO_V4_ID:
+        return OTTER_V4_OWNER_BUDGET
     if protocol_id in (OTTER_PPO_ID, OTTER_PPO_V2_ID):
         return OTTER_OWNER_BUDGET
     raise ValueError("Unknown Otter protocol ID")
@@ -56,6 +68,9 @@ def otter_authority_paths(protocol_id):
     if protocol_id == OTTER_PPO_V3_ID:
         return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v3.yaml",
                 OTTER_V3_REGISTRATION)
+    if protocol_id == OTTER_PPO_V4_ID:
+        return (ROOT / "configs/landing_v2/experiment_otter_bounded_ppo_v4.yaml",
+                OTTER_V4_REGISTRATION)
     raise ValueError("Unknown Otter protocol ID")
 
 
@@ -348,7 +363,7 @@ def validate_otter_settlement(*, summary, ledger, physics, solves, forwards,
     """
     errors = []
     dose = OTTER_OWNER_BUDGET if owner_budget is None else owner_budget
-    if dose not in (OTTER_OWNER_BUDGET, OTTER_V3_OWNER_BUDGET):
+    if dose not in (OTTER_OWNER_BUDGET, OTTER_V3_OWNER_BUDGET, OTTER_V4_OWNER_BUDGET):
         raise ValueError("Otter settlement budget is not frozen")
     update_limit = dose["updates"]
     transition_limit = dose["transitions"]
@@ -646,7 +661,8 @@ def settle_otter_worker_exit(output_dir, exit_code):
                      "updates.jsonl", "checkpoints.jsonl")
     receipts = [_read_otter_jsonl(output / name, diagnostics) for name in receipt_names]
     artifact_hashes = {}
-    dose = (OTTER_V3_OWNER_BUDGET if output.parent.name == "otter_bounded_ppo_v3"
+    dose = (OTTER_V4_OWNER_BUDGET if output.parent.name == "otter_bounded_ppo_v4"
+            else OTTER_V3_OWNER_BUDGET if output.parent.name == "otter_bounded_ppo_v3"
             else OTTER_OWNER_BUDGET)
     for name in [*(f"u{index:03d}.pth" for index in range(dose["updates"] + 1)),
                  "final.pth"]:

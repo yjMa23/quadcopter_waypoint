@@ -123,6 +123,27 @@ FROZEN_OTTER_PPO_V3["budget"].update(
     transitions_per_arm=20480, training_transitions=20480, updates_per_arm=20,
     update_attempts=20, optimizer_steps=100, total_reserved_transitions=20480)
 
+OTTER_PPO_V4_ID = "landing-v2-otter-bounded-ppo-20261126-04"
+OTTER_PPO_ALL_IDS = (*OTTER_PPO_ALL_IDS, "landing-v2-otter-bounded-ppo-20261126-04")
+FROZEN_OTTER_PPO_V4 = deepcopy(FROZEN_OTTER_PPO_V3)
+FROZEN_OTTER_PPO_V4.update(
+    version="landing-v2-otter-bounded-ppo-v4",
+    protocol_id="landing-v2-otter-bounded-ppo-20261126-04",
+    output_root="outputs/landing_v2/otter_bounded_ppo_v4",
+    max_updates_per_run=80)
+FROZEN_OTTER_PPO_V4["schedule"] = [
+    {"start": 1, "end": 80, "profile": "otter_source_batched_v1"}]
+FROZEN_OTTER_PPO_V4["physics_budget"] = {
+    "startup_solves": 2, "solves_per_step": 4, "public_step_calls": 5120,
+    "native_solves": 20482, "environment_samples": 327712}
+FROZEN_OTTER_PPO_V4["forward_budget"] = {
+    "parent_calls": 64, "worker_calls": 15360,
+    "parent_rows": 131072, "worker_rows": 31457280}
+FROZEN_OTTER_PPO_V4["episode_upper_bound"] = 81920
+FROZEN_OTTER_PPO_V4["budget"].update(
+    transitions_per_arm=81920, training_transitions=81920, updates_per_arm=80,
+    update_attempts=80, optimizer_steps=400, total_reserved_transitions=81920)
+
 
 def _same_typed_value(actual, expected):
     """Return whether nested protocol values and their concrete types match exactly."""
@@ -144,7 +165,8 @@ def validate_protocol(protocol):
                 V3_PROTOCOL_ID: FROZEN_PROTOCOL_V3,
                 OTTER_PPO_ID: FROZEN_OTTER_PPO,
                 OTTER_PPO_V2_ID: FROZEN_OTTER_PPO_V2,
-                "landing-v2-otter-bounded-ppo-20261126-03": FROZEN_OTTER_PPO_V3}.get(
+                "landing-v2-otter-bounded-ppo-20261126-03": FROZEN_OTTER_PPO_V3,
+                "landing-v2-otter-bounded-ppo-20261126-04": FROZEN_OTTER_PPO_V4}.get(
                     protocol.get("protocol_id"))
     if expected is None:
         raise ValueError("Unknown CUDA pilot protocol ID")

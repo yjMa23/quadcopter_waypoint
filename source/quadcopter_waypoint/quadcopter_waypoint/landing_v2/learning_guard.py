@@ -36,13 +36,15 @@ OTTER_PPO_V2_ID = "landing-v2-otter-bounded-ppo-20261125-02"
 OTTER_PPO_V2_CONFIG = CONFIG_ROOT / "experiment_otter_bounded_ppo_v2.yaml"
 OTTER_PPO_V3_ID = "landing-v2-otter-bounded-ppo-20261126-03"
 OTTER_PPO_V3_CONFIG = CONFIG_ROOT / "experiment_otter_bounded_ppo_v3.yaml"
+OTTER_PPO_V4_ID = "landing-v2-otter-bounded-ppo-20261126-04"
+OTTER_PPO_V4_CONFIG = CONFIG_ROOT / "experiment_otter_bounded_ppo_v4.yaml"
 
 
 def is_cuda_pilot(protocol):
     """Identify the independent CUDA learner pilot without changing support-PPO identity."""
     return protocol.get("protocol_id") in (
         CUDA_PILOT_ID, CUDA_PILOT_V2_ID, CUDA_PILOT_V3_ID, OTTER_PPO_ID, OTTER_PPO_V2_ID,
-        OTTER_PPO_V3_ID)
+        OTTER_PPO_V3_ID, OTTER_PPO_V4_ID)
 
 
 def is_support_ppo(protocol):
@@ -64,7 +66,8 @@ def is_bounded(protocol):
     """Return whether an experiment requires persistent admission before Kit starts."""
     return protocol.get("protocol_id") in (PROTOCOL_ID, TARGET_ID, SUPPORT_ID, SUPPORT_PPO_ID,
                                            CUDA_PILOT_ID, CUDA_PILOT_V2_ID, CUDA_PILOT_V3_ID,
-                                           OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID)
+                                           OTTER_PPO_ID, OTTER_PPO_V2_ID, OTTER_PPO_V3_ID,
+                                           OTTER_PPO_V4_ID)
 
 
 def file_hash(path):
@@ -97,7 +100,8 @@ def load_protocol(path):
                  CUDA_PILOT_V3_ID: CUDA_PILOT_V3_CONFIG,
                  OTTER_PPO_ID: OTTER_PPO_CONFIG,
                  OTTER_PPO_V2_ID: OTTER_PPO_V2_CONFIG,
-                 OTTER_PPO_V3_ID: OTTER_PPO_V3_CONFIG}
+                 OTTER_PPO_V3_ID: OTTER_PPO_V3_CONFIG,
+                 OTTER_PPO_V4_ID: OTTER_PPO_V4_CONFIG}
     identifier = protocol.get("protocol_id")
     if identifier in canonical:
         if protocol != yaml.safe_load(canonical[identifier].read_text()):
@@ -214,7 +218,8 @@ def offline_agent(protocol, arm, output, probe):
                    ppo_warm_start=parent, params_before=params_before,
                    recovery=protocol, experiment=protocol, arm=arm, probe=probe, launch_source=source_fingerprint())
     if (protocol.get("protocol_id") == OTTER_PPO_ID
-            or protocol.get("protocol_id") in (OTTER_PPO_V2_ID, OTTER_PPO_V3_ID)):
+            or protocol.get("protocol_id") in (OTTER_PPO_V2_ID, OTTER_PPO_V3_ID,
+                                                OTTER_PPO_V4_ID)):
         context["offline_parent_probe"] = True
     runner = Runner()
     register_agent(runner, context)
@@ -763,7 +768,8 @@ class BudgetLedger:
                       CUDA_PILOT_V3_ID: CUDA_PILOT_V3_CONFIG,
                       OTTER_PPO_ID: OTTER_PPO_CONFIG,
                       OTTER_PPO_V2_ID: OTTER_PPO_V2_CONFIG,
-                      OTTER_PPO_V3_ID: OTTER_PPO_V3_CONFIG}[protocol.get("protocol_id")]
+                      OTTER_PPO_V3_ID: OTTER_PPO_V3_CONFIG,
+                      OTTER_PPO_V4_ID: OTTER_PPO_V4_CONFIG}[protocol.get("protocol_id")]
             if protocol != yaml.safe_load(config.read_text()):
                 raise ValueError("CUDA pilot budget cannot change its canonical root or protocol")
         self.root = (ROOT / protocol["output_root"]).resolve()
