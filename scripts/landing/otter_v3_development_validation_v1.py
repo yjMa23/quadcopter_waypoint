@@ -14,7 +14,8 @@ import otter_formal_validation_v1 as formal
 import otter_validation_v1 as accepted
 
 
-BASE_COMMIT = "f244a3b5e249be067d2019f8358117f80804400d"
+DEVELOPMENT_CANDIDATE_SHA = "075c629a3eedad0fecfe22857f4a0bdb1c5ef66a"
+TRAINING_CANDIDATE_SHA = "f244a3b5e249be067d2019f8358117f80804400d"
 BRIDGE_ROOT = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01")
 QUALIFICATION_RESULT = BRIDGE_ROOT / ".dual_ai_runtime/rl_campaign/otter085_owner_qualification_result.json"
 QUALIFICATION_SHA256 = "0ccf001650d651eefb7f76703719534ac8b433f34d59ab1f5f37916fc2b2925f"
@@ -153,7 +154,7 @@ def _development_evidence(events_path):
         raise ValueError("sealed prerequisite evidence changed")
     result = json.loads(DEVELOPMENT_RESULT.read_bytes())
     if (result.get("status") != "PASS_DEVELOPMENT_EVIDENCE_ONLY_SEALED"
-            or result.get("candidate_sha") != BASE_COMMIT
+            or result.get("candidate_sha") != DEVELOPMENT_CANDIDATE_SHA
             or result.get("actual", {}).get("attempts") != 36
             or result.get("actual", {}).get("training") != 0
             or result.get("actual", {}).get("adam") != 0
@@ -188,7 +189,7 @@ def _training_evidence():
     actual = result.get("actual", {})
     checkpoint = result.get("candidate_checkpoint", {})
     if (result.get("status") != "SEALED_PASS_OTTER_V3_20_UPDATE_TECHNICAL_ONLY"
-            or result.get("candidate_sha") != BASE_COMMIT
+            or result.get("candidate_sha") != TRAINING_CANDIDATE_SHA
             or actual.get("starts") != 1 or actual.get("updates") != 20
             or actual.get("training_episodes") != 80
             or actual.get("success") != 3 or actual.get("deadline") != 76
