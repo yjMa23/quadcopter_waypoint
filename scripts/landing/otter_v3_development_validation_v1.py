@@ -21,6 +21,8 @@ QUALIFICATION_SHA256 = "0ccf001650d651eefb7f76703719534ac8b433f34d59ab1f5f37916f
 DEVELOPMENT_RESULT = BRIDGE_ROOT / ".dual_ai_runtime/rl_campaign/otter087_owner_development_result.json"
 DEVELOPMENT_RESULT_SHA256 = "3bc4a1fa0eb71db53cfd7c9127b66e2364b2b02b3bda7daf25f10455ed204a1c"
 DEVELOPMENT_EVENTS_SHA256 = "6c67a7c7eb6d2c2e09eaadcbafff10f47efd839f41bcbbd13e3201a97f187416"
+TRAINING_RESULT = BRIDGE_ROOT / ".dual_ai_runtime/rl_campaign/otter092_owner_training_result.json"
+TRAINING_RESULT_SHA256 = "25564fc54db8d5aad20e1e83dee7dddf50b59d2bf03fc5c4a76e311bef52da64"
 OWNER_REGISTRATION = BRIDGE_ROOT / ".dual_ai_runtime/rl_campaign/otter093_owner_registration.json"
 V3_PATH = Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-95ef04e642a01b12b9865807a812bc86daee5896ad5984306d7681414bf92eb1/candidate/outputs/landing_v2/otter_bounded_ppo_v3/fixed/u020.pth")
 V3_SHA256 = "85f46a3076f795ad7a2a2fa70a970af6a07a6bdeed203b67432065d4f4250316"
@@ -60,7 +62,7 @@ def build_v3_schedule(manifest):
 
 def run_v3_slots(env, journal, slots, policy, inputs, evaluate_slot, output,
                        baseline_fingerprints):
-    """Evaluate each paired scene once while temporarily enabling decoupled descent.
+    """Evaluate each paired scene once while preserving coupled descent.
 
     Args:
         env: Admitted single-environment runtime.
@@ -177,6 +179,30 @@ def _development_evidence(events_path):
     return pairs
 
 
+def _training_evidence():
+    """Validate the sealed 092 result and its exact V3 checkpoint binding."""
+    if (not TRAINING_RESULT.is_file() or _sha256(TRAINING_RESULT) != TRAINING_RESULT_SHA256
+            or not V3_PATH.is_file() or _sha256(V3_PATH) != V3_SHA256):
+        raise ValueError("sealed 092 training evidence changed")
+    result = json.loads(TRAINING_RESULT.read_bytes())
+    actual = result.get("actual", {})
+    checkpoint = result.get("candidate_checkpoint", {})
+    if (result.get("status") != "SEALED_PASS_OTTER_V3_20_UPDATE_TECHNICAL_ONLY"
+            or result.get("candidate_sha") != BASE_COMMIT
+            or actual.get("starts") != 1 or actual.get("updates") != 20
+            or actual.get("training_episodes") != 80
+            or actual.get("success") != 3 or actual.get("deadline") != 76
+            or actual.get("fatal") != 1 or actual.get("evaluation") != 0
+            or actual.get("heldout") != 0
+            or checkpoint.get("relative")
+            != "outputs/landing_v2/otter_bounded_ppo_v3/fixed/u020.pth"
+            or checkpoint.get("sha256") != V3_SHA256
+            or checkpoint.get("model_sha256") != U020_MODEL_SHA256
+            or result.get("research_promotion") is not False
+            or result.get("formal") != "NOT_RUN"):
+        raise ValueError("092 result is not the sealed V3 technical training evidence")
+
+
 def validate_v3_registration(output):
     """Validate fresh external authority and return its runtime contract and pairs."""
     expected_digest = os.environ.get("OTTER_V3_DEVELOPMENT_REGISTRATION_SHA256", "")
@@ -192,7 +218,9 @@ def validate_v3_registration(output):
     required = {"admission", "phase", "candidate_sha", "source_sha256", "manifest_sha256",
                 "qualification_sha256", "development_result_sha256", "development_events",
                 "development_events_sha256", "entrypoint", "cwd", "argv", "output_dir",
-                "interpreter", "owner_pid", "deadline_unix", "budget", "runtime_manifest"}
+                "training_result_sha256", "v3_checkpoint_sha256", "v3_model_sha256",
+                "v3_value_rms_sha256", "interpreter", "owner_pid", "deadline_unix", "budget",
+                "runtime_manifest"}
     now = time.time()
     if (type(registration) is not dict or set(registration) != required
             or registration["admission"] != "OWNER_APPROVED"
@@ -203,6 +231,10 @@ def validate_v3_registration(output):
             or registration["qualification_sha256"] != QUALIFICATION_SHA256
             or registration["development_result_sha256"] != DEVELOPMENT_RESULT_SHA256
             or registration["development_events_sha256"] != DEVELOPMENT_EVENTS_SHA256
+            or registration["training_result_sha256"] != TRAINING_RESULT_SHA256
+            or registration["v3_checkpoint_sha256"] != V3_SHA256
+            or registration["v3_model_sha256"] != U020_MODEL_SHA256
+            or registration["v3_value_rms_sha256"] != U020_VALUE_RMS_SHA256
             or registration["entrypoint"] != str(source)
             or registration["cwd"] != str(source.parents[2])
             or registration["argv"] != argv or sys.argv[1:] != argv
@@ -218,6 +250,8 @@ def validate_v3_registration(output):
     if (not events_path.is_absolute() or output.exists() or not output.is_absolute()
             or output.resolve() != output or not output.parent.is_dir()):
         raise FileExistsError("V3 development validation paths must be canonical and output must be new")
+    # Bind the owner request to the sealed training result and checkpoint before importing runtime.
+    _training_evidence()
     return registration, _development_evidence(events_path)
 
 
