@@ -1,0 +1,124 @@
+--- a/src/modules/simulation/simulator_sih/sih.cpp
++++ b/src/modules/simulation/simulator_sih/sih.cpp
+@@ -42,6 +42,43 @@
+ 
+ #include "aero.hpp"
+ #include "sih.hpp"
++#include <atomic>
++#include <type_traits>
++#include <chrono>
++#include <thread>
++
++#if !defined(__PX4_POSIX)
++#error "RL paced SIH fixture requires POSIX"
++#endif
++static_assert(std::chrono::steady_clock::is_steady, "RL pace requires steady host time");
++
++#if !defined(ENABLE_LOCKSTEP_SCHEDULER) || !defined(RL_SIH_PHYSICS_CAP)
++#error "RL SIH cap requires lockstep and an explicit compile-time physics budget"
++#endif
++static_assert(std::is_integral<typename std::remove_cv<decltype(RL_SIH_PHYSICS_CAP)>::type>::value &&
++              !std::is_same<typename std::remove_cv<decltype(RL_SIH_PHYSICS_CAP)>::type, bool>::value,
++              "RL SIH physics budget must be a non-bool integral value");
++static_assert(RL_SIH_PHYSICS_CAP >= 1 && RL_SIH_PHYSICS_CAP <= 1000000,
++              "invalid RL SIH physics budget");
++
++namespace
++{
++constexpr unsigned rl_sih_cap = RL_SIH_PHYSICS_CAP;
++std::atomic<unsigned> rl_sih_attempted{0};
++std::atomic<unsigned> rl_sih_completed{0};
++std::atomic<bool> rl_sih_started{false};
++
++bool rl_sih_reserve_step()
++{
++    unsigned n = rl_sih_attempted.load();
++    while (n < rl_sih_cap) {
++        if (rl_sih_attempted.compare_exchange_weak(n, n + 1u)) {
++            return true;
++        }
++    }
++    return false;
++}
++} // namespace
+ 
+ #include <px4_platform_common/getopt.h>
+ #include <px4_platform_common/log.h>
+@@ -65,6 +102,11 @@
+ 
+ void Sih::run()
+ {
++    if (rl_sih_started.exchange(true)) {
++        PX4_ERR("RL_SIH_CAP_V1 restart refused");
++        exit_and_cleanup();
++        return;
++    }
+ 	_px4_accel.set_temperature(T1_C);
+ 	_px4_gyro.set_temperature(T1_C);
+ 
+@@ -82,6 +124,8 @@
+ 
+ #if defined(ENABLE_LOCKSTEP_SCHEDULER)
+ 	lockstep_loop();
++    PX4_INFO("RL_SIH_CAP_V1 limit=%u attempted=%u completed=%u",
++             rl_sih_cap, rl_sih_attempted.load(), rl_sih_completed.load());
+ #else
+ 	realtime_loop();
+ #endif
+@@ -122,19 +166,35 @@
+ 	PX4_INFO("Simulation loop with %d Hz (%d us sim time interval)", rate, sim_interval_us);
+ 	PX4_INFO("Simulation with %.1fx speedup. Loop with (%d us wall time interval)", (double)speed_factor, rt_interval_us);
+ 	uint64_t pre_compute_wall_time_us;
+-
+-	while (!should_exit()) {
++    using PaceClock = std::chrono::steady_clock;
++    auto rl_next_clock_advance = PaceClock::time_point::min();
++
++	while (!should_exit() && rl_sih_attempted.load() < rl_sih_cap) {
+ 		pre_compute_wall_time_us = micros();
+ 		perf_count(_loop_interval_perf);
++
++        while (PaceClock::now() < rl_next_clock_advance && !should_exit()) {
++            std::this_thread::sleep_until(rl_next_clock_advance);
++        }
++        if (should_exit()) {
++            break;
++        }
+ 
+ 		_current_simulation_time_us += sim_interval_us;
+ 		struct timespec ts;
+ 		abstime_to_ts(&ts, _current_simulation_time_us);
+-		px4_clock_settime(CLOCK_MONOTONIC, &ts);
++        if (px4_clock_settime(CLOCK_MONOTONIC, &ts) != 0) {
++            break;
++        }
++        // Anchor after the prior setter returns, not before it.
++        rl_next_clock_advance = PaceClock::now() + std::chrono::milliseconds(4);
+ 
+ 		perf_begin(_loop_perf);
+ 		sensor_step();
+ 		perf_end(_loop_perf);
++        if (rl_sih_attempted.load() >= rl_sih_cap) {
++            break;
++        }
+ 
+ 		// Only do lock-step once we received the first actuator output
+ 		int sleep_time;
+@@ -191,6 +251,9 @@
+ 
+ void Sih::sensor_step()
+ {
++    if (!rl_sih_reserve_step()) {
++        return;
++    }
+ 	// check for parameter updates
+ 	if (_parameter_update_sub.updated()) {
+ 		// clear update
+@@ -213,6 +276,7 @@
+ 	generate_force_and_torques();
+ 
+ 	equations_of_motion(dt);
++    rl_sih_completed.fetch_add(1u);
+ 
+ 	reconstruct_sensors_signals(now);
+ 
