@@ -9,11 +9,16 @@ from .px4_native_hrt_interval import decision_interval_us
 
 _STREAMS = frozenset(("status", "attitude", "position"))
 _UINT64_MAX = 2**64 - 1
+_FLOAT32_MAX = float.fromhex("0x1.fffffep+127")
 
 
 def _finite_number(value):
-    """Return whether value is a finite built-in, non-boolean number."""
-    return type(value) in (int, float) and math.isfinite(value)
+    """Return whether a built-in number fits the finite float32 magnitude."""
+    return (
+        type(value) in (int, float)
+        and -_FLOAT32_MAX <= value <= _FLOAT32_MAX
+        and math.isfinite(value)
+    )
 
 
 def _positive_int(value):
@@ -115,7 +120,12 @@ class DisarmedNativeCommandDraft:
             True only if the gate accepts a valid, fresh row. A rejected row for
             a matching stream clears that stream's wrapper payload.
         """
-        if epoch != self._epoch or process_identity != self._process_identity:
+        if (
+            type(epoch) is not str
+            or type(process_identity) is not str
+            or epoch != self._epoch
+            or process_identity != self._process_identity
+        ):
             return False
         if type(stream) is not str or stream not in _STREAMS:
             return False
@@ -187,7 +197,12 @@ class DisarmedNativeCommandDraft:
             A six-key offline draft, or None when identity, timing, state, or
             reference validation fails. Inputs and cached payloads are not exposed.
         """
-        if epoch != self._epoch or process_identity != self._process_identity:
+        if (
+            type(epoch) is not str
+            or type(process_identity) is not str
+            or epoch != self._epoch
+            or process_identity != self._process_identity
+        ):
             return None
         if not self._valid_witness(witness) or not self._valid_reference(reference):
             return None
