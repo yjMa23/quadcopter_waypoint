@@ -157,7 +157,7 @@ def run_registered_observer(reg, io, spent):
         pending = None
         diagnostic_now = None
         diagnostic_hi = None
-        response_times = set()
+        response_events = set()
         complete = False
         while not complete:
             _charge(reg, spent, "sample", now)
@@ -214,8 +214,10 @@ def run_registered_observer(reg, io, spent):
                         and frame["lo"] - response["native"] <= reg["native_age"]["response"]
                         and _number(response["payload"].get("value"))
                         and response["payload"]["value"] >= reg["response_min"]):
-                    response_times.add(now)
-                if len(response_times) >= reg["response_ticks"]:
+                    # Count independently sequenced response events, not frames
+                    # that may repeat one still-fresh cached observation.
+                    response_events.add((response["source"], response["seq"]))
+                if len(response_events) >= reg["response_ticks"]:
                     _charge(reg, spent, "emit", now)
                     io.emit(reg["stop_id"])
                     complete = True
