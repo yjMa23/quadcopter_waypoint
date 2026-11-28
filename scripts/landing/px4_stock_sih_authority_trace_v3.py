@@ -89,7 +89,7 @@ def _charge(reg, spent, kind, now):
 
 
 def _validate_frame(reg, frame, previous_now, sequences):
-    """Validate clock, identity, freshness, provenance, and pose coherence."""
+    """Validate identity, conservative freshness, clocks, and pose coherence."""
     if type(frame) is not dict or set(frame) != {"now", "lo", "hi", "epoch", "identity", "graph", "events"}:
         raise _TraceFailure("malformed observation frame")
     now, lo, hi = frame["now"], frame["lo"], frame["hi"]
@@ -116,7 +116,7 @@ def _validate_frame(reg, frame, previous_now, sequences):
                 or received > now or native > hi
                 or (topic in _BASE_TOPICS
                     and (now - received > reg["receipt_age"][topic]
-                         or lo - native > reg["native_age"][topic]))
+                         or hi - native > reg["native_age"][topic]))
                 or seq < sequences.get(topic, 0)):
             raise _TraceFailure("stale or unordered topic observation")
         sequences[topic] = seq
@@ -139,6 +139,10 @@ def run_registered_observer(reg, io, spent):
     Returns:
         The retained result dictionary passed to ``io.finish``. This software-only
         path never grants native qualification.
+
+    Opaque phases are admitted before every emission. A pending transition may
+    expose either its prior confirmed phase or its requested phase independently
+    in status and mode, but no other phase is safe to observe.
     """
     result = {"status": "TRACE_FAILED", "reason": "trace did not complete",
               "cleanup_ok": False, "spent": spent, "native_qualified": False}
@@ -154,6 +158,7 @@ def run_registered_observer(reg, io, spent):
         sequences = {}
         first_now = None
         request_index = 0
+        confirmed_phase = 0
         pending = None
         diagnostic_now = None
         diagnostic_hi = None
@@ -167,12 +172,19 @@ def run_registered_observer(reg, io, spent):
             if first_now is None:
                 first_now = now
 
+            events = frame["events"]
+            status_phase = events["status"]["payload"].get("phase")
+            mode_phase = events["mode"]["payload"].get("phase")
+            admitted_phases = ({confirmed_phase, request_index} if pending is not None
+                               else {confirmed_phase})
+            if status_phase not in admitted_phases or mode_phase not in admitted_phases:
+                raise _TraceFailure("invalid authority phase")
+
             # Heartbeats are emitted from every valid snapshot, including all
             # acknowledgement and response waits.
             _charge(reg, spent, "emit", now)
             io.emit(reg["heartbeat_id"])
 
-            events = frame["events"]
             if pending is not None:
                 ack = events.get("ack")
                 status, mode = events["status"], events["mode"]
@@ -181,7 +193,7 @@ def run_registered_observer(reg, io, spent):
                           and ack["payload"].get("target") == reg["owner"]
                           and ack["received"] >= pending["now"]
                           and now - ack["received"] <= reg["receipt_age"]["ack"]
-                          and frame["lo"] - ack["native"] <= reg["native_age"]["ack"]
+                          and frame["hi"] - ack["native"] <= reg["native_age"]["ack"]
                           and ack["native"] >= pending["lo"])
                 state_ok = (status["payload"].get("phase") == request_index
                             and mode["payload"].get("phase") == request_index
@@ -190,6 +202,7 @@ def run_registered_observer(reg, io, spent):
                             and status["received"] > pending["now"]
                             and mode["received"] > pending["now"])
                 if ack_ok and state_ok:
+                    confirmed_phase = request_index
                     pending = None
 
             if pending is None and request_index < len(reg["request_ids"]):
@@ -211,7 +224,7 @@ def run_registered_observer(reg, io, spent):
                         and response["received"] > diagnostic_now
                         and response["native"] > diagnostic_hi
                         and now - response["received"] <= reg["receipt_age"]["response"]
-                        and frame["lo"] - response["native"] <= reg["native_age"]["response"]
+                        and frame["hi"] - response["native"] <= reg["native_age"]["response"]
                         and _number(response["payload"].get("value"))
                         and response["payload"]["value"] >= reg["response_min"]):
                     # Count independently sequenced response events, not frames
