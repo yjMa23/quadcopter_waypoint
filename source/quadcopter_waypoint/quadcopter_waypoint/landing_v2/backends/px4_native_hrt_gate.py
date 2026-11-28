@@ -44,7 +44,7 @@ class NativeHrtGate:
         self._reset_epoch_state()
 
     def ingest(self, epoch, stream, source_us, receipt_ns, valid=True):
-        """Ingest monotonic timestamp metadata for one known stream.
+        """Observe monotonic timestamps and cache fresh, valid stream evidence.
 
         Args:
             epoch: Active epoch identifier.
@@ -78,11 +78,15 @@ class NativeHrtGate:
         ):
             self._latch_fault()
             return False
-        if source_us == previous_source or receipt_ns == self._receipt_high_water:
-            return False
-
+        duplicate = (
+            source_us == previous_source or receipt_ns == self._receipt_high_water
+        )
+        # Observed highs advance independently even when the other timestamp is a
+        # duplicate, while accepted samples retain only fresh, valid evidence.
         self._source_high_water[stream] = source_us
         self._receipt_high_water = receipt_ns
+        if duplicate:
+            return False
         if not valid:
             self._samples.pop(stream, None)
             return False
