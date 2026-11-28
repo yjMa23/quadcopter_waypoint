@@ -214,6 +214,7 @@ class PassiveNativeObservation:
                 "process_identity": self._process_identity,
                 "records": self._records,
                 "counts": self._counts,
+                "sequence": self._sequence,
                 "invalid": self._invalid,
                 "overflow": self._overflow,
                 "graph": self._graph,
