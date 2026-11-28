@@ -1,0 +1,85 @@
+--- a/build/px4_sitl_default/src/modules/uxrce_dds_client/dds_topics.h
++++ b/build/px4_sitl_default/src/modules/uxrce_dds_client/dds_topics.h
+@@ -1,5 +1,20 @@
+ 
+ #include <utilities.hpp>
++
++#if defined(RL_DDS_FIRST_RX_WITNESS)
++#if !defined(__PX4_POSIX) || !defined(ENABLE_LOCKSTEP_SCHEDULER)
++#error "RL DDS witness is for POSIX lockstep diagnostics only"
++#endif
++#include <px4_platform_common/log.h>
++#include <cstring>
++static inline unsigned rl_dds_float_bits(float value)
++{
++	uint32_t bits{};
++	static_assert(sizeof(bits) == sizeof(value), "float32 required");
++	std::memcpy(&bits, &value, sizeof(bits));
++	return static_cast<unsigned>(bits);
++}
++#endif
+ 
+ #include <uxr/client/client.h>
+ #include <ucdr/microcdr.h>
+@@ -557,12 +572,31 @@
+ 		break;
+ 
+ 	case 9+ (65535U / 32U) + 1: {
++#if defined(RL_DDS_FIRST_RX_WITNESS)
++			offboard_control_mode_s data;
++			const bool decoded = ucdr_deserialize_offboard_control_mode(*ub, data, time_offset_us);
++			const bool published = decoded && pubs->offboard_control_mode_pub.publish(data);
++			static bool first_recorded = false;
++			if (!first_recorded) {
++				first_recorded = true;
++				const unsigned flags = decoded ? ((data.position ? 1U : 0U) |
++					(data.velocity ? 2U : 0U) | (data.acceleration ? 4U : 0U) |
++					(data.attitude ? 8U : 0U) | (data.body_rate ? 16U : 0U) |
++					(data.thrust_and_torque ? 32U : 0U) | (data.direct_actuator ? 64U : 0U)) : 0U;
++				PX4_INFO("RL_DDS_RX138 offboard_control_mode d=%u p=%u id=%u len=%u ts=%llu flags=%u",
++					 static_cast<unsigned>(decoded), static_cast<unsigned>(published),
++					 static_cast<unsigned>(object_id.id), static_cast<unsigned>(length),
++					 decoded ? static_cast<unsigned long long>(data.timestamp) : 0ULL,
++					 flags);
++			}
++#else
+ 			offboard_control_mode_s data;
+ 
+ 			if (ucdr_deserialize_offboard_control_mode(*ub, data, time_offset_us)) {
+ 				//print_message(ORB_ID(offboard_control_mode), data);
+ 				pubs->offboard_control_mode_pub.publish(data);
+ 			}
++#endif
+ 		}
+ 		break;
+ 
+@@ -617,12 +651,29 @@
+ 		break;
+ 
+ 	case 15+ (65535U / 32U) + 1: {
++#if defined(RL_DDS_FIRST_RX_WITNESS)
++			trajectory_setpoint_s data;
++			const bool decoded = ucdr_deserialize_trajectory_setpoint(*ub, data, time_offset_us);
++			const bool published = decoded && pubs->trajectory_setpoint_pub.publish(data);
++			static bool first_recorded = false;
++			if (!first_recorded) {
++				first_recorded = true;
++				PX4_INFO("RL_DDS_RX138 trajectory_setpoint d=%u p=%u id=%u len=%u ts=%llu v=%08x,%08x,%08x",
++					 static_cast<unsigned>(decoded), static_cast<unsigned>(published),
++					 static_cast<unsigned>(object_id.id), static_cast<unsigned>(length),
++					 decoded ? static_cast<unsigned long long>(data.timestamp) : 0ULL,
++					 decoded ? rl_dds_float_bits(data.velocity[0]) : 0U,
++					 decoded ? rl_dds_float_bits(data.velocity[1]) : 0U,
++					 decoded ? rl_dds_float_bits(data.velocity[2]) : 0U);
++			}
++#else
+ 			trajectory_setpoint_s data;
+ 
+ 			if (ucdr_deserialize_trajectory_setpoint(*ub, data, time_offset_us)) {
+ 				//print_message(ORB_ID(trajectory_setpoint), data);
+ 				pubs->trajectory_setpoint_pub.publish(data);
+ 			}
++#endif
+ 		}
+ 		break;
+ 
