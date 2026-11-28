@@ -1,0 +1,16 @@
+--- a/src/systemcmds/system_time/system_time.cpp
++++ b/src/systemcmds/system_time/system_time.cpp
+@@ -47,6 +47,13 @@
+ int
+ system_time_main(int argc, char *argv[])
+ {
++#if defined(ENABLE_LOCKSTEP_SCHEDULER) && defined(__PX4_POSIX)
++	if (argc == 2 && !strcmp(argv[1], "get_hrt")) {
++		const hrt_abstime sample_us = hrt_absolute_time();
++		PX4_INFO("RL_NATIVE_HRT_V1 hrt_us=%" PRIu64, sample_us);
++		return 0;
++	}
++#endif
+ 	if (argc >= 2) {
+ 		if (!strcmp(argv[1], "get")) {
+ 			//get system time
