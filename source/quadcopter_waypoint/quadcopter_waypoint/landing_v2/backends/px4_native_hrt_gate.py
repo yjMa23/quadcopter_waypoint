@@ -136,6 +136,8 @@ class NativeHrtGate:
             or max_clock_width_us < 0
         ):
             return False
+        if native_lower_us > native_upper_us:
+            return False
 
         witness = (now_ns, native_lower_us, native_upper_us)
         if self._witness is not None and any(
@@ -146,8 +148,6 @@ class NativeHrtGate:
         self._witness = witness
 
         if self._samples.keys() != self._STREAMS:
-            return False
-        if native_lower_us > native_upper_us:
             return False
         if native_upper_us - native_lower_us > max_clock_width_us:
             return False
