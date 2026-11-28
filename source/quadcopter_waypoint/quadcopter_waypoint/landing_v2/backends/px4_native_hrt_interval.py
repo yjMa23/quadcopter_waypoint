@@ -2,35 +2,36 @@
 
 
 def decision_interval_us(
-    native_lower_us,
-    setter_start_us,
-    setter_done_us,
-    query_done_us,
-    interval_width_us,
+    sample_us,
+    query_begin_ns,
+    query_end_ns,
+    decision_ns,
+    max_width_us,
 ):
-    """Return an acceptable native interval, or ``None`` when inputs fail.
+    """Return a capped interval for a native sample, or ``None`` if invalid.
 
-    All five arguments must be positive built-in integers. The setter and
-    query timestamps must be ordered, and ``interval_width_us`` must meet the
-    minimum width derived from the elapsed query time. The returned pair is
-    ``(native_lower_us, native_lower_us + interval_width_us)``. This helper is
-    limited to conditional offline arithmetic and has no side effects.
+    All arguments must be positive built-in integers. ``query_begin_ns``,
+    ``query_end_ns``, and ``decision_ns`` are ordered host-nanosecond
+    timestamps. The required width is derived from the time between query
+    start and decision; ``max_width_us`` is only an upper bound and never
+    expands the returned interval. This helper performs offline arithmetic
+    and has no side effects.
     """
     values = (
-        native_lower_us,
-        setter_start_us,
-        setter_done_us,
-        query_done_us,
-        interval_width_us,
+        sample_us,
+        query_begin_ns,
+        query_end_ns,
+        decision_ns,
+        max_width_us,
     )
     if any(type(value) is not int or value <= 0 for value in values):
         return None
-    if not setter_start_us <= setter_done_us <= query_done_us:
+    if not query_begin_ns <= query_end_ns <= decision_ns:
         return None
 
-    minimum_width_us = 5000 * (
-        1 + (query_done_us - setter_start_us) // 4000000
+    required_width_us = 5000 * (
+        1 + (decision_ns - query_begin_ns) // 4000000
     )
-    if interval_width_us < minimum_width_us:
+    if max_width_us < required_width_us:
         return None
-    return native_lower_us, native_lower_us + interval_width_us
+    return sample_us, sample_us + required_width_us
