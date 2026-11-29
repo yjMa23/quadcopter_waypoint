@@ -227,7 +227,7 @@ class PassiveNativeObservation:
 
         Args:
             cursors: Exact topic-to-index mapping. Indices must be non-boolean,
-                nonnegative integers that neither exceed storage nor move backward.
+                nonnegative integers equal to the last issued cursor positions.
 
         Returns:
             A metadata snapshot whose records contain only rows after each cursor,
@@ -240,8 +240,7 @@ class PassiveNativeObservation:
             for key in _TOPICS:
                 cursor = cursors[key]
                 if (isinstance(cursor, bool) or not isinstance(cursor, numbers.Integral)
-                        or int(cursor) < self._incremental_cursors[key]
-                        or int(cursor) > len(self._records[key])):
+                        or int(cursor) != self._incremental_cursors[key]):
                     raise ValueError("incremental cursor is invalid")
                 normalized[key] = int(cursor)
             ends = {key: len(self._records[key]) for key in _TOPICS}

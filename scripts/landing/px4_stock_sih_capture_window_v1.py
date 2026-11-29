@@ -366,7 +366,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             return query
 
         first = checked_query()
-        consume("pre")
+        consume("capture", first)
         while not all(result["admitted_counts"][key] >= limits["min_samples_per_required_topic"]
                       for key in _REQUIRED):
             if result["spin_attempts"] >= limits["max_spins"]:
