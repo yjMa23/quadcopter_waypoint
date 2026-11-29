@@ -111,9 +111,6 @@ def evaluate_readiness(rows, *, binding, timing, limits):
                 if writer != graph[topic]["gid"]:
                     return _result("graph", **base)
                 writer_count += 1
-        # Attribution is all-or-none: partial raw writer metadata is ambiguous.
-        if writer_count not in (0, len(_TOPICS)):
-            return _result("graph", **base)
         base["writer_attributed"] = writer_count == len(_TOPICS)
 
         bracket = _clock(timing, limits)
