@@ -102,6 +102,7 @@ class PassiveNativeObservation:
         self._invalid = {key: 0 for key in _TOPICS}
         self._overflow = False
         self._sequence = 0
+        self._incremental_cursors = {key: 0 for key in _TOPICS}
         self._graph = {}
         self._subscriptions = []
         self._message_types = None
@@ -213,6 +214,46 @@ class PassiveNativeObservation:
                 "epoch": self._epoch,
                 "process_identity": self._process_identity,
                 "records": self._records,
+                "counts": self._counts,
+                "sequence": self._sequence,
+                "invalid": self._invalid,
+                "overflow": self._overflow,
+                "graph": self._graph,
+                "native_qualified": False,
+            })
+
+    def incremental_snapshot(self, cursors):
+        """Copy records after validated per-topic cursors and return atomic metadata.
+
+        Args:
+            cursors: Exact topic-to-index mapping. Indices must be non-boolean,
+                nonnegative integers that neither exceed storage nor move backward.
+
+        Returns:
+            A metadata snapshot whose records contain only rows after each cursor,
+            plus the corresponding new cursor positions.
+        """
+        with self._lock:
+            if not isinstance(cursors, Mapping) or set(cursors) != set(_TOPICS):
+                raise ValueError("incremental cursors must name every topic exactly once")
+            normalized = {}
+            for key in _TOPICS:
+                cursor = cursors[key]
+                if (isinstance(cursor, bool) or not isinstance(cursor, numbers.Integral)
+                        or int(cursor) < self._incremental_cursors[key]
+                        or int(cursor) > len(self._records[key])):
+                    raise ValueError("incremental cursor is invalid")
+                normalized[key] = int(cursor)
+            ends = {key: len(self._records[key]) for key in _TOPICS}
+            self._incremental_cursors = ends.copy()
+            return copy.deepcopy({
+                "epoch": self._epoch,
+                "process_identity": self._process_identity,
+                "records": {
+                    key: self._records[key][normalized[key]:ends[key]]
+                    for key in _TOPICS
+                },
+                "cursors": ends,
                 "counts": self._counts,
                 "sequence": self._sequence,
                 "invalid": self._invalid,

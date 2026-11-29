@@ -174,6 +174,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
               "pre_roll_counts": {key: 0 for key in _TOPICS},
               "admitted_counts": {key: 0 for key in _TOPICS},
               "pre_roll_samples": {key: [] for key in _TOPICS},
+              "stale_prefix_samples": {key: [] for key in _TOPICS},
               "admitted_samples": {key: [] for key in _TOPICS},
               "post_query_samples": {key: [] for key in _TOPICS},
               "hrt_queries": [], "reason": "invalid configuration"}
@@ -190,8 +191,14 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
     adapter = None
     before_handles = None
     ready_to_pass = False
-    boundary = None
-    capture_end = None
+    cursors = {key: 0 for key in _TOPICS}
+    last_sequence = 0
+    last_receipt = None
+    last_stamp = {key: None for key in _TOPICS}
+    last_sample = {key: None for key in _TOPICS}
+    baseline_graph = None
+    initial_identity = None
+    final_metadata = None
     try:
         before_handles = _subscription_handles(node)
         initial_identity = _identity(process_identity())
@@ -224,8 +231,98 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                                    max_samples_per_topic=limits["max_samples_per_topic"],
                                    monotonic_ns=monotonic_ns, qos=qos).start()
 
-        baseline_graph = None
-        while boundary is None:
+        def consume(phase, first=None):
+            """Consume each newly stored row once and update validation state.
+
+            Args:
+                phase: One of ``pre``, ``capture``, or ``post``.
+                first: First HRT bracket, required for capture classification.
+
+            Returns:
+                The atomic incremental metadata snapshot.
+            """
+            nonlocal cursors, last_sequence, last_receipt, final_metadata
+            snap = external(lambda: adapter.incremental_snapshot(cursors),
+                            phase + " incremental snapshot")
+            if (snap["process_identity"] != initial_identity or snap["overflow"]
+                    or any(snap["invalid"].values())):
+                raise ValueError("adapter rejected, overflowed, or changed identity")
+            if baseline_graph is not None and snap["graph"] != baseline_graph:
+                raise ValueError("publisher graph changed")
+            if snap["counts"] != {key: snap["cursors"][key] + snap["invalid"][key]
+                                  for key in _TOPICS}:
+                raise ValueError("callback counts do not match retained storage")
+            new_rows = [(row["sequence"], key, row)
+                        for key in _TOPICS for row in snap["records"][key]]
+            for sequence, key, row in sorted(new_rows):
+                if sequence != last_sequence + 1:
+                    raise ValueError("callback sequence is not contiguous")
+                receipt = row.get("receipt_ns")
+                if (isinstance(receipt, bool) or not isinstance(receipt, int)
+                        or receipt <= 0 or last_receipt is not None
+                        and receipt <= last_receipt):
+                    raise ValueError("callback receipts are nonmonotonic")
+                fields = row.get("fields", {})
+                stamp = fields.get("timestamp")
+                if (isinstance(stamp, bool) or not isinstance(stamp, int) or stamp <= 0
+                        or last_stamp[key] is not None and stamp <= last_stamp[key]):
+                    raise ValueError("native publication timestamp did not increase")
+                sample = None
+                if key in ("attitude", "position"):
+                    sample = fields.get("timestamp_sample")
+                    if (isinstance(sample, bool) or not isinstance(sample, int)
+                            or sample <= 0 or sample > stamp
+                            or last_sample[key] is not None
+                            and sample <= last_sample[key]):
+                        raise ValueError("native sample timestamp did not increase")
+                if key == "attitude":
+                    q = fields.get("q")
+                    if not isinstance(q, list) or len(q) != 4 or any(
+                            not isinstance(item, numbers.Real) or isinstance(item, bool)
+                            or not math.isfinite(float(item)) for item in q):
+                        raise ValueError("attitude quaternion is invalid")
+                if key == "position":
+                    valid = all(fields.get(name) is True for name in
+                                ("xy_valid", "z_valid", "v_xy_valid", "v_z_valid"))
+                    if phase != "pre" and not valid:
+                        raise ValueError("local position validity is incomplete")
+                    if any(not isinstance(fields.get(name), numbers.Real)
+                           or isinstance(fields.get(name), bool)
+                           or not math.isfinite(float(fields[name]))
+                           for name in ("x", "y", "z", "vx", "vy", "vz")):
+                        raise ValueError("local position values are invalid")
+                if key == "status" and fields.get("arming_state") != 1:
+                    raise ValueError("armed or unknown vehicle status observed")
+                if key == "mode" and (fields.get("flag_armed") is not False or
+                                      fields.get("flag_control_offboard_enabled") is not False):
+                    raise ValueError("armed or offboard mode observed")
+                if phase == "pre":
+                    target = result["pre_roll_samples"][key]
+                elif phase == "post":
+                    target = result["post_query_samples"][key]
+                else:
+                    if receipt < first["end_ns"]:
+                        raise ValueError("callback receipt lies below HRT host bracket")
+                    if stamp < first["sample_us"]:
+                        if result["admitted_samples"][key]:
+                            raise ValueError("stale callback followed fresh callback")
+                        target = result["stale_prefix_samples"][key]
+                    else:
+                        target = result["admitted_samples"][key]
+                target.append(copy.deepcopy(row))
+                last_sequence, last_receipt = sequence, receipt
+                last_stamp[key], last_sample[key] = stamp, sample
+            cursors = snap["cursors"].copy()
+            if snap["sequence"] != last_sequence:
+                raise ValueError("sequence metadata does not match retained rows")
+            final_metadata = snap
+            result["pre_roll_counts"] = {
+                key: len(result["pre_roll_samples"][key]) for key in _TOPICS}
+            result["admitted_counts"] = {
+                key: len(result["admitted_samples"][key]) for key in _TOPICS}
+            return snap
+
+        while not _latest_required_rows_ready(result["pre_roll_samples"]):
             if result["spin_attempts"] >= limits["max_spins"]:
                 raise ValueError("pre-roll spin budget exhausted")
             check_time("pre-roll")
@@ -236,8 +333,6 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                 if state_before != "complete" or not external(
                         adapter.refresh_graph, "graph refresh"):
                     raise ValueError("publisher graph lost before spin")
-                if external(adapter.snapshot, "graph snapshot")["graph"] != baseline_graph:
-                    raise ValueError("publisher graph changed before spin")
             result["spin_attempts"] += 1
             external(spin_once, "spin")
             if _identity(external(process_identity, "identity read")) != initial_identity:
@@ -249,17 +344,11 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                 continue
             if not external(adapter.refresh_graph, "graph refresh"):
                 raise ValueError("publisher graph is invalid after spin")
-            snap = external(adapter.snapshot, "graph snapshot")
+            snap = consume("pre")
             graph_after = snap["graph"]
             baseline_graph = graph_after if baseline_graph is None else baseline_graph
             if graph_after != baseline_graph:
                 raise ValueError("publisher graph changed after readiness")
-            if snap["overflow"] or any(snap["invalid"].values()):
-                raise ValueError("adapter rejected or overflowed a callback")
-            rows = _validate_rows(snap, {key: 0 for key in _TOPICS}, pre_roll=True)
-            if _latest_required_rows_ready(rows):
-                boundary = {key: len(snap["records"][key]) for key in _TOPICS}
-                result["pre_roll_counts"] = boundary.copy()
 
         def checked_query():
             """Charge and perform one query while preserving identity and graph."""
@@ -267,26 +356,18 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable before query")
-            if external(adapter.snapshot, "graph snapshot")["graph"] != baseline_graph:
-                raise ValueError("publisher graph changed before query")
             result["query_attempts"] += 1
             query = _query_record(query_hrt, monotonic_ns)
             check_time("after HRT query")
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable after query")
-            query_snapshot = external(adapter.snapshot, "post-query snapshot")
-            if query_snapshot["graph"] != baseline_graph:
-                raise ValueError("publisher graph changed after query")
-            if query_snapshot["overflow"] or any(query_snapshot["invalid"].values()):
-                raise ValueError("adapter rejected or overflowed during query")
-            _validate_rows(query_snapshot, {key: 0 for key in _TOPICS}, pre_roll=True)
             result["hrt_queries"].append(query)
             return query
 
         first = checked_query()
-        admitted = {key: 0 for key in _TOPICS}
-        while not all(admitted[key] >= limits["min_samples_per_required_topic"]
+        consume("pre")
+        while not all(result["admitted_counts"][key] >= limits["min_samples_per_required_topic"]
                       for key in _REQUIRED):
             if result["spin_attempts"] >= limits["max_spins"]:
                 raise ValueError("capture spin budget exhausted")
@@ -294,32 +375,19 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable before capture spin")
-            if external(adapter.snapshot, "graph snapshot")["graph"] != baseline_graph:
-                raise ValueError("publisher graph changed before capture spin")
             result["spin_attempts"] += 1
             external(spin_once, "capture spin")
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable after capture spin")
-            snap = external(adapter.snapshot, "capture snapshot")
-            if snap["graph"] != baseline_graph or snap["overflow"] or any(snap["invalid"].values()):
-                raise ValueError("capture graph or callback storage is invalid")
-            rows = _validate_rows(snap, boundary, pre_roll=False)
-            admitted = {key: len(rows[key]) for key in _TOPICS}
-            result["admitted_counts"] = admitted.copy()
+            consume("capture", first)
 
-        capture_end = {key: boundary[key] + admitted[key] for key in _TOPICS}
         check_time("before final query")
         last = checked_query()
-        snap = external(adapter.snapshot, "final snapshot")
-        if snap["overflow"] or any(snap["invalid"].values()):
-            raise ValueError("adapter rejected or overflowed before pass")
-        _validate_rows(snap, boundary, pre_roll=False)
-        rows = {key: snap["records"][key][boundary[key]:capture_end[key]]
-                for key in _TOPICS}
+        consume("post")
         if first["sample_us"] >= last["sample_us"]:
             raise ValueError("HRT samples did not strictly increase")
-        for row in (row for key in _TOPICS for row in rows[key]):
+        for row in (row for key in _TOPICS for row in result["admitted_samples"][key]):
             stamp = row["fields"]["timestamp"]
             if not first["end_ns"] <= row["receipt_ns"] <= last["begin_ns"]:
                 raise ValueError("callback receipt lies outside HRT host bracket")
@@ -366,16 +434,17 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             try:
                 if result["snapshot"] is not None:
                     records = result["snapshot"]["records"]
-                    if boundary is not None:
-                        partition_end = capture_end or {
-                            key: len(records[key]) for key in _TOPICS}
-                        result["pre_roll_samples"] = {
-                            key: copy.deepcopy(records[key][:boundary[key]]) for key in _TOPICS}
-                        result["admitted_samples"] = {
-                            key: copy.deepcopy(records[key][boundary[key]:partition_end[key]])
-                            for key in _TOPICS}
-                        result["post_query_samples"] = {
-                            key: copy.deepcopy(records[key][partition_end[key]:]) for key in _TOPICS}
+                    for key in _TOPICS:
+                        joined = (result["pre_roll_samples"][key]
+                                  + result["stale_prefix_samples"][key]
+                                  + result["admitted_samples"][key]
+                                  + result["post_query_samples"][key])
+                        if joined != records[key] or cursors[key] != len(records[key]):
+                            raise ValueError("final snapshot partition is inconsistent")
+                    if final_metadata is not None and any(
+                            final_metadata[name] != result["snapshot"][name]
+                            for name in ("counts", "sequence", "invalid", "overflow", "graph")):
+                        raise ValueError("final snapshot metadata is inconsistent")
             except Exception as error:
                 result["reason"] = "snapshot failed: " + str(error)
                 ready_to_pass = False
