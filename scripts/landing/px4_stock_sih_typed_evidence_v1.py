@@ -162,7 +162,9 @@ def evaluate_readiness(rows, *, binding, timing, limits):
             return _result("pose", **base)
 
         status, mode = fields["status"], fields["mode"]
-        if status.get("arming_state") != 1 or status.get("pre_flight_checks_pass") is not True:
+        arming_state = status.get("arming_state")
+        if (not isinstance(arming_state, int) or isinstance(arming_state, bool) or
+                arming_state != 1 or status.get("pre_flight_checks_pass") is not True):
             return _result("not_ready", **base)
         if status.get("failsafe") is not False:
             return _result("not_ready", **base)
@@ -218,10 +220,12 @@ def correlate_ack(tx_records, ack_records):
                 continue
             if timestamp <= hi or receipt <= send_end:
                 continue
-            if (ack_fields.get("command"), ack_fields.get("target_system"),
-                    ack_fields.get("target_component")) != ids:
+            ack_ids = (ack_fields.get("command"), ack_fields.get("target_system"),
+                       ack_fields.get("target_component"))
+            if not all(_positive_int(value) for value in ack_ids) or ack_ids != ids:
                 continue
-            if ack_fields.get("result") != 0:
+            result = ack_fields.get("result")
+            if not isinstance(result, int) or isinstance(result, bool) or result != 0:
                 continue
             matches.append(record)
         if len(matches) != 1:
