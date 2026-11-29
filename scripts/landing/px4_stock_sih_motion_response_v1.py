@@ -31,13 +31,28 @@ def assess_motion(records, receipts, *, limits):
         return type(value) in (list, tuple) and len(value) == length and all(number(v) for v in value)
 
     def rows(topic):
+        """Return timestamp-ordered, distinct native rows for one topic.
+
+        Identical output duplicates represent one native sample. Conflicting
+        data at one native timestamp is ambiguous and always fails closed;
+        other identical rows retain their existing topic-specific semantics.
+        """
         value = records.get(topic)
         if type(value) is not list or not value:
             raise ValueError("missing " + topic)
         for row in value:
             if type(row) is not dict or not integer(row.get("timestamp")):
                 raise ValueError("malformed " + topic)
-        return sorted(value, key=lambda row: row["timestamp"])
+        ordered = sorted(value, key=lambda row: row["timestamp"])
+        distinct = []
+        for row in ordered:
+            if distinct and row["timestamp"] == distinct[-1]["timestamp"]:
+                if row != distinct[-1]:
+                    raise ValueError("conflicting " + topic + " timestamp")
+                if topic == "actuator_outputs_sim":
+                    continue
+            distinct.append(row)
+        return distinct
 
     def latest_before(topic_rows, timestamp):
         eligible = [row for row in topic_rows if row["timestamp"] <= timestamp]
@@ -125,6 +140,10 @@ def assess_motion(records, receipts, *, limits):
             raise ValueError("stale estimated baseline")
         if stamp - truth_base["timestamp"] > limits["maximum_truth_age_us"]:
             raise ValueError("stale truth baseline")
+        if -estimate_base["vz"] >= limits["minimum_up_speed_mps"]:
+            raise ValueError("estimated baseline is already moving upward")
+        if -truth_base["vz"] >= limits["minimum_up_speed_mps"]:
+            raise ValueError("truth baseline is already moving upward")
         estimated_xyz = [estimate_base[key] for key in ("x", "y", "z")]
         if any(abs(estimated_xyz[i] - baseline_receipt[i]) > tolerance for i in range(3)):
             raise ValueError("receipt baseline does not match estimate")
@@ -142,7 +161,8 @@ def assess_motion(records, receipts, *, limits):
         qualifying_runs = []
         for row in outputs:
             values = row.get("output")
-            if type(values) not in (list, tuple) or len(values) < 4 or not all(number(v) for v in values[:4]):
+            if (type(values) not in (list, tuple) or len(values) < 4 or
+                    not all(number(value) and 0 <= value <= 1 for value in values[:4])):
                 raise ValueError("malformed consumed output")
             qualifies = row["timestamp"] > hi and sum(values[:4]) / 4 >= limits["minimum_sim_output_mean"]
             if (not qualifies or (run and row["timestamp"] - run[-1]["timestamp"] >
