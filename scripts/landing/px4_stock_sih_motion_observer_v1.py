@@ -201,12 +201,13 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
         return result
 
     try:
+        priming_heartbeats = initial_spent.get("heartbeats") if isinstance(initial_spent, dict) else None
         static_ok = (simulation_only is True and isinstance(mode_tx, list) and len(mode_tx) == 1 and
-                     initial_spent == {"heartbeats": 20, "mode_requests": 1} and
+                     _positive_int(priming_heartbeats) and initial_spent.get("mode_requests") == 1 and
                      isinstance(caps, dict) and caps.get("mode_request_cap") == 1 and
                      caps.get("normal_sim_arm_request_cap", 0) >= 1 and
                      caps.get("hold_reference_cap", 0) >= 1 and caps.get("probe_reference_cap", 0) >= 1 and
-                     caps.get("heartbeat_cap", 0) > 20 and _positive_int(caps.get("application_tx")) and
+                     caps.get("heartbeat_cap", 0) > priming_heartbeats and _positive_int(caps.get("application_tx")) and
                      caps.get("policy") == caps.get("training") == caps.get("hardware") == 0 and
                      isinstance(previous_heartbeat, dict) and _positive_int(previous_heartbeat.get("stamp")) and
                      _positive_int(previous_heartbeat.get("end_ns")) and
