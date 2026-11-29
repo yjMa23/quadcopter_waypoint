@@ -68,6 +68,7 @@ class LiveMotionPort:
         self.spin()
         self._authorized()
         before_identity = self.identity()
+        before = self.query()
         data = self.collect()
         if (not isinstance(data, dict) or data.get("overflow") is not False or
                 data.get("invalid") or data.get("epoch") != self.expected_epoch or
@@ -78,14 +79,20 @@ class LiveMotionPort:
         if any(not isinstance(records.get(key), list) or not records[key]
                for key in ("status", "mode", "attitude", "position")):
             raise RuntimeError("incomplete typed snapshot")
-        before = self.query()
         decision_ns = self.monotonic_ns()
         after = self.query()
         after_identity = self.identity()
+        floor_ns = self.gate.get("heartbeat_interval_floor_ms", 0) * 1000000
+        ceiling_ns = self.gate.get("heartbeat_gap_max_ms", 0) * 1000000
+        host_gap = decision_ns - self.previous_heartbeat.get("begin_ns", 0)
+        native_gap_ns = (after.get("sample_us", 0) -
+                         self.previous_heartbeat.get("stamp", 0)) * 1000
         if (before_identity != self.expected_identity or
                 after_identity != self.expected_identity or
                 self.refresh_graph() is not True or
-                self.graph_metadata() != self.expected_graph):
+                self.graph_metadata() != self.expected_graph or
+                not (floor_ns <= host_gap <= ceiling_ns) or
+                not (floor_ns <= native_gap_ns <= ceiling_ns)):
             raise RuntimeError("authority drift during snapshot")
         rows = {key: copy.deepcopy(records[key][-1])
                 for key in ("status", "mode", "attitude", "position")}
@@ -142,8 +149,10 @@ class LiveMotionPort:
                 raise ValueError("invalid arm request")
             msg.command = 400
             msg.param1 = 1.0
-            msg.target_system = 244
-            msg.target_component = 191
+            # PX4 is the command destination.  The 244/191 payload identity is
+            # retained below as the external source used for ACK attribution.
+            msg.target_system = 1
+            msg.target_component = 1
             msg.source_system = 244
             msg.source_component = 191
             msg.from_external = True
@@ -162,6 +171,9 @@ class LiveMotionPort:
                    "native_lo_us": stamp, "native_hi_us": native_hi["sample_us"],
                    "send_begin_ns": begin, "send_end_ns": end}
         self.sent.append(copy.deepcopy(receipt))
+        if kind == "heartbeat":
+            self.previous_heartbeat = {"stamp": stamp, "begin_ns": begin,
+                                       "end_ns": end}
         return receipt
 
 
@@ -176,6 +188,16 @@ def continue_from_owner(*, journal, spent, mode_tx, previous_heartbeat,
         raise ValueError("invalid owner continuation")
     floor = gate.get("heartbeat_interval_floor_ms", 0) * 1000000
     ceiling = gate.get("heartbeat_gap_max_ms", 0) * 1000000
+    priming = gate.get("priming_both_clocks_ms", 0) * 1000000
+    if (not all(isinstance(row, dict) and
+                all(isinstance(row.get(key), int) and not isinstance(row.get(key), bool)
+                    and row[key] > 0 for key in ("stamp", "begin_ns", "end_ns")) and
+                row["begin_ns"] <= row["end_ns"] for row in journal) or
+            journal[-1]["begin_ns"] - journal[0]["begin_ns"] < priming or
+            (journal[-1]["stamp"] - journal[0]["stamp"]) * 1000 < priming or
+            spent.get("heartbeats", 0) + spent.get("mode_requests", 0) !=
+            len(journal) + len(mode_tx)):
+        raise ValueError("owner journal is outside the registered window")
     for left, right in zip(journal, journal[1:]):
         host_gap = right.get("begin_ns", 0) - left.get("begin_ns", 0)
         native_gap = (right.get("stamp", 0) - left.get("stamp", 0)) * 1000
@@ -183,6 +205,26 @@ def continue_from_owner(*, journal, spent, mode_tx, previous_heartbeat,
             raise ValueError("discontinuous owner journal")
     if previous_heartbeat != journal[-1]:
         raise ValueError("previous heartbeat is not journal tail")
+    tx = mode_tx[0]
+    fields = tx.get("fields") if isinstance(tx, dict) else None
+    if (not isinstance(fields, dict) or
+            tuple(fields.get(key) for key in
+                  ("command", "source_system", "source_component")) != (176, 244, 191) or
+            not all(isinstance(tx.get(key), int) and not isinstance(tx.get(key), bool)
+                    and tx[key] > 0 for key in
+                    ("msg_stamp", "native_lo_us", "native_hi_us",
+                     "send_begin_ns", "send_end_ns")) or
+            tx["msg_stamp"] != journal[-1]["stamp"] or
+            tx["native_lo_us"] != tx["msg_stamp"] or
+            tx["native_lo_us"] > tx["native_hi_us"] or
+            not (journal[-1]["end_ns"] <= tx["send_begin_ns"] <=
+                 tx["send_end_ns"])):
+        raise ValueError("mode request is not continuous with priming")
+    # The owner guard is the single live authority for its foreground lease,
+    # registered deadline, process identity, and remaining hard budgets.
+    guard = port_dependencies.get("guard")
+    if not callable(guard) or guard() is not True:
+        raise RuntimeError("owner guard refused continuation")
     port = LiveMotionPort(previous_heartbeat=previous_heartbeat,
                           initial_spent=spent, caps=caps, gate=gate,
                           **port_dependencies)
