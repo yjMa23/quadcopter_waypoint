@@ -1,0 +1,263 @@
+"""Bounded passive capture window over the unchanged native observation adapter."""
+
+import copy
+import importlib.util
+import math
+import numbers
+import pathlib
+
+
+_TOPICS = ("status", "mode", "ack", "attitude", "position")
+_REQUIRED = ("status", "mode", "attitude", "position")
+
+
+def _adapter_class():
+    """Load the sibling adapter without requiring scripts to be a package."""
+    path = pathlib.Path(__file__).with_name("px4_stock_sih_native_observation_v1.py")
+    spec = importlib.util.spec_from_file_location("px4_stock_sih_native_observation_v1", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.PassiveNativeObservation
+
+
+def _positive_integer(value):
+    """Return whether value is a strict positive, non-boolean integer."""
+    return not isinstance(value, bool) and isinstance(value, int) and value > 0
+
+
+def _subscription_handles(node):
+    """Snapshot caller-visible subscription identities for leak detection."""
+    values = getattr(node, "subscriptions")
+    return tuple(id(value) for value in values)
+
+
+def _identity(value):
+    """Copy a nonempty external process identity or reject it."""
+    if not isinstance(value, dict) or not value:
+        raise ValueError("process identity is invalid")
+    return copy.deepcopy(value)
+
+
+def _query_record(query_hrt, monotonic_ns):
+    """Invoke one native HRT query and validate its raw host/native evidence."""
+    outer_begin = monotonic_ns()
+    value = query_hrt()
+    outer_end = monotonic_ns()
+    if not isinstance(value, dict):
+        raise ValueError("HRT query result is invalid")
+    result = copy.deepcopy(value)
+    for key in ("begin_ns", "end_ns", "sample_us"):
+        item = result.get(key)
+        if isinstance(item, bool) or not isinstance(item, numbers.Integral) or item <= 0:
+            raise ValueError("HRT query fields are invalid")
+        result[key] = int(item)
+    if result["begin_ns"] > result["end_ns"]:
+        raise ValueError("HRT host bracket is reversed")
+    if (isinstance(outer_begin, bool) or not isinstance(outer_begin, numbers.Integral)
+            or isinstance(outer_end, bool) or not isinstance(outer_end, numbers.Integral)
+            or outer_begin <= 0 or outer_end < outer_begin):
+        raise ValueError("query monotonic clock is invalid")
+    result["call_begin_ns"] = int(outer_begin)
+    result["call_end_ns"] = int(outer_end)
+    return result
+
+
+def _validate_rows(snapshot, starts, *, pre_roll):
+    """Validate newly retained callback rows and return their per-topic slices."""
+    rows = {key: snapshot["records"][key][starts[key]:] for key in _TOPICS}
+    previous_receipt = None
+    for row in sorted((row for values in rows.values() for row in values),
+                      key=lambda item: item["sequence"]):
+        receipt = row.get("receipt_ns")
+        if (isinstance(receipt, bool) or not isinstance(receipt, int) or receipt <= 0
+                or previous_receipt is not None and receipt <= previous_receipt):
+            raise ValueError("callback receipts are nonmonotonic")
+        previous_receipt = receipt
+    for key, values in rows.items():
+        previous_stamp = None
+        for row in values:
+            fields = row.get("fields", {})
+            stamp = fields.get("timestamp")
+            if isinstance(stamp, bool) or not isinstance(stamp, int) or stamp <= 0:
+                raise ValueError("native publication timestamp is invalid")
+            if previous_stamp is not None and stamp <= previous_stamp:
+                raise ValueError("native publication timestamp did not increase")
+            previous_stamp = stamp
+            if key in ("attitude", "position"):
+                sample = fields.get("timestamp_sample")
+                if (isinstance(sample, bool) or not isinstance(sample, int)
+                        or sample <= 0 or sample > stamp):
+                    raise ValueError("native sample timestamp is invalid")
+            if key == "attitude":
+                q = fields.get("q")
+                if not isinstance(q, list) or len(q) != 4 or any(
+                        not isinstance(item, numbers.Real) or isinstance(item, bool)
+                        or not math.isfinite(float(item)) for item in q):
+                    raise ValueError("attitude quaternion is invalid")
+            if key == "position":
+                if not all(fields.get(name) is True for name in
+                           ("xy_valid", "z_valid", "v_xy_valid", "v_z_valid")):
+                    raise ValueError("local position validity is incomplete")
+                if any(not isinstance(fields.get(name), numbers.Real)
+                       or isinstance(fields.get(name), bool)
+                       or not math.isfinite(float(fields[name]))
+                       for name in ("x", "y", "z", "vx", "vy", "vz")):
+                    raise ValueError("local position values are invalid")
+            if key == "status" and fields.get("arming_state") != 1:
+                raise ValueError("armed or unknown vehicle status observed")
+            if key == "mode" and (fields.get("flag_armed") is not False
+                                  or fields.get("flag_control_offboard_enabled") is not False):
+                raise ValueError("armed or offboard mode observed")
+    return rows
+
+
+def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
+                           monotonic_ns, qos, epoch, limits):
+    """Capture a passive bracket on a caller-owned node.
+
+    Args:
+        node: Already initialized caller-owned ROS node.
+        process_identity: Callable returning the owner's post-start identity.
+        query_hrt: Callable returning raw native HRT bracket evidence.
+        spin_once: Callable performing exactly one caller-defined spin step.
+        monotonic_ns: Host monotonic nanosecond callable.
+        qos: Subscription QoS passed unchanged to the sibling adapter.
+        epoch: Caller-defined session epoch evidence.
+        limits: Positive integer spin, storage, wall, and minimum bounds.
+
+    Returns:
+        A passive-only PASS_PASSIVE_WINDOW or fail-closed BLOCKED evidence dict.
+    """
+    result = {"status": "BLOCKED", "native_qualified": False,
+              "query_attempts": 0, "spin_attempts": 0,
+              "cleanup_verified": False, "snapshot": None,
+              "pre_roll_counts": {key: 0 for key in _TOPICS},
+              "admitted_counts": {key: 0 for key in _TOPICS},
+              "hrt_queries": [], "reason": "invalid configuration"}
+    names = {"max_spins", "max_samples_per_topic", "max_wall_ns",
+             "min_samples_per_required_topic"}
+    if (not isinstance(limits, dict) or set(limits) != names
+            or not all(_positive_integer(limits[name]) for name in names)
+            or limits["max_samples_per_topic"] < limits["min_samples_per_required_topic"] + 1
+            or limits["max_spins"] < limits["min_samples_per_required_topic"] + 1
+            or not all(callable(value) for value in
+                       (process_identity, query_hrt, spin_once, monotonic_ns))):
+        return result
+
+    adapter = None
+    before_handles = None
+    ready_to_pass = False
+    try:
+        before_handles = _subscription_handles(node)
+        initial_identity = _identity(process_identity())
+        start_ns = monotonic_ns()
+        if isinstance(start_ns, bool) or not isinstance(start_ns, int) or start_ns <= 0:
+            raise ValueError("initial monotonic time is invalid")
+        adapter = _adapter_class()(node, epoch=epoch,
+                                   process_identity=initial_identity,
+                                   max_samples_per_topic=limits["max_samples_per_topic"],
+                                   monotonic_ns=monotonic_ns, qos=qos).start()
+
+        baseline_graph = None
+        boundary = None
+        while boundary is None:
+            if result["spin_attempts"] >= limits["max_spins"]:
+                raise ValueError("pre-roll spin budget exhausted")
+            if monotonic_ns() - start_ns > limits["max_wall_ns"]:
+                raise ValueError("pre-roll wall budget exhausted")
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable before spin")
+            graph_before = adapter.snapshot()["graph"]
+            result["spin_attempts"] += 1
+            spin_once()
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable after spin")
+            graph_after = adapter.snapshot()["graph"]
+            if graph_before != graph_after:
+                raise ValueError("publisher graph changed during spin")
+            baseline_graph = graph_after if baseline_graph is None else baseline_graph
+            if graph_after != baseline_graph:
+                raise ValueError("publisher graph is unstable")
+            snap = adapter.snapshot()
+            if snap["overflow"] or any(snap["invalid"].values()):
+                raise ValueError("adapter rejected or overflowed a callback")
+            rows = _validate_rows(snap, {key: 0 for key in _TOPICS}, pre_roll=True)
+            if all(rows[key] for key in _REQUIRED):
+                boundary = {key: len(snap["records"][key]) for key in _TOPICS}
+                result["pre_roll_counts"] = boundary.copy()
+
+        def checked_query():
+            """Charge and perform one query while preserving identity and graph."""
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable before query")
+            if adapter.snapshot()["graph"] != baseline_graph:
+                raise ValueError("publisher graph changed before query")
+            result["query_attempts"] += 1
+            query = _query_record(query_hrt, monotonic_ns)
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable after query")
+            if adapter.snapshot()["graph"] != baseline_graph:
+                raise ValueError("publisher graph changed after query")
+            result["hrt_queries"].append(query)
+            return query
+
+        first = checked_query()
+        admitted = {key: 0 for key in _TOPICS}
+        while not all(admitted[key] >= limits["min_samples_per_required_topic"]
+                      for key in _REQUIRED):
+            if result["spin_attempts"] >= limits["max_spins"]:
+                raise ValueError("capture spin budget exhausted")
+            if monotonic_ns() - start_ns > limits["max_wall_ns"]:
+                raise ValueError("capture wall budget exhausted")
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable before capture spin")
+            if adapter.snapshot()["graph"] != baseline_graph:
+                raise ValueError("publisher graph changed before capture spin")
+            result["spin_attempts"] += 1
+            spin_once()
+            if _identity(process_identity()) != initial_identity or not adapter.refresh_graph():
+                raise ValueError("identity or graph unavailable after capture spin")
+            snap = adapter.snapshot()
+            if snap["graph"] != baseline_graph or snap["overflow"] or any(snap["invalid"].values()):
+                raise ValueError("capture graph or callback storage is invalid")
+            rows = _validate_rows(snap, boundary, pre_roll=False)
+            admitted = {key: len(rows[key]) for key in _TOPICS}
+            result["admitted_counts"] = admitted.copy()
+
+        last = checked_query()
+        snap = adapter.snapshot()
+        rows = _validate_rows(snap, boundary, pre_roll=False)
+        if first["sample_us"] >= last["sample_us"]:
+            raise ValueError("HRT samples did not strictly increase")
+        for row in (row for key in _TOPICS for row in rows[key]):
+            stamp = row["fields"]["timestamp"]
+            if not first["end_ns"] <= row["receipt_ns"] <= last["begin_ns"]:
+                raise ValueError("callback receipt lies outside HRT host bracket")
+            if not first["sample_us"] <= stamp <= last["sample_us"]:
+                raise ValueError("publication lies outside HRT native bracket")
+        ready_to_pass = True
+        result["reason"] = "passive fixture window captured; no native qualification"
+    except Exception as error:
+        result["reason"] = str(error) or type(error).__name__
+    finally:
+        if adapter is not None:
+            try:
+                result["snapshot"] = adapter.snapshot()
+            except Exception as error:
+                result["reason"] = "snapshot failed: " + str(error)
+                ready_to_pass = False
+            try:
+                adapter.close()
+            except Exception as error:
+                result["reason"] = "cleanup failed: " + str(error)
+                ready_to_pass = False
+        if before_handles is not None:
+            try:
+                result["cleanup_verified"] = _subscription_handles(node) == before_handles
+            except Exception:
+                result["cleanup_verified"] = False
+        if ready_to_pass and result["cleanup_verified"]:
+            result["status"] = "PASS_PASSIVE_WINDOW"
+        elif ready_to_pass:
+            result["reason"] = "subscription cleanup could not be verified"
+    return result
