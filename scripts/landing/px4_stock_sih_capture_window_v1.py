@@ -63,17 +63,17 @@ def _query_record(query_hrt, monotonic_ns):
 
 
 def _validate_rows(snapshot, starts, *, pre_roll):
-    """Validate newly retained callback rows and return their per-topic slices."""
+    """Validate the complete callback history and return requested topic slices."""
     rows = {key: snapshot["records"][key][starts[key]:] for key in _TOPICS}
     previous_receipt = None
-    for row in sorted((row for values in rows.values() for row in values),
+    for row in sorted((row for values in snapshot["records"].values() for row in values),
                       key=lambda item: item["sequence"]):
         receipt = row.get("receipt_ns")
         if (isinstance(receipt, bool) or not isinstance(receipt, int) or receipt <= 0
                 or previous_receipt is not None and receipt <= previous_receipt):
             raise ValueError("callback receipts are nonmonotonic")
         previous_receipt = receipt
-    for key, values in rows.items():
+    for key, values in snapshot["records"].items():
         previous_stamp = None
         for row in values:
             fields = row.get("fields", {})
@@ -133,6 +133,9 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
               "cleanup_verified": False, "snapshot": None,
               "pre_roll_counts": {key: 0 for key in _TOPICS},
               "admitted_counts": {key: 0 for key in _TOPICS},
+              "pre_roll_samples": {key: [] for key in _TOPICS},
+              "admitted_samples": {key: [] for key in _TOPICS},
+              "post_query_samples": {key: [] for key in _TOPICS},
               "hrt_queries": [], "reason": "invalid configuration"}
     names = {"max_spins", "max_samples_per_topic", "max_wall_ns",
              "min_samples_per_required_topic"}
@@ -147,6 +150,8 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
     adapter = None
     before_handles = None
     ready_to_pass = False
+    boundary = None
+    capture_end = None
     try:
         before_handles = _subscription_handles(node)
         initial_identity = _identity(process_identity())
@@ -159,7 +164,6 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                                    monotonic_ns=monotonic_ns, qos=qos).start()
 
         baseline_graph = None
-        boundary = None
         while boundary is None:
             if result["spin_attempts"] >= limits["max_spins"]:
                 raise ValueError("pre-roll spin budget exhausted")
@@ -224,9 +228,12 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             admitted = {key: len(rows[key]) for key in _TOPICS}
             result["admitted_counts"] = admitted.copy()
 
+        capture_end = {key: boundary[key] + admitted[key] for key in _TOPICS}
         last = checked_query()
         snap = adapter.snapshot()
-        rows = _validate_rows(snap, boundary, pre_roll=False)
+        _validate_rows(snap, boundary, pre_roll=False)
+        rows = {key: snap["records"][key][boundary[key]:capture_end[key]]
+                for key in _TOPICS}
         if first["sample_us"] >= last["sample_us"]:
             raise ValueError("HRT samples did not strictly increase")
         for row in (row for key in _TOPICS for row in rows[key]):
@@ -243,6 +250,17 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
         if adapter is not None:
             try:
                 result["snapshot"] = adapter.snapshot()
+                records = result["snapshot"]["records"]
+                if boundary is not None:
+                    partition_end = capture_end or {
+                        key: len(records[key]) for key in _TOPICS}
+                    result["pre_roll_samples"] = {
+                        key: copy.deepcopy(records[key][:boundary[key]]) for key in _TOPICS}
+                    result["admitted_samples"] = {
+                        key: copy.deepcopy(records[key][boundary[key]:partition_end[key]])
+                        for key in _TOPICS}
+                    result["post_query_samples"] = {
+                        key: copy.deepcopy(records[key][partition_end[key]:]) for key in _TOPICS}
             except Exception as error:
                 result["reason"] = "snapshot failed: " + str(error)
                 ready_to_pass = False
