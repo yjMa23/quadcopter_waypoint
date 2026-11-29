@@ -67,10 +67,16 @@ class LiveMotionPort:
             raise RuntimeError("graph drift")
 
     def next_frame(self):
-        """Collect one fresh typed snapshot bracketed by native HRT queries."""
-        if self.guard() is not True:
-            raise RuntimeError("owner guard refused authority")
-        self.spin()
+        """Pace and collect one fresh snapshot bracketed by native HRT queries."""
+        target_ns = self.previous_heartbeat.get("begin_ns", 0) + 150000000
+        for _ in range(128):
+            if self.guard() is not True:
+                raise RuntimeError("owner guard refused authority")
+            self.spin()
+            if self.monotonic_ns() >= target_ns:
+                break
+        else:
+            raise RuntimeError("heartbeat pacing timeout")
         self._authorized()
         before_identity = self.identity()
         before = self.query()
@@ -182,7 +188,13 @@ class LiveMotionPort:
             position = payload.get("position")
             if not isinstance(position, (list, tuple)) or len(position) != 3:
                 raise ValueError("invalid reference")
-            msg.x, msg.y, msg.z = position
+            inactive = float("nan")
+            msg.position = list(position)
+            msg.velocity = [inactive] * 3
+            msg.acceleration = [inactive] * 3
+            msg.jerk = [inactive] * 3
+            msg.yaw = inactive
+            msg.yawspeed = inactive
         else:
             if (payload.get("command"), payload.get("target_system"),
                     payload.get("target_component"), payload.get("arm"),
