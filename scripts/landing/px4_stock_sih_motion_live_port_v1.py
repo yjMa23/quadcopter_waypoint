@@ -2,7 +2,10 @@
 
 import copy
 
-from scripts.landing.px4_stock_sih_motion_observer_v1 import run_post_offboard
+from scripts.landing.px4_stock_sih_motion_observer_v1 import (
+    _valid_query_record,
+    run_post_offboard,
+)
 
 
 class LiveMotionPort:
@@ -116,7 +119,7 @@ class LiveMotionPort:
         }
 
     def send(self, kind, payload, frame):
-        """Publish one typed owner-provided message after final live checks."""
+        """Publish one typed owner message at a freshly validated final boundary."""
         if kind not in ("heartbeat", "hold", "arm", "probe") or not isinstance(payload, dict):
             raise ValueError("unsupported effect")
         self._authorized()
@@ -136,37 +139,40 @@ class LiveMotionPort:
             raise RuntimeError("subscriber drift")
         after = frame.get("timing", {}).get("after", {})
         pre_send = self.query()
-        begin = self.monotonic_ns()
         positive = lambda value: isinstance(value, int) and not isinstance(value, bool) and value > 0
-        query_keys = ("sample_us", "begin_ns", "end_ns")
-        if (not isinstance(pre_send, dict) or pre_send.get("scope") != "PX4_NATIVE_HRT" or
-                not all(positive(pre_send.get(key)) for key in query_keys) or
+        if (not _valid_query_record(pre_send, self.freshness) or
                 not positive(after.get("sample_us")) or not positive(after.get("end_ns")) or
-                pre_send["begin_ns"] > pre_send["end_ns"] or
-                pre_send["end_ns"] - pre_send["begin_ns"] > self.freshness.get("max_query_host_ns", 0) or
                 after["sample_us"] > pre_send["sample_us"] or
                 pre_send["sample_us"] - after["sample_us"] > self.freshness.get("max_clock_width_us", 0) or
-                not (after["end_ns"] <= pre_send["begin_ns"] <= pre_send["end_ns"] <= begin)):
+                after["end_ns"] > pre_send["begin_ns"]):
             raise RuntimeError("stale send clock")
         rows = frame.get("rows")
         if not isinstance(rows, dict) or set(rows) != {"status", "mode", "attitude", "position"}:
             raise RuntimeError("stale frame rows")
-        for topic, row in rows.items():
-            values = row.get("fields") if isinstance(row, dict) else None
-            receipt_ns = row.get("receipt_ns") if isinstance(row, dict) else None
-            timestamp = values.get("timestamp") if isinstance(values, dict) else None
-            if (not positive(receipt_ns) or not positive(timestamp) or receipt_ns > pre_send["begin_ns"] or
-                    pre_send["begin_ns"] - receipt_ns > self.freshness["receipt_age_ns"][topic] or
-                    timestamp > pre_send["sample_us"] or
-                    pre_send["sample_us"] - timestamp > self.freshness["native_age_us"][topic]):
-                raise RuntimeError("stale frame rows")
-        if kind == "heartbeat":
-            floor_ns = self.gate.get("heartbeat_interval_floor_ms", 0) * 1000000
-            ceiling_ns = self.gate.get("heartbeat_gap_max_ms", 0) * 1000000
-            host_gap = begin - self.previous_heartbeat.get("begin_ns", 0)
-            native_gap = (pre_send["sample_us"] - self.previous_heartbeat.get("stamp", 0)) * 1000
-            if not (floor_ns <= host_gap <= ceiling_ns and floor_ns <= native_gap <= ceiling_ns):
-                raise RuntimeError("heartbeat gap")
+
+        def validate_freshness(boundary_ns):
+            """Recheck original row and heartbeat ages at a host clock boundary."""
+            if (not positive(boundary_ns) or pre_send["end_ns"] > boundary_ns or
+                    boundary_ns - pre_send["end_ns"] > self.freshness.get("max_query_host_ns", 0)):
+                raise RuntimeError("stale send clock")
+            for topic, row in rows.items():
+                values = row.get("fields") if isinstance(row, dict) else None
+                receipt_ns = row.get("receipt_ns") if isinstance(row, dict) else None
+                timestamp = values.get("timestamp") if isinstance(values, dict) else None
+                if (not positive(receipt_ns) or not positive(timestamp) or receipt_ns > pre_send["begin_ns"] or
+                        boundary_ns - receipt_ns > self.freshness["receipt_age_ns"][topic] or
+                        timestamp > pre_send["sample_us"] or
+                        pre_send["sample_us"] - timestamp > self.freshness["native_age_us"][topic]):
+                    raise RuntimeError("stale frame rows")
+            if kind == "heartbeat":
+                floor_ns = self.gate.get("heartbeat_interval_floor_ms", 0) * 1000000
+                ceiling_ns = self.gate.get("heartbeat_gap_max_ms", 0) * 1000000
+                host_gap = boundary_ns - self.previous_heartbeat.get("begin_ns", 0)
+                native_gap = (pre_send["sample_us"] - self.previous_heartbeat.get("stamp", 0)) * 1000
+                if not (floor_ns <= host_gap <= ceiling_ns and floor_ns <= native_gap <= ceiling_ns):
+                    raise RuntimeError("heartbeat gap")
+
+        validate_freshness(pre_send["end_ns"])
         stamp = pre_send["sample_us"]
         msg = self.message_types[pubkey]()
         msg.timestamp = stamp
@@ -196,16 +202,20 @@ class LiveMotionPort:
         self._authorized()
         if publisher.get_subscription_count() != 1 or not self._budget_available(kind):
             raise RuntimeError("effect admission drift")
+        # Authorization can consume most of the freshness window.  This clock
+        # is therefore the actual publication boundary, not the earlier query.
+        begin = self.monotonic_ns()
+        validate_freshness(begin)
         attempt = {"kind": kind, "payload": copy.deepcopy(payload),
-                   "stamp": stamp, "send_begin_ns": begin}
+                   "stamp": stamp, "send_begin_ns": begin,
+                   "pre_send": copy.deepcopy(pre_send)}
         self.attempted_sends.append(attempt)
         publisher.publish(msg)
         end = self.monotonic_ns()
+        attempt["send_end_ns"] = end
         post_send = self.query()
-        if (not isinstance(post_send, dict) or post_send.get("scope") != "PX4_NATIVE_HRT" or
-                not all(positive(post_send.get(key)) for key in query_keys) or
-                post_send["begin_ns"] > post_send["end_ns"] or
-                post_send["end_ns"] - post_send["begin_ns"] > self.freshness.get("max_query_host_ns", 0) or
+        attempt["post_send"] = copy.deepcopy(post_send)
+        if (not _valid_query_record(post_send, self.freshness, pre_send["alias"]) or
                 pre_send["sample_us"] > post_send["sample_us"] or
                 post_send["sample_us"] - pre_send["sample_us"] > self.freshness.get("max_clock_width_us", 0) or
                 not (begin <= end <= post_send["begin_ns"] <= post_send["end_ns"])):

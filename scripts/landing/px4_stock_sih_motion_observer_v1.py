@@ -2,9 +2,11 @@
 
 import copy
 import math
+import re
 
 
 _TOPICS = ("status", "mode", "attitude", "position")
+_QUERY_KEYS = {"alias", "raw", "scope", "sample_us", "begin_ns", "end_ns"}
 
 
 def _positive_int(value):
@@ -15,6 +17,33 @@ def _positive_int(value):
 def _finite(value):
     """Return true for finite numeric evidence values, excluding booleans."""
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _valid_query_record(record, freshness, expected_alias=None):
+    """Validate one exact query record from the actual PX4 owner.
+
+    Args:
+        record: Six-field owner query mapping to validate.
+        freshness: Registered host-query width limits.
+        expected_alias: Optional alias that the record must preserve.
+
+    Returns:
+        ``True`` only for an unmodified owner record with one matching HRT sample.
+    """
+    if not isinstance(record, dict) or set(record) != _QUERY_KEYS:
+        return False
+    alias, raw = record.get("alias"), record.get("raw")
+    keys = ("sample_us", "begin_ns", "end_ns")
+    if (record.get("scope") != "PX4_NATIVE_HRT" or
+            not all(_positive_int(record.get(key)) for key in keys) or
+            not isinstance(alias, str) or not alias or not alias.endswith("px4-system_time") or
+            (expected_alias is not None and alias != expected_alias) or
+            not isinstance(raw, str)):
+        return False
+    samples = re.findall(r"RL_NATIVE_HRT_V1 hrt_us=([0-9]+)", raw)
+    return (record["begin_ns"] <= record["end_ns"] and
+            record["end_ns"] - record["begin_ns"] <= freshness.get("max_query_host_ns", 0) and
+            samples == [str(record["sample_us"])])
 
 
 def _frame(frame, freshness, expected_binding):
@@ -155,7 +184,7 @@ def _matching_ack(ack, command, target_system, target_component, tx, frame, bind
 
 
 def _valid_receipt(receipt, kind, payload, frame, freshness, gate):
-    """Validate a fresh effect receipt, its brackets, and exact payload."""
+    """Validate a fresh effect receipt and its exact six-field owner records."""
     fixed = {"kind", "stamp", "native_lo_us", "native_hi_us", "send_begin_ns",
              "send_end_ns", "pre_send", "post_send"}
     if (not isinstance(receipt, dict) or receipt.get("kind") != kind or
@@ -169,12 +198,8 @@ def _valid_receipt(receipt, kind, payload, frame, freshness, gate):
         return False
     stamp, lo, hi, begin, end = numeric
     pre, post = receipt.get("pre_send"), receipt.get("post_send")
-    if not isinstance(pre, dict) or not isinstance(post, dict):
-        return False
-    keys = ("sample_us", "begin_ns", "end_ns")
-    if (set(pre) != {"scope", *keys} or set(post) != {"scope", *keys} or
-            pre.get("scope") != "PX4_NATIVE_HRT" or post.get("scope") != "PX4_NATIVE_HRT" or
-            not all(_positive_int(q.get(key)) for q in (pre, post) for key in keys)):
+    if (not _valid_query_record(pre, freshness) or
+            not _valid_query_record(post, freshness, pre["alias"])):
         return False
     after = frame["timing"]["after"]
     if (stamp != lo or lo != pre["sample_us"] or hi != post["sample_us"] or
