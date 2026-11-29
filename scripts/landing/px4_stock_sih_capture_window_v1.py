@@ -331,32 +331,75 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
         result["reason"] = str(error) or type(error).__name__
     finally:
         if adapter is not None:
+            def final_effect(call, label):
+                """Run mandatory evidence or cleanup work despite an expired deadline."""
+                timing_error = None
+                try:
+                    check_time("before " + label)
+                except Exception as error:
+                    timing_error = error
+                try:
+                    value = call()
+                finally:
+                    try:
+                        check_time("after " + label)
+                    except Exception as error:
+                        if timing_error is None:
+                            timing_error = error
+                if timing_error is not None:
+                    raise timing_error
+                return value
+
+            final_snapshot = {}
             try:
-                result["snapshot"] = adapter.snapshot()
-                records = result["snapshot"]["records"]
-                if boundary is not None:
-                    partition_end = capture_end or {
-                        key: len(records[key]) for key in _TOPICS}
-                    result["pre_roll_samples"] = {
-                        key: copy.deepcopy(records[key][:boundary[key]]) for key in _TOPICS}
-                    result["admitted_samples"] = {
-                        key: copy.deepcopy(records[key][boundary[key]:partition_end[key]])
-                        for key in _TOPICS}
-                    result["post_query_samples"] = {
-                        key: copy.deepcopy(records[key][partition_end[key]:]) for key in _TOPICS}
+                def retain_snapshot():
+                    """Retain the final raw snapshot even if its post-effect deadline check fails."""
+                    final_snapshot["value"] = adapter.snapshot()
+                    return final_snapshot["value"]
+
+                result["snapshot"] = final_effect(retain_snapshot, "final evidence snapshot")
+            except Exception as error:
+                if "value" in final_snapshot:
+                    result["snapshot"] = final_snapshot["value"]
+                result["reason"] = "snapshot failed: " + str(error)
+                ready_to_pass = False
+            try:
+                if result["snapshot"] is not None:
+                    records = result["snapshot"]["records"]
+                    if boundary is not None:
+                        partition_end = capture_end or {
+                            key: len(records[key]) for key in _TOPICS}
+                        result["pre_roll_samples"] = {
+                            key: copy.deepcopy(records[key][:boundary[key]]) for key in _TOPICS}
+                        result["admitted_samples"] = {
+                            key: copy.deepcopy(records[key][boundary[key]:partition_end[key]])
+                            for key in _TOPICS}
+                        result["post_query_samples"] = {
+                            key: copy.deepcopy(records[key][partition_end[key]:]) for key in _TOPICS}
             except Exception as error:
                 result["reason"] = "snapshot failed: " + str(error)
                 ready_to_pass = False
             try:
-                adapter.close()
+                final_effect(adapter.close, "adapter cleanup")
             except Exception as error:
                 result["reason"] = "cleanup failed: " + str(error)
                 ready_to_pass = False
         if before_handles is not None:
             try:
-                result["cleanup_verified"] = _subscription_handles(node) == before_handles
-            except Exception:
+                handles = (final_effect(lambda: _subscription_handles(node),
+                                        "cleanup verification")
+                           if adapter is not None else _subscription_handles(node))
+                result["cleanup_verified"] = handles == before_handles
+            except Exception as error:
                 result["cleanup_verified"] = False
+                result["reason"] = "cleanup verification failed: " + str(error)
+                ready_to_pass = False
+        if ready_to_pass and result["cleanup_verified"]:
+            try:
+                check_time("before pass")
+            except Exception as error:
+                result["reason"] = str(error) or type(error).__name__
+                ready_to_pass = False
         if ready_to_pass and result["cleanup_verified"]:
             result["status"] = "PASS_PASSIVE_WINDOW"
         elif ready_to_pass:
