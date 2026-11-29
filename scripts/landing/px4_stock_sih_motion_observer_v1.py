@@ -100,11 +100,58 @@ def _frame(frame, freshness, expected_binding):
 def _safe_state(fields, armed):
     """Require exact healthy Offboard enums and booleans for the current phase."""
     status, mode = fields["status"], fields["mode"]
-    return (status.get("arming_state") == (2 if armed else 1) and
-            status.get("nav_state") == 14 and status.get("pre_flight_checks_pass") is True and
+    arming_state, nav_state = status.get("arming_state"), status.get("nav_state")
+    return (isinstance(arming_state, int) and not isinstance(arming_state, bool) and
+            arming_state == (2 if armed else 1) and
+            isinstance(nav_state, int) and not isinstance(nav_state, bool) and nav_state == 14 and
+            status.get("pre_flight_checks_pass") is True and
             status.get("failsafe") is False and mode.get("flag_armed") is armed and
             mode.get("flag_control_offboard_enabled") is True and
             mode.get("flag_control_termination_enabled") is False)
+
+
+def _matching_ack(ack, command, target_system, target_component, tx, frame, binding, gate):
+    """Validate one command ACK against its request, provenance, and both clocks.
+
+    Args:
+        ack: Injected typed ACK record.
+        command: Expected integer command enum.
+        target_system: Expected integer target system ID.
+        target_component: Expected integer target component ID.
+        tx: Complete request send receipt or archived transmission.
+        frame: Current observation frame providing clock upper bounds.
+        binding: Stable epoch, identity, and graph tuple.
+        gate: Registered ACK timing limits.
+
+    Returns:
+        ``True`` only for an accepted, causal ACK inside the registered window.
+    """
+    if not isinstance(ack, dict) or not isinstance(tx, dict):
+        return False
+    fields = ack.get("fields")
+    if not isinstance(fields, dict):
+        return False
+    expected = (command, target_system, target_component, 0)
+    actual = tuple(fields.get(k) for k in ("command", "target_system", "target_component", "result"))
+    if (not all(isinstance(v, int) and not isinstance(v, bool) for v in actual) or
+            actual != expected):
+        return False
+    graph = binding[2]["ack"]
+    if ack.get("graph_observation") is not None and ack["graph_observation"] != graph:
+        return False
+    if ack.get("writer_gid") is not None and ack["writer_gid"] != graph.get("gid"):
+        return False
+    timestamp, receipt = fields.get("timestamp"), ack.get("receipt_ns")
+    if not _positive_int(timestamp) or not _positive_int(receipt):
+        return False
+    window_ms = gate.get("mode_and_arm_ack_window_ms")
+    if not _positive_int(window_ms):
+        return False
+    before, timing = frame["timing"]["before"], frame["timing"]
+    return (timestamp > tx["native_hi_us"] and receipt > tx["send_end_ns"] and
+            timestamp <= before["sample_us"] and receipt <= timing["decision_ns"] and
+            timestamp - tx["native_hi_us"] <= window_ms * 1000 and
+            receipt - tx["send_end_ns"] <= window_ms * 1000000)
 
 
 def _valid_receipt(receipt, kind, payload, frame):
@@ -166,7 +213,10 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                      response.get("reference_up_m") == 0.6 and response.get("window_us") == 5000000)
         tx = mode_tx[0] if static_ok else {}
         fields = tx.get("fields") if isinstance(tx, dict) else None
-        if (not static_ok or not isinstance(fields, dict) or fields.get("command") != 176 or
+        mode_identity = tuple(fields.get(k) for k in ("command", "source_system", "source_component")) \
+            if isinstance(fields, dict) else ()
+        if (not static_ok or not all(isinstance(v, int) and not isinstance(v, bool)
+                                     for v in mode_identity) or mode_identity != (176, 244, 191) or
                 not all(_positive_int(tx.get(k)) for k in ("native_lo_us", "native_hi_us", "send_begin_ns", "send_end_ns")) or
                 tx["native_lo_us"] > tx["native_hi_us"] or tx["send_begin_ns"] > tx["send_end_ns"]):
             return fail("initial_gate")
@@ -181,9 +231,21 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
         subscribers = frame.get("subscribers")
         if not isinstance(subscribers, dict) or subscribers != {"heartbeat": 1, "arm": 1, "reference": 1}:
             return fail("subscribers")
+        mode_matches = [ack for ack in frame.get("acks", [])
+                        if isinstance(ack, dict) and isinstance(ack.get("fields"), dict) and
+                        ack["fields"].get("command") == 176]
+        if (len(mode_matches) != 1 or
+                not _matching_ack(mode_matches[0], 176, 244, 191, tx, frame, binding, gate)):
+            return fail("mode_ack")
+        mode_ack = mode_matches[0]
+        if any(observed[topic]["timestamp"] <= mode_ack["fields"]["timestamp"] or
+               frame["rows"][topic]["receipt_ns"] <= mode_ack["receipt_ns"]
+               for topic in ("status", "mode")):
+            return fail("mode_feedback_order")
 
         last_stamp = previous_heartbeat["stamp"]
         arm_receipt = probe_receipt = None
+        accepted_arm_ack = None
         armed_seen = False
         for iteration in range(48):
             if iteration:
@@ -196,6 +258,45 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                 observed, _ = checked
                 if frame.get("subscribers") != subscribers:
                     return fail("subscribers")
+
+            if arm_receipt is None:
+                if not _safe_state(observed, False):
+                    return fail("pre_arm_state")
+            else:
+                matches = []
+                for ack in frame.get("acks", []):
+                    af = ack.get("fields", {}) if isinstance(ack, dict) else {}
+                    command = af.get("command")
+                    if command == 400:
+                        if not _matching_ack(ack, 400, 244, 191, arm_receipt, frame, binding, gate):
+                            return fail("arm_ack")
+                        matches.append(ack)
+                unique_matches = []
+                for ack in matches:
+                    if ack not in unique_matches:
+                        unique_matches.append(ack)
+                if accepted_arm_ack is not None:
+                    unique_matches = [ack for ack in unique_matches if ack != accepted_arm_ack]
+                if unique_matches:
+                    if accepted_arm_ack is not None or len(unique_matches) != 1:
+                        return fail("ambiguous_arm_ack")
+                    accepted_arm_ack = copy.deepcopy(unique_matches[0])
+
+                if _safe_state(observed, True):
+                    if accepted_arm_ack is None:
+                        return fail("arm_feedback")
+                    # Actual feedback may arrive on a later fresh frame, but it
+                    # must postdate the complete request on both clocks.
+                    feedback_after_arm = all(
+                        observed[topic]["timestamp"] > arm_receipt["native_hi_us"] and
+                        frame["rows"][topic]["receipt_ns"] > arm_receipt["send_end_ns"]
+                        for topic in ("status", "mode")
+                    )
+                    if not feedback_after_arm:
+                        return fail("arm_feedback_order")
+                    armed_seen = True
+                elif armed_seen or not _safe_state(observed, False):
+                    return fail("arm_feedback")
 
             stamp = frame["timing"]["after"]["sample_us"]
             delta = stamp - last_stamp
@@ -225,8 +326,6 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
             last_stamp = stamp
 
             if arm_receipt is None:
-                if not _safe_state(observed, False):
-                    return fail("pre_arm_state")
                 position = observed["position"]
                 hold = {"position": [position["x"], position["y"], position["z"]]}
                 hold_receipt = port.send("hold", hold, frame)
@@ -243,33 +342,6 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                     return fail("arm_receipt")
                 result["state"] = "awaiting_arm"
                 continue
-
-            matches = []
-            for ack in frame.get("acks", []):
-                af = ack.get("fields", {}) if isinstance(ack, dict) else {}
-                if (af.get("command"), af.get("target_system"), af.get("target_component")) == (400, 244, 191):
-                    if (af.get("result") == 0 and _positive_int(af.get("timestamp")) and
-                            _positive_int(ack.get("receipt_ns")) and
-                            af["timestamp"] > arm_receipt["native_hi_us"] and
-                            ack["receipt_ns"] > arm_receipt["send_end_ns"]):
-                        matches.append(ack)
-                    else:
-                        return fail("arm_ack")
-            if len(matches) > 1:
-                return fail("ambiguous_arm_ack")
-            if matches and _safe_state(observed, True):
-                # Both actual feedback records must independently postdate the
-                # complete native and host arm-send brackets.
-                feedback_after_arm = all(
-                    observed[topic]["timestamp"] > arm_receipt["native_hi_us"] and
-                    frame["rows"][topic]["receipt_ns"] > arm_receipt["send_end_ns"]
-                    for topic in ("status", "mode")
-                )
-                if not feedback_after_arm:
-                    return fail("arm_feedback_order")
-                armed_seen = True
-            elif armed_seen or not _safe_state(observed, False):
-                return fail("arm_feedback")
 
             if armed_seen and probe_receipt is None:
                 position = observed["position"]
