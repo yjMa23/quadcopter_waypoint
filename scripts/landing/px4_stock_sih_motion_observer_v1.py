@@ -154,9 +154,12 @@ def _matching_ack(ack, command, target_system, target_component, tx, frame, bind
             receipt - tx["send_end_ns"] <= window_ms * 1000000)
 
 
-def _valid_receipt(receipt, kind, payload, frame):
-    """Validate an injected send receipt and preservation of its exact payload."""
-    if not isinstance(receipt, dict) or receipt.get("kind") != kind:
+def _valid_receipt(receipt, kind, payload, frame, freshness, gate):
+    """Validate a fresh effect receipt, its brackets, and exact payload."""
+    fixed = {"kind", "stamp", "native_lo_us", "native_hi_us", "send_begin_ns",
+             "send_end_ns", "pre_send", "post_send"}
+    if (not isinstance(receipt, dict) or receipt.get("kind") != kind or
+            set(receipt) != fixed | set(payload)):
         return False
     if any(receipt.get(k) != v for k, v in payload.items()):
         return False
@@ -165,9 +168,34 @@ def _valid_receipt(receipt, kind, payload, frame):
     if not all(_positive_int(v) for v in numeric):
         return False
     stamp, lo, hi, begin, end = numeric
+    pre, post = receipt.get("pre_send"), receipt.get("post_send")
+    if not isinstance(pre, dict) or not isinstance(post, dict):
+        return False
+    keys = ("sample_us", "begin_ns", "end_ns")
+    if (set(pre) != {"scope", *keys} or set(post) != {"scope", *keys} or
+            pre.get("scope") != "PX4_NATIVE_HRT" or post.get("scope") != "PX4_NATIVE_HRT" or
+            not all(_positive_int(q.get(key)) for q in (pre, post) for key in keys)):
+        return False
     after = frame["timing"]["after"]
-    return (stamp == lo == after["sample_us"] and lo <= hi and
-            begin > after["end_ns"] and begin <= end)
+    if (stamp != lo or lo != pre["sample_us"] or hi != post["sample_us"] or
+            pre["end_ns"] - pre["begin_ns"] > freshness.get("max_query_host_ns", 0) or
+            post["end_ns"] - post["begin_ns"] > freshness.get("max_query_host_ns", 0) or
+            hi < lo or hi - lo > freshness.get("max_clock_width_us", 0) or
+            not (after["end_ns"] <= pre["begin_ns"] <= pre["end_ns"] <= begin <= end <=
+                 post["begin_ns"] <= post["end_ns"])):
+        return False
+    for topic in _TOPICS:
+        row = frame["rows"].get(topic)
+        values = row.get("fields") if isinstance(row, dict) else None
+        row_receipt = row.get("receipt_ns") if isinstance(row, dict) else None
+        timestamp = values.get("timestamp") if isinstance(values, dict) else None
+        if (not _positive_int(row_receipt) or not _positive_int(timestamp) or
+                row_receipt > pre["begin_ns"] or row_receipt > begin or
+                pre["begin_ns"] - row_receipt > freshness["receipt_age_ns"][topic] or
+                begin - row_receipt > freshness["receipt_age_ns"][topic] or
+                timestamp > lo or lo - timestamp > freshness["native_age_us"][topic]):
+            return False
+    return True
 
 
 def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
@@ -322,9 +350,9 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
             receipt = port.send("heartbeat", heartbeat, frame)
             result["receipts"].append(receipt)
             spent["heartbeats"] += 1
-            if not _valid_receipt(receipt, "heartbeat", heartbeat, frame):
+            if not _valid_receipt(receipt, "heartbeat", heartbeat, frame, freshness, gate):
                 return fail("heartbeat_receipt")
-            last_stamp = stamp
+            last_stamp = receipt["stamp"]
 
             if arm_receipt is None:
                 position = observed["position"]
@@ -332,14 +360,14 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                 hold_receipt = port.send("hold", hold, frame)
                 result["receipts"].append(hold_receipt)
                 spent["hold_references"] += 1
-                if not _valid_receipt(hold_receipt, "hold", hold, frame):
+                if not _valid_receipt(hold_receipt, "hold", hold, frame, freshness, gate):
                     return fail("hold_receipt")
                 arm = {"command": 400, "target_system": 244, "target_component": 191,
                        "arm": True, "simulation_only": True}
                 arm_receipt = port.send("arm", arm, frame)
                 result["receipts"].append(arm_receipt)
                 spent["arm_requests"] += 1
-                if not _valid_receipt(arm_receipt, "arm", arm, frame):
+                if not _valid_receipt(arm_receipt, "arm", arm, frame, freshness, gate):
                     return fail("arm_receipt")
                 result["state"] = "awaiting_arm"
                 continue
@@ -352,7 +380,7 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                 probe_receipt = port.send("probe", probe, frame)
                 result["receipts"].append(probe_receipt)
                 spent["probe_references"] += 1
-                if (not _valid_receipt(probe_receipt, "probe", probe, frame) or
+                if (not _valid_receipt(probe_receipt, "probe", probe, frame, freshness, gate) or
                         probe_receipt["native_lo_us"] <= arm_receipt["native_hi_us"]):
                     return fail("probe_receipt")
                 result["state"] = "observing"

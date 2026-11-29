@@ -15,7 +15,8 @@ class LiveMotionPort:
     def __init__(self, *, guard, spin, collect, identity, query, refresh_graph,
                  graph_metadata, monotonic_ns, expected_epoch,
                  expected_identity, expected_graph, ack_records, publishers,
-                 message_types, previous_heartbeat, initial_spent, caps, gate):
+                 message_types, previous_heartbeat, initial_spent, caps, gate,
+                 freshness):
         """Bind the live owner APIs and immutable authority expectations."""
         self.guard = guard
         self.spin = spin
@@ -35,6 +36,7 @@ class LiveMotionPort:
         self.initial_spent = copy.deepcopy(initial_spent)
         self.caps = copy.deepcopy(caps)
         self.gate = copy.deepcopy(gate)
+        self.freshness = copy.deepcopy(freshness)
         self.attempted_sends = []
         self.sent = []
 
@@ -120,19 +122,52 @@ class LiveMotionPort:
         self._authorized()
         binding = frame.get("binding", {}) if isinstance(frame, dict) else {}
         if (binding.get("expected_epoch") != self.expected_epoch or
+                binding.get("observed_epoch") != self.expected_epoch or
                 binding.get("expected_identity") != self.expected_identity or
-                binding.get("expected_graph") != self.expected_graph):
+                binding.get("before_identity") != self.expected_identity or
+                binding.get("after_identity") != self.expected_identity or
+                binding.get("expected_graph") != self.expected_graph or
+                binding.get("before_graph") != self.expected_graph or
+                binding.get("after_graph") != self.expected_graph):
             raise RuntimeError("stale frame authority")
         pubkey = "heartbeat" if kind == "heartbeat" else ("arm" if kind == "arm" else "reference")
         publisher = self.publishers[pubkey]
         if publisher.get_subscription_count() != 1 or not self._budget_available(kind):
             raise RuntimeError("subscriber drift")
         after = frame.get("timing", {}).get("after", {})
-        stamp = after.get("sample_us")
+        pre_send = self.query()
         begin = self.monotonic_ns()
-        if (not isinstance(stamp, int) or isinstance(stamp, bool) or stamp <= 0 or
-                not isinstance(after.get("end_ns"), int) or begin <= after["end_ns"]):
+        positive = lambda value: isinstance(value, int) and not isinstance(value, bool) and value > 0
+        query_keys = ("sample_us", "begin_ns", "end_ns")
+        if (not isinstance(pre_send, dict) or pre_send.get("scope") != "PX4_NATIVE_HRT" or
+                not all(positive(pre_send.get(key)) for key in query_keys) or
+                not positive(after.get("sample_us")) or not positive(after.get("end_ns")) or
+                pre_send["begin_ns"] > pre_send["end_ns"] or
+                pre_send["end_ns"] - pre_send["begin_ns"] > self.freshness.get("max_query_host_ns", 0) or
+                after["sample_us"] > pre_send["sample_us"] or
+                pre_send["sample_us"] - after["sample_us"] > self.freshness.get("max_clock_width_us", 0) or
+                not (after["end_ns"] <= pre_send["begin_ns"] <= pre_send["end_ns"] <= begin)):
             raise RuntimeError("stale send clock")
+        rows = frame.get("rows")
+        if not isinstance(rows, dict) or set(rows) != {"status", "mode", "attitude", "position"}:
+            raise RuntimeError("stale frame rows")
+        for topic, row in rows.items():
+            values = row.get("fields") if isinstance(row, dict) else None
+            receipt_ns = row.get("receipt_ns") if isinstance(row, dict) else None
+            timestamp = values.get("timestamp") if isinstance(values, dict) else None
+            if (not positive(receipt_ns) or not positive(timestamp) or receipt_ns > pre_send["begin_ns"] or
+                    pre_send["begin_ns"] - receipt_ns > self.freshness["receipt_age_ns"][topic] or
+                    timestamp > pre_send["sample_us"] or
+                    pre_send["sample_us"] - timestamp > self.freshness["native_age_us"][topic]):
+                raise RuntimeError("stale frame rows")
+        if kind == "heartbeat":
+            floor_ns = self.gate.get("heartbeat_interval_floor_ms", 0) * 1000000
+            ceiling_ns = self.gate.get("heartbeat_gap_max_ms", 0) * 1000000
+            host_gap = begin - self.previous_heartbeat.get("begin_ns", 0)
+            native_gap = (pre_send["sample_us"] - self.previous_heartbeat.get("stamp", 0)) * 1000
+            if not (floor_ns <= host_gap <= ceiling_ns and floor_ns <= native_gap <= ceiling_ns):
+                raise RuntimeError("heartbeat gap")
+        stamp = pre_send["sample_us"]
         msg = self.message_types[pubkey]()
         msg.timestamp = stamp
         if kind == "heartbeat":
@@ -166,10 +201,20 @@ class LiveMotionPort:
         self.attempted_sends.append(attempt)
         publisher.publish(msg)
         end = self.monotonic_ns()
-        native_hi = self.query()
+        post_send = self.query()
+        if (not isinstance(post_send, dict) or post_send.get("scope") != "PX4_NATIVE_HRT" or
+                not all(positive(post_send.get(key)) for key in query_keys) or
+                post_send["begin_ns"] > post_send["end_ns"] or
+                post_send["end_ns"] - post_send["begin_ns"] > self.freshness.get("max_query_host_ns", 0) or
+                pre_send["sample_us"] > post_send["sample_us"] or
+                post_send["sample_us"] - pre_send["sample_us"] > self.freshness.get("max_clock_width_us", 0) or
+                not (begin <= end <= post_send["begin_ns"] <= post_send["end_ns"])):
+            raise RuntimeError("invalid post-send clock")
         receipt = {"kind": kind, **copy.deepcopy(payload), "stamp": stamp,
-                   "native_lo_us": stamp, "native_hi_us": native_hi["sample_us"],
-                   "send_begin_ns": begin, "send_end_ns": end}
+                   "native_lo_us": stamp, "native_hi_us": post_send["sample_us"],
+                   "send_begin_ns": begin, "send_end_ns": end,
+                   "pre_send": copy.deepcopy(pre_send),
+                   "post_send": copy.deepcopy(post_send)}
         self.sent.append(copy.deepcopy(receipt))
         if kind == "heartbeat":
             self.previous_heartbeat = {"stamp": stamp, "begin_ns": begin,
@@ -227,6 +272,7 @@ def continue_from_owner(*, journal, spent, mode_tx, previous_heartbeat,
         raise RuntimeError("owner guard refused continuation")
     port = LiveMotionPort(previous_heartbeat=previous_heartbeat,
                           initial_spent=spent, caps=caps, gate=gate,
+                          freshness=freshness,
                           **port_dependencies)
     return run_post_offboard(port, simulation_only=simulation_only,
                              mode_tx=mode_tx, previous_heartbeat=previous_heartbeat,
