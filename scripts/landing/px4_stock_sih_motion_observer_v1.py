@@ -159,7 +159,7 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
                      isinstance(caps, dict) and caps.get("mode_request_cap") == 1 and
                      caps.get("normal_sim_arm_request_cap", 0) >= 1 and
                      caps.get("hold_reference_cap", 0) >= 1 and caps.get("probe_reference_cap", 0) >= 1 and
-                     caps.get("heartbeat_cap", 0) > 20 and caps.get("application_tx", 0) >= 24 and
+                     caps.get("heartbeat_cap", 0) > 20 and _positive_int(caps.get("application_tx")) and
                      caps.get("policy") == caps.get("training") == caps.get("hardware") == 0 and
                      isinstance(previous_heartbeat, dict) and _positive_int(previous_heartbeat.get("stamp")) and
                      _positive_int(previous_heartbeat.get("end_ns")) and
@@ -201,7 +201,20 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
             delta = stamp - last_stamp
             if delta < gate.get("heartbeat_interval_floor_ms", 0) * 1000 or delta > gate.get("heartbeat_gap_max_ms", 0) * 1000:
                 return fail("heartbeat_gap")
-            if spent["heartbeats"] >= caps["heartbeat_cap"] or 21 + len(result["receipts"]) >= caps["application_tx"]:
+            # Reserve the complete effect sequence that this frame can produce so
+            # a heartbeat cannot consume the capacity needed for hold/arm/probe.
+            pending_effects = 3 if arm_receipt is None else (2 if probe_receipt is None else 1)
+            application_spent = initial_spent["heartbeats"] + initial_spent["mode_requests"] + len(result["receipts"])
+            effect_budget_ok = (spent["heartbeats"] < caps["heartbeat_cap"] and
+                                application_spent + pending_effects <= caps["application_tx"])
+            if arm_receipt is None:
+                effect_budget_ok = (effect_budget_ok and
+                                    spent["hold_references"] < caps["hold_reference_cap"] and
+                                    spent["arm_requests"] < caps["normal_sim_arm_request_cap"])
+            elif probe_receipt is None:
+                effect_budget_ok = (effect_budget_ok and
+                                    spent["probe_references"] < caps["probe_reference_cap"])
+            if not effect_budget_ok:
                 return fail("budget")
             heartbeat = {"offboard": True}
             receipt = port.send("heartbeat", heartbeat, frame)
@@ -245,6 +258,15 @@ def run_post_offboard(port, *, simulation_only, mode_tx, previous_heartbeat,
             if len(matches) > 1:
                 return fail("ambiguous_arm_ack")
             if matches and _safe_state(observed, True):
+                # Both actual feedback records must independently postdate the
+                # complete native and host arm-send brackets.
+                feedback_after_arm = all(
+                    observed[topic]["timestamp"] > arm_receipt["native_hi_us"] and
+                    frame["rows"][topic]["receipt_ns"] > arm_receipt["send_end_ns"]
+                    for topic in ("status", "mode")
+                )
+                if not feedback_after_arm:
+                    return fail("arm_feedback_order")
                 armed_seen = True
             elif armed_seen or not _safe_state(observed, False):
                 return fail("arm_feedback")
