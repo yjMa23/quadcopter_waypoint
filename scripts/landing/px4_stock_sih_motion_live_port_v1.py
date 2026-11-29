@@ -296,7 +296,14 @@ def continue_from_owner(*, journal, spent, mode_tx, previous_heartbeat,
                           initial_spent=spent, caps=caps, gate=gate,
                           freshness=freshness,
                           **port_dependencies)
-    return run_post_offboard(port, simulation_only=simulation_only,
-                             mode_tx=mode_tx, previous_heartbeat=previous_heartbeat,
-                             initial_spent=spent, freshness=freshness, caps=caps,
-                             gate=gate, response=response)
+    result = run_post_offboard(port, simulation_only=simulation_only,
+                               mode_tx=mode_tx, previous_heartbeat=previous_heartbeat,
+                               initial_spent=spent, freshness=freshness, caps=caps,
+                               gate=gate, response=response)
+    result["attempted_sends"] = copy.deepcopy(port.attempted_sends)
+    result["successful_sends"] = copy.deepcopy(port.sent)
+    result["application_tx"] = (spent["heartbeats"] + spent["mode_requests"] +
+                                len(port.attempted_sends))
+    if result.get("first_failure") is not None:
+        result["native_qualified"] = False
+    return result
