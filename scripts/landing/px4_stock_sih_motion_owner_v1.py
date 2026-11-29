@@ -2,8 +2,8 @@
 import hashlib, importlib.util, json, os, pathlib, re, resource, selectors, signal, subprocess, sys, time
 R=pathlib.Path("/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01")
 C=R/".dual_ai_runtime/rl_campaign"; S=R/".dual_ai_runtime/service"
-REG=C/"px4_sih_disarmed_mode_request_156_registration_20261129.json"
-T=C/"owner_runs/px4_sih_disarmed_mode_request_156_20261129"
+REG=C/"px4_stock_sih_motion_observer_170_registration_UNUSED.json"
+T=C/"owner_runs/px4_stock_sih_motion_observer_170_UNUSED"
 OLD=C/"verifiers/owner_px4_sih138_disarmed_dds_first_rx_20261128.py"
 FIX=C/"verifiers/owner_px4_138_149_scoped_artifact_qualification_20261129.py"
 OLDREG=C/"px4_sih138_disarmed_dds_first_rx_registration_20261128.json"
@@ -56,8 +56,8 @@ def anchors_from_owner(old):
         need(snapshot(x["pid"])==x,"anchor live mismatch")
     return anchors
 def prime_complete(rows):
-    """Require one continuous second in both clocks, with every real gap bounded."""
-    return len(rows)>=6 and rows[-1]["begin_ns"]-rows[0]["begin_ns"]>=1100000000 and rows[-1]["stamp"]-rows[0]["stamp"]>=1100000 and all(0<b["begin_ns"]-a["begin_ns"]<=250000000 and 0<b["stamp"]-a["stamp"]<=250000 for a,b in zip(rows,rows[1:]))
+    """Require 1.9 seconds of priming with 100--250 ms gaps in both clocks."""
+    return len(rows)>=2 and rows[-1]["begin_ns"]-rows[0]["begin_ns"]>=1900000000 and rows[-1]["stamp"]-rows[0]["stamp"]>=1900000 and all(100000000<=b["begin_ns"]-a["begin_ns"]<=250000000 and 100000<=b["stamp"]-a["stamp"]<=250000 for a,b in zip(rows,rows[1:]))
 def observer(r):
     authority(r); old=mod(OLD,"old138");need(os.getpid()!=1 and ns()["net"]!=r["host_net"] and ns()["pid"]!=r["host_pid"],"child isolation")
     need(os.environ.get("HOME")==str(T) and os.environ.get("RMW_IMPLEMENTATION")=="rmw_fastrtps_cpp","ROS environment")
@@ -65,7 +65,8 @@ def observer(r):
     from rclpy.context import Context
     from rclpy.executors import SingleThreadedExecutor
     from rclpy.qos import QoSProfile,ReliabilityPolicy,DurabilityPolicy
-    from px4_msgs.msg import VehicleStatus, OffboardControlMode, VehicleCommand
+    from px4_msgs.msg import VehicleStatus, OffboardControlMode, VehicleCommand, TrajectorySetpoint
+    from scripts.landing.px4_stock_sih_motion_live_port_v1 import continue_from_owner
     need(VehicleStatus.ARMING_STATE_DISARMED==1,"status enum")
     m=mod(P,"candidate152_native")
     ctx=Context(); node=ex=None;out={};errors=[];queries=[];spins=0;identity_reads=0;scans=0;ids={};clients=[];ctx_initialized=False
@@ -86,7 +87,7 @@ def observer(r):
         nonlocal spins
         bound();need(spins<LIMITS["spin_calls"],"spin cap");spins+=1
         ex.spin_once(timeout_sec=.03);bound()
-    journal=[]; observations=[]; spent={"heartbeats":0,"mode_requests":0}; adapter=pub=control_pub=None; last_rows={}; epoch="156-live"; tx=[]; acks=[]; final_state={}; stop_reason="pending"
+    journal=[]; observations=[]; spent={"heartbeats":0,"mode_requests":0}; adapter=pub=control_pub=ref_pub=None; last_rows={}; epoch="156-live"; tx=[]; acks=[]; final_state={}; stop_reason="pending";motion={"native_qualified":False,"attempted_sends":[],"successful_sends":[],"application_tx":0,"first_failure":"continuation_not_reached"}
     try:
         until=time.monotonic()+3
         while True:
@@ -105,6 +106,7 @@ def observer(r):
         topic="/fmu/in/offboard_control_mode"
         pub=node.create_publisher(OffboardControlMode,topic,10)
         control_pub=node.create_publisher(VehicleCommand,"/fmu/in/vehicle_command",10)
+        ref_pub=node.create_publisher(TrajectorySetpoint,"/fmu/in/trajectory_setpoint",10)
         cursors={key:0 for key in m._TOPICS}
         graph=None
         last_attempt=0
@@ -117,6 +119,13 @@ def observer(r):
                 if values:last_rows[key]=values[-1]
             data["records"]={key:([last_rows[key]] if key in last_rows else []) for key in m._TOPICS}
             return data
+        observer_namespace=ns()
+        def live_guard():
+            """Confirm the lease, deadline, private namespaces, and owner identities."""
+            bound();authority(r)
+            need(ns()==observer_namespace and observer_namespace["net"]!=r["host_net"] and observer_namespace["pid"]!=r["host_pid"],"observer namespace drift")
+            need(identity()==ids,"owner identity drift")
+            return True
         first_tick=None
         while True:
             bound();spin()
@@ -134,6 +143,8 @@ def observer(r):
                 m_after=mode["timestamp"]>cmd["native_hi_us"] and last_rows["mode"]["receipt_ns"]>cmd["send_end_ns"]
                 final_state={"status":last_rows["status"],"mode":last_rows["mode"],"ack":seen}
                 if seen["matched"] and s_after and m_after and status["nav_state"]==VehicleStatus.NAVIGATION_STATE_OFFBOARD and mode["flag_control_offboard_enabled"] is True:
+                    protocol=rd(C/"px4_stock_sih_motion_trial_158_protocol.json")
+                    motion=continue_from_owner(journal=journal,spent=spent,mode_tx=tx,previous_heartbeat=journal[-1],spin=spin,collect=collect,identity=identity,query=query,ack_records=acks,expected_epoch=epoch,expected_identity=ids,expected_graph=graph,guard=live_guard,refresh_graph=adapter.refresh_graph,graph_metadata=adapter.graph_metadata,monotonic_ns=time.monotonic_ns,freshness=r["freshness"],caps=protocol["proposed_runner_caps"],gate=protocol["gate"],response=protocol["response"],publishers={"heartbeat":pub,"arm":control_pub,"reference":ref_pub},message_types={"heartbeat":OffboardControlMode,"arm":VehicleCommand,"reference":TrajectorySetpoint},simulation_only=True)
                     stop_reason="accepted_ack_and_observed_mode";break
                 if now-cmd["send_end_ns"]>2000000000:
                     stop_reason="response_window_closed";break
@@ -177,6 +188,7 @@ def observer(r):
         while time.monotonic()<until:spin();collect()
     except Exception as e:errors.append(repr(e))
     finally:
+        if node is not None and ref_pub is not None:node.destroy_publisher(ref_pub)
         if node is not None and control_pub is not None:node.destroy_publisher(control_pub)
         if adapter is not None:adapter.close()
         if node is not None and pub is not None:node.destroy_publisher(pub)
@@ -185,7 +197,8 @@ def observer(r):
             try:
                 if call() is False:errors.append(label+" returned false")
             except Exception as e:errors.append(label+":"+repr(e))
-    result={"pass":not errors and clean,"errors":errors,"observer_pid":os.getpid(),"namespace":ns(),"identities":ids,"observed_client_aliases":clients,"identity_reads":identity_reads,"spins":spins,"queries":queries,"observations":observations,"journal":journal,"spent":spent,"cleanup_verified":clean,"application_tx":len(journal)+len(tx),"command_tx":tx,"acks":acks,"final_state":final_state,"stop_reason":stop_reason,"latest_fields":{k:v["fields"] for k,v in last_rows.items()},"elapsed_ns":time.monotonic_ns()-start}
+    attempted_sends=motion.get("attempted_sends",[]);successful_sends=motion.get("successful_sends",[]);first_failure=motion.get("first_failure")
+    result={"pass":not errors and clean,"errors":errors,"observer_pid":os.getpid(),"namespace":ns(),"identities":ids,"observed_client_aliases":clients,"identity_reads":identity_reads,"spins":spins,"queries":queries,"observations":observations,"journal":journal,"spent":spent,"cleanup_verified":clean,"application_tx":motion.get("application_tx",len(journal)+len(tx)),"command_tx":tx,"acks":acks,"final_state":final_state,"stop_reason":stop_reason,"motion":motion,"attempted_sends":attempted_sends,"successful_sends":successful_sends,"first_failure":first_failure,"native_qualified":False,"latest_fields":{k:v["fields"] for k,v in last_rows.items()},"elapsed_ns":time.monotonic_ns()-start}
     artifact=save(T/"observer.json",result);print(json.dumps({"observer_artifact":artifact,"pass":result["pass"]}),flush=True);return 0 if result["pass"] else 3
 def inside(r):
     old=guard(r);top=old.topo();need(top["net"]!=r["host_net"] and top["pid"]!=r["host_pid"],"isolated topology")
@@ -264,4 +277,4 @@ def main():
     except Exception as e:err=repr(e)
     result={"goal":r["goal"],"registration_sha256":sha(REG),"start_unix":t,"end_unix":time.time(),"returncode":rc,"error":err,"inside":out,"runs_spent":1,"runs_remaining":0,"native_admission":False}
     a=save(T/"raw_report.json",result);print(json.dumps({"receipt":a,**result}),flush=True);return 0 if rc==0 and out.get("pass") is True else 2
-if __name__=="__main__":sys.exit(main())
+if __name__ == "__main__": raise SystemExit("170 offline prototype: native admission denied")
