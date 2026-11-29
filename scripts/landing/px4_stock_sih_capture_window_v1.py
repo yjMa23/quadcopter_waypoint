@@ -177,7 +177,8 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
               "stale_prefix_samples": {key: [] for key in _TOPICS},
               "admitted_samples": {key: [] for key in _TOPICS},
               "post_query_samples": {key: [] for key in _TOPICS},
-              "hrt_queries": [], "reason": "invalid configuration"}
+              "hrt_queries": [], "secondary_failures": [],
+              "reason": "invalid configuration"}
     names = {"max_spins", "max_samples_per_topic", "max_wall_ns",
              "min_samples_per_required_topic"}
     if (not isinstance(limits, dict) or set(limits) != names
@@ -199,6 +200,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
     baseline_graph = None
     initial_identity = None
     final_metadata = None
+    primary_failure = False
     try:
         before_handles = _subscription_handles(node)
         initial_identity = _identity(process_identity())
@@ -230,6 +232,11 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                                    process_identity=initial_identity,
                                    max_samples_per_topic=limits["max_samples_per_topic"],
                                    monotonic_ns=monotonic_ns, qos=qos).start()
+
+        def require_baseline_graph(label):
+            """Reject graph metadata changes immediately before a caller effect."""
+            if external(adapter.graph_metadata, label + " graph metadata") != baseline_graph:
+                raise ValueError("publisher graph changed " + label)
 
         def consume(phase, first=None):
             """Consume each newly stored row once and update validation state.
@@ -333,6 +340,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                 if state_before != "complete" or not external(
                         adapter.refresh_graph, "graph refresh"):
                     raise ValueError("publisher graph lost before spin")
+                require_baseline_graph("before spin")
             result["spin_attempts"] += 1
             external(spin_once, "spin")
             if _identity(external(process_identity, "identity read")) != initial_identity:
@@ -356,6 +364,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable before query")
+            require_baseline_graph("before query")
             result["query_attempts"] += 1
             query = _query_record(query_hrt, monotonic_ns)
             check_time("after HRT query")
@@ -375,6 +384,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             if (_identity(external(process_identity, "identity read")) != initial_identity
                     or not external(adapter.refresh_graph, "graph refresh")):
                 raise ValueError("identity or graph unavailable before capture spin")
+            require_baseline_graph("before capture spin")
             result["spin_attempts"] += 1
             external(spin_once, "capture spin")
             if (_identity(external(process_identity, "identity read")) != initial_identity
@@ -397,8 +407,19 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
         result["reason"] = "passive fixture window captured; no native qualification"
     except Exception as error:
         result["reason"] = str(error) or type(error).__name__
+        primary_failure = True
     finally:
         if adapter is not None:
+            def record_final_failure(phase, error):
+                """Keep the first failure primary and retain later finalization evidence."""
+                nonlocal primary_failure, ready_to_pass
+                reason = str(error) or type(error).__name__
+                result["secondary_failures"].append({"phase": phase, "reason": reason})
+                if not primary_failure:
+                    result["reason"] = phase + " failed: " + reason
+                    primary_failure = True
+                ready_to_pass = False
+
             def final_effect(call, label):
                 """Run mandatory evidence or cleanup work despite an expired deadline."""
                 timing_error = None
@@ -429,8 +450,7 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
             except Exception as error:
                 if "value" in final_snapshot:
                     result["snapshot"] = final_snapshot["value"]
-                result["reason"] = "snapshot failed: " + str(error)
-                ready_to_pass = False
+                record_final_failure("snapshot", error)
             try:
                 if result["snapshot"] is not None:
                     records = result["snapshot"]["records"]
@@ -445,14 +465,15 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                             final_metadata[name] != result["snapshot"][name]
                             for name in ("counts", "sequence", "invalid", "overflow", "graph")):
                         raise ValueError("final snapshot metadata is inconsistent")
+                    if ready_to_pass:
+                        _validate_rows(result["snapshot"], result["pre_roll_counts"],
+                                       pre_roll=False)
             except Exception as error:
-                result["reason"] = "snapshot failed: " + str(error)
-                ready_to_pass = False
+                record_final_failure("snapshot validation", error)
             try:
                 final_effect(adapter.close, "adapter cleanup")
             except Exception as error:
-                result["reason"] = "cleanup failed: " + str(error)
-                ready_to_pass = False
+                record_final_failure("cleanup", error)
         if before_handles is not None:
             try:
                 handles = (final_effect(lambda: _subscription_handles(node),
@@ -461,8 +482,11 @@ def observe_passive_window(node, *, process_identity, query_hrt, spin_once,
                 result["cleanup_verified"] = handles == before_handles
             except Exception as error:
                 result["cleanup_verified"] = False
-                result["reason"] = "cleanup verification failed: " + str(error)
-                ready_to_pass = False
+                if adapter is not None:
+                    record_final_failure("cleanup verification", error)
+                else:
+                    result["reason"] = "cleanup verification failed: " + str(error)
+                    ready_to_pass = False
         if ready_to_pass and result["cleanup_verified"]:
             try:
                 check_time("before pass")

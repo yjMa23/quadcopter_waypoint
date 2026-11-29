@@ -173,6 +173,11 @@ class PassiveNativeObservation:
             self._graph = candidate
             return True
 
+    def graph_metadata(self):
+        """Return only a locked copy of current graph metadata without moving cursors."""
+        with self._lock:
+            return copy.deepcopy(self._graph)
+
     def _capture(self, key, message):
         """Spend an attempt and sequence before retaining one normalized callback."""
         with self._lock:
