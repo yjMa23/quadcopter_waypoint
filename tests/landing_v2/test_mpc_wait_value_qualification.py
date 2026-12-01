@@ -112,7 +112,12 @@ class ApprovalTest(unittest.TestCase):
         values = {}
         for field in fields + ("library",):
             artifact = root / field
-            artifact.write_bytes(field.encode())
+            if field == "initial_template":
+                template = {"initial_state_seed": 62210, "value": 1}
+                template["sha256"] = OWNER._configuration_digest(template)
+                artifact.write_text(json.dumps(template))
+            else:
+                artifact.write_bytes(field.encode())
             values[field] = str(artifact.resolve())
         files = {path: sha256(Path(path).read_bytes()).hexdigest() for path in values.values()}
         budget = {"native_solves": 2, "command_steps": 6, "solver_calls": 1,
@@ -126,6 +131,9 @@ class ApprovalTest(unittest.TestCase):
                         "batch_ledger": str((root / "batch.jsonl").resolve()),
                         "batch_id": "batch-1", "registration_id": registration_id}
         registration.update({field: values[field] for field in fields})
+        registration["table_config"] = {
+            "registered_table": {"path": values["trajectory"],
+                                 "sha256": files[values["trajectory"]]}}
         path = root / f"registration-{registration_id}.json"
         path.write_text(json.dumps(registration))
         return path, registration
@@ -190,6 +198,48 @@ class ApprovalTest(unittest.TestCase):
                                      "completion.json").read_text())
             self.assertEqual(completion["status"], "ERROR")
             self.assertEqual(completion["command_reserved"], 0)
+
+    def test_real_main_parser_boundary_preserves_full_native_argv(self):
+        """Pass the complete production argv to native bootstrap without starting Kit."""
+        argv = ["--registration", "/approved/registration.json", "--output-dir",
+                "/approved/output", "--headless", "--device", "cpu", "--num-envs", "1",
+                "--profile", "otter_source_v1", "--state-source", "sensor_emulated",
+                "--seed", "62210", "--video"]
+        registration = {"output_dir": "/approved/output"}
+        calls = []
+        def run_native(approved, bootstrap, guard, session, np_module):
+            """Assert main leaves every native argument available to bootstrap."""
+            self.assertIs(approved, registration)
+            self.assertEqual(sys.argv[1:], argv)
+            calls.append((bootstrap, guard, session, np_module))
+            return {"status": "ACQUISITION_COMPLETE"}
+        stubs = {
+            "_runtime": mock.Mock(bootstrap=object()),
+            "native_solve_budget_v1": mock.Mock(create_worker_guard=object()),
+            "mpc_wait_value_adapter": mock.Mock(NumericalSession=object()),
+            "numpy": mock.Mock(),
+        }
+        with mock.patch.dict(sys.modules, stubs), mock.patch.object(
+                OWNER, "approve", return_value=registration) as approve, mock.patch.object(
+                OWNER, "reserve_batch") as reserve, mock.patch.object(
+                OWNER, "run_native", side_effect=run_native), mock.patch.object(
+                sys, "argv", ["owner.py", *argv]):
+            self.assertEqual(OWNER.main(), 0)
+        approve.assert_called_once_with(Path(argv[1]), argv)
+        reserve.assert_called_once_with(registration)
+        self.assertEqual(len(calls), 1)
+
+    def test_invalid_full_cli_never_approves_or_imports_native(self):
+        """Reject a wrong fixed field and duplicate option before native admission."""
+        base = ["--registration", "/approved/registration.json", "--output-dir",
+                "/approved/output", "--headless", "--device", "cpu", "--num-envs", "2",
+                "--profile", "otter_source_v1", "--state-source", "sensor_emulated",
+                "--seed", "62210", "--video"]
+        for argv in (base, [*base, "--seed", "62210"]):
+            with self.subTest(argv=argv), mock.patch.object(OWNER, "approve") as approve, \
+                    mock.patch.object(sys, "argv", ["owner.py", *argv]):
+                self.assertEqual(OWNER.main(), 2)
+                approve.assert_not_called()
 
 
 class GeneratorSourceTest(unittest.TestCase):

@@ -9,6 +9,7 @@ import json
 import math
 import os
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -36,7 +37,7 @@ def _control(response: dict):
 
 def run_observed_periods(plant, session, prior_control, periods, reserve_command,
                          reserve_solver, on_tick, on_solve, check_deadline):
-    """Prime once, then apply five physical ticks per arrived solver response.
+    """Prime once and return false if a null response stops the five-tick grid.
 
     Reservations occur immediately before their corresponding external operation;
     callbacks receive only observations acquired after the real operation.
@@ -62,10 +63,11 @@ def run_observed_periods(plant, session, prior_control, periods, reserve_command
         on_solve(observation, prior, response)
         control = _control(response)
         if control is None:
-            return
+            return False
         for _ in range(5):
             advance(control, "OBSERVED_NUMERICAL_RESPONSE")
         prior = control
+    return True
 
 
 class DurableLedger:
@@ -97,6 +99,24 @@ class DurableLedger:
 def _digest(path: Path) -> str:
     """Return one prospective source, input, library, or executable identity."""
     return sha256(path.read_bytes()).hexdigest()
+
+
+def _configuration_digest(value) -> str:
+    """Hash an original reset template with the project's stable scalar traversal."""
+    digest = sha256()
+    def visit(item):
+        """Append one nested collection or scalar in deterministic order."""
+        if isinstance(item, dict):
+            for key in sorted(item, key=str):
+                digest.update(str(key).encode())
+                visit(item[key])
+        elif isinstance(item, (list, tuple)):
+            for child in item:
+                visit(child)
+        else:
+            digest.update(str(item).encode())
+    visit(value)
+    return digest.hexdigest()
 
 
 def approve(path: Path, argv: list[str]) -> dict:
@@ -138,6 +158,17 @@ def approve(path: Path, argv: list[str]) -> dict:
             raise ValueError(f"invalid registered file identity: {name}")
         if not candidate.is_file() or _digest(candidate) != expected:
             raise ValueError(f"registered file identity differs: {name}")
+    table_config = registration.get("table_config")
+    expected_table = {"path": registration["trajectory"],
+                      "sha256": files[registration["trajectory"]]}
+    if not isinstance(table_config, dict) or table_config.get("registered_table") != expected_table:
+        raise ValueError("registered table differs from the actual trajectory")
+    template = json.loads(Path(registration["initial_template"]).read_bytes())
+    template_digest = template.get("sha256") if isinstance(template, dict) else None
+    if (template.get("initial_state_seed") != 62210
+            or _configuration_digest({key: value for key, value in template.items()
+                                      if key != "sha256"}) != template_digest):
+        raise ValueError("registered initial template is not the original seed template")
     budget = registration.get("budget", {})
     required = ("native_solves", "command_steps", "solver_calls", "batch_native_solves",
                 "batch_command_steps", "batch_solver_calls", "batch_starts")
@@ -208,6 +239,12 @@ def _json_file(path: Path, value) -> None:
 def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                np_module, *, step_type=None, table_type=None) -> dict:
     """Execute the real bootstrap/task/session boundary for one approved scene."""
+    def check_wall_deadline() -> None:
+        """Reject work prospectively once the registered absolute deadline expires."""
+        if time.time() >= registration["deadline_unix"]:
+            raise TimeoutError("registered wall deadline")
+
+    check_wall_deadline()
     output = Path(registration["output_dir"])
     output.mkdir(mode=0o700)
     _json_file(output / "started.json", {"registration": registration,
@@ -239,6 +276,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         template = json.loads(Path(registration["initial_template"]).read_bytes())
         task.set_profile("otter_source_v1", [62210], vessel_trajectory=table,
                          vessel_initial_template=template)
+        check_wall_deadline()
         env.reset(seed=62210)
         plant = step_type(task, json.loads(Path(registration["model"]).read_bytes()))
         stderr = (output / "solver.stderr").open("x")
@@ -264,12 +302,12 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             frame_times.append({"tick": tick, "simulation_time_s": tick * .01, "path": name})
 
         def deadline():
-            """Enforce the original prospective ten-second wall deadline."""
-            if time.time() >= registration["deadline_unix"]:
-                raise TimeoutError("registered wall deadline")
+            """Enforce the registered wall deadline; simulated time is plant-owned."""
+            check_wall_deadline()
 
         ticks = (output / "arrived_packets.jsonl").open("x", buffering=1)
         solves = (output / "responses.jsonl").open("x", buffering=1)
+        capture_frame(0)
         def on_tick(record, observed):
             """Persist the post-advance arrived packet and current replay prefix."""
             plant.prefix(session, output / "replay")
@@ -288,16 +326,25 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                                      "response": response}, allow_nan=False, sort_keys=True) + "\n")
             result["solver_calls"] += 1
         prior = [float(task.mass) * 9.81, 0.0, 0.0, 0.0]
-        run_observed_periods(plant, session, prior, budget["solver_calls"], commands.reserve,
-                             solvers.reserve, on_tick, on_solve, deadline)
-        result["status"] = "ACQUISITION_COMPLETE"
+        completed = run_observed_periods(
+            plant, session, prior, budget["solver_calls"], commands.reserve,
+            solvers.reserve, on_tick, on_solve, deadline)
+        result["status"] = ("ACQUISITION_COMPLETE" if completed
+                            else "STOPPED_NO_VALIDATED_CONTROL")
+        if not completed:
+            result["error"] = "solver returned no validated control"
         return result
     except BaseException as exc:
         result.update(status="ERROR", error=f"{type(exc).__name__}: {exc}")
         raise
     finally:
         result.update(native_reserved=guard.reserved, native_completed=guard.completed,
-                      command_reserved=commands.count, solver_reserved=solvers.count)
+                      command_reserved=commands.count,
+                      command_completed=result["physics_ticks"],
+                      solver_reserved=solvers.count,
+                      solver_completed=result["solver_calls"])
+        active_error = sys.exc_info()[0] is not None
+        video_error = None
         try:
             if session is not None:
                 session.__exit__(*sys.exc_info())
@@ -305,42 +352,90 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             for stream in (ticks, solves, stderr):
                 if stream is not None:
                     stream.close()
+            video_path = output / "observed_acquisition.mp4"
+            if frame_times:
+                try:
+                    subprocess.run(
+                        ["ffmpeg", "-nostdin", "-v", "error", "-n", "-framerate", "20",
+                         "-pattern_type", "glob", "-i", str(output / "frame-*.png"),
+                         "-threads", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                         "-movflags", "+faststart", str(video_path)],
+                        check=True, timeout=12)
+                except (OSError, subprocess.SubprocessError) as exc:
+                    video_error = exc
+                    result["video_error"] = f"{type(exc).__name__}: {exc}"
+            video_exists = video_path.is_file()
             video = {"run_id": registration.get("run_id"), "job_id": registration.get("job_id"),
                      "scenario_id": registration["scene"], "branch_A_or_B": None,
                      "controller_and_source_sha": registration.get("files", {}),
                      "wave_and_initial_seed": [registration["scene"].split("-")[0], 62210],
-                     "recording_or_replay_type": "native_observed_acquisition_frames",
+                     "recording_or_replay_type": "native_observed_acquisition",
                      "sim_start_s": 0.0,
                      "sim_end_s": result["physics_ticks"] * .01,
-                     "frames": frame_times, "original_mp4_path": None, "byte_size": None,
-                     "sha256": None, "codec": None, "fps": 20, "resolution": "1280x720",
+                     "frames": frame_times,
+                     "original_mp4_path": str(video_path) if video_exists else None,
+                     "byte_size": video_path.stat().st_size if video_exists else None,
+                     "sha256": _digest(video_path) if video_exists else None,
+                     "codec": "H.264" if video_exists else None, "fps": 20,
+                     "resolution": "1280x720",
                      "evaluator_outcome": "NOT_SCORED_ACQUISITION",
-                     "transfer_status": "NO_MP4_RAW_FRAMES_ONLY",
+                     "transfer_status": "LOCAL_MP4_PENDING_TRANSFER" if video_exists else "NO_MP4",
                      "chat_preview_path_or_library_file_id": None}
             _json_file(output / "video_manifest.json", video)
             _json_file(output / "completion.json", result)
         finally:
             commands.close(); solvers.close()
-            if env is not None:
-                env.close()
-            if app is not None:
-                app.close()
+            # Kit may call os._exit(0), so never invoke it while an error is unwinding.
+            if not active_error and result["status"] == "ACQUISITION_COMPLETE":
+                if video_error is not None:
+                    raise video_error
+                if env is not None:
+                    env.close()
+                if app is not None:
+                    app.close()
+
+
+def _parse_launch(argv: list[str]):
+    """Validate the exact production CLI shape before approval or native imports."""
+    if argv == ["--describe"]:
+        return None
+    valued = ("--registration", "--output-dir", "--device", "--num-envs", "--profile",
+              "--state-source", "--seed")
+    flags = ("--headless", "--video")
+    if any(argv.count(option) != 1 for option in (*valued, *flags)):
+        raise ValueError("required launch fields must occur exactly once")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--registration", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--device", required=True)
+    parser.add_argument("--num-envs", type=int, required=True)
+    parser.add_argument("--profile", required=True)
+    parser.add_argument("--state-source", required=True)
+    parser.add_argument("--seed", type=int, required=True)
+    parser.add_argument("--video", action="store_true")
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        raise ValueError("invalid production launch arguments") from exc
+    if (args.device != "cpu" or args.num_envs != 1 or args.profile != "otter_source_v1"
+            or args.state_source != "sensor_emulated" or args.seed != 62210
+            or not args.headless or not args.video):
+        raise ValueError("production launch arguments differ from the frozen acquisition")
+    return args
 
 
 def main() -> int:
     """Describe the dormant entry or run one separately approved acquisition."""
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--describe", action="store_true")
-    parser.add_argument("--registration", type=Path)
-    args = parser.parse_args()
-    if args.describe:
+    argv = sys.argv[1:]
+    if argv == ["--describe"]:
         print(json.dumps(DESCRIPTION, sort_keys=True))
         return 0
-    if args.registration is None:
-        print(json.dumps({"status": "BLOCKED_PENDING_OWNER_REGISTRATION", "native_started": False}))
-        return 2
     try:
-        registration = approve(args.registration, sys.argv[1:])
+        args = _parse_launch(argv)
+        registration = approve(args.registration, argv)
+        if Path(registration["output_dir"]) != args.output_dir:
+            raise ValueError("approved output differs from the actual launch")
         reserve_batch(registration)
     except BaseException as exc:
         print(json.dumps({"status": "BLOCKED_INVALID_APPROVAL", "native_started": False,
@@ -352,8 +447,9 @@ def main() -> int:
         from native_solve_budget_v1 import create_worker_guard
         from mpc_wait_value_adapter import NumericalSession
         import numpy as np
-        run_native(registration, _runtime.bootstrap, create_worker_guard, NumericalSession, np)
-        return 0
+        result = run_native(
+            registration, _runtime.bootstrap, create_worker_guard, NumericalSession, np)
+        return 0 if result.get("status") == "ACQUISITION_COMPLETE" else 1
     except BaseException as exc:
         print(json.dumps({"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"}, sort_keys=True))
         return 1
