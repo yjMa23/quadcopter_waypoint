@@ -1,0 +1,16 @@
+{
+  "status": "PASS_M1_INTERFACE_DIAGNOSTIC",
+  "historical_089_scenarios": 4,
+  "historical_089_success": 1,
+  "ab_performance_denominator": 0,
+  "wait_value_hypothesis": "UNTESTED",
+  "new_execution": {"ab_branches_started": 0, "physics_steps": 0, "policy_forwards": 0, "training_updates": 0},
+  "raw_input_sha256": [
+    "e9d3f4cd33e2915b6dcf5c17c5d98b58eab2845688bfa8e40935ff5ee5359818",
+    "354d7ff837691c5f33c45482ce053a3432c921501b68a314b3b38b4456d7db83",
+    "9f1adb39f26d1f0036301291055046bffe0a41983d95a85beca716f7e6f56760",
+    "e76d3032f1be78c4474abadf599a0f1b0b9c9e200b5f17b67b148707fffcd984"
+  ],
+  "artifact_count_checked": 5,
+  "note": "Exact stdout retained from the frozen check_m1.py invocation; native per-scenario counts remain independently reproducible by the checker."
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "goal_id": "RL_MPC_COMMIT_WAIT_VALUE_V1",
+  "effective_date": "2026-12-01",
+  "user_authorized": true,
+  "mission_path": "docs/automation/rl_project_mission.md",
+  "spec_path": "docs/superpowers/specs/2026-12-01-rl-mpc-wait-value-design.md",
+  "milestone_path": ".dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/milestone.json",
+  "successor_path": ".dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/successor.json",
+  "actions": [
+    "COMMIT_CURRENT",
+    "WAIT_ONE_PERIOD"
+  ],
+  "wait_period_s": 0.05,
+  "training_enabled": false,
+  "legacy_goal_auto_dispatch": false,
+  "preserve_old_artifacts": true,
+  "mpc_project_queue_access": "READ_ONLY_NO_MUTATION",
+  "research_status": "M1_INTERFACE_DIAGNOSTIC_AND_ALIGNMENT",
+  "source_089_commit": "b6bb5744b745a8e8c64962e5cc2a7f22a06dc608",
+  "software_base": "c943e27a8da212225f9f865b89a71d57a5d6361a",
+  "mpc_source_commit": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57"
+}

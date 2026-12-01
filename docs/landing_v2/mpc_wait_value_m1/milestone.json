@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "milestone_id": "RL_MPC_WAIT_VALUE_M1_OTTER089",
+  "goal_id": "RL_MPC_COMMIT_WAIT_VALUE_V1",
+  "task_id": "rl-mpc-wait-m1-20261201",
+  "state": "READY_FOR_CODEX_DIAGNOSTIC_EXECUTION",
+  "user_authorization_date": "2026-12-01",
+  "scope": "One complete M1 evidence task. Execute all currently feasible trajectory/event/coordinate work; live paired branches require genuine MPC adapter. No training.",
+  "software_base": {
+    "job_id": "job-2afaca00e0c356b931eccb19e59d9ee117797d0c11448a39adc3c699ff571a6e",
+    "commit": "c943e27a8da212225f9f865b89a71d57a5d6361a",
+    "tree": "af9538e31ea3e340c9fbca6c9db47b62b4d2de7b",
+    "repository": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/service/jobs/job-2afaca00e0c356b931eccb19e59d9ee117797d0c11448a39adc3c699ff571a6e/candidate"
+  },
+  "sources": {
+    "events_089": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter089_ablation_owner/events.jsonl",
+    "samples_089": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter089_ablation_owner/samples.jsonl",
+    "registration_089": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter089_owner_registration.json",
+    "result_089": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter089_owner_alignment_result.json",
+    "result_090": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter090_owner_recenter_result.json",
+    "result_105": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter105_owner_v5_partial_development_result.json",
+    "result_116": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter116_owner_v5_preview_development_result.json",
+    "initial_alignment": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/initial_archive_alignment.json",
+    "mpc_inventory": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/inputs/mpc_readonly_interface_inventory.json"
+  },
+  "scenarios": [
+    "w64200-i62200-d090",
+    "w64200-i62201-d090",
+    "w64201-i62200-d090",
+    "w64201-i62201-d090"
+  ],
+  "current_candidate_rule": "Existing frozen MPC deterministic model ranking; expose candidate before transition. Do not replace ranking with learned choice.",
+  "decision_time_rule": "Earliest planning tick with current candidate COMMIT feasible AND model WAIT clearance/deadline safety legal. Decisions consume timestamped estimates/forecast only. If oracle missing, legal state count is null, not zero.",
+  "action_a": "COMMIT_CURRENT",
+  "action_b": "WAIT_ONE_PERIOD then new available observation and frozen rolling model rule",
+  "wait_period_s": 0.05,
+  "physics_dt_s": 0.01,
+  "historical_policy_dt_s": 0.04,
+  "original_episode_deadline_s": 10,
+  "hold_contract": {
+    "mpc_dwell_s": 0.1,
+    "isaac_support_s": 0.12,
+    "isaac_unload_s": 0.4,
+    "isaac_dwell_s": 1,
+    "common_primary_dwell_s": 1,
+    "require_qualified_first_contact": true,
+    "never_extend_original_deadline": true,
+    "status": "PREDECLARED_FOR_FUTURE_AB_NOT_YET_EXECUTED"
+  },
+  "required_live_interfaces": [
+    "reset_or_deterministic_prefix_replay",
+    "observe_candidate_without_committing",
+    "step_commit_or_wait_one_period",
+    "causal_forecast_and_noise_stream",
+    "shared_terminal_nmpc_and_capture_rollout",
+    "independent_first_foot_contact_and_support_observer"
+  ],
+  "diagnostics_limits": {
+    "new_physics_steps": 0,
+    "new_policy_forwards": 0,
+    "new_training_updates": 0,
+    "new_ab_branches": 0,
+    "software_attempts": 2,
+    "model_calls": 5,
+    "wall_seconds": 1800
+  },
+  "future_pair_scope": {
+    "pairs": 4,
+    "ab_branches": 8,
+    "training_updates": 0,
+    "registration_status": "NOT_REGISTERED_MPC_ADAPTER_REQUIRED",
+    "original_deadline_s": 10,
+    "physics_steps_per_wait": 5,
+    "historical_policy_decimation": 4,
+    "new_decision_decimation": 5,
+    "episode_deadline_basis": "same_089_reset_epoch",
+    "deadline_absolute_s": "reset_epoch_s+10.0",
+    "mpc_historical_static_budget_s": 30,
+    "mpc_historical_static_budget_applies": false
+  },
+  "artifact_directory": "docs/landing_v2/mpc_wait_value_m1/",
+  "cli": "/usr/bin/python3 -B scripts/landing/mpc_wait_value_m1.py --json --events <events_089> --samples <samples_089> --registration <registration_089> --mpc-inventory <mpc_inventory>",
+  "output_schema": {
+    "schema_version": 1,
+    "scope": "INTERFACE_DIAGNOSTIC",
+    "source_089_commit": "b6bb5744b745a8e8c64962e5cc2a7f22a06dc608",
+    "mpc_source_commit": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57",
+    "wait_period_s": 0.05,
+    "original_deadline_s": 10,
+    "new_execution": {
+      "physics_steps": 0,
+      "policy_forwards": 0,
+      "training_updates": 0,
+      "ab_branches_started": 0
+    },
+    "paired_089": "4 records: scenario_id, legality_status=UNOBSERVABLE_MPC_INTERFACE, a_status=b_status=NOT_RUN_MPC_INTERFACE_BLOCKED, comparison=UNRESOLVED, first_foot_normal_velocity=null, first_foot_tangential_speed=null, history:{success,reason,first_touch_s,support_established,hold_complete_s,verdict_time_s,failure_stage}. Include explicit missing reasons and preserve source event values.",
+    "sources": "list of source path and raw SHA256",
+    "missing_interfaces": "specific semantic gaps",
+    "coordinate_alignment": "explicit frames/time/offset/normal/material-point checks plus missing cross-MPC gate"
+  },
+  "exit_rule": "If no live MPC adapter, finish diagnostic artifacts, report BLOCKED_MPC_ACTION_AND_PLANT_INTERFACE; do not claim wait-value measured or no legal choices. Scientific hypothesis remains UNTESTED.",
+  "git_delivery": {
+    "commit": true,
+    "push": true,
+    "verify_remote_sha": true,
+    "remote": "git@github.com:yjMa23/quadcopter_waypoint.git",
+    "branch": "rl/mpc-wait-value-m1-20261201",
+    "merge": false,
+    "force_push": false
+  },
+  "model_compatibility": {
+    "status": "BLOCKED_MODEL_AND_CONTACT_GEOMETRY_MAPPING",
+    "mpc_mass_kg": 1.5,
+    "mpc_inertia_kg_m2": [
+      0.025,
+      0.03,
+      0.045
+    ],
+    "mpc_config_sha256": "13a2814305960fe762735dce970ee5d38a4abc44bba0e83b984f79002be31466",
+    "isaac_mass_kg": 0.028200002387166023,
+    "isaac_inertia_kg_m2": [
+      0.000016571999367442913,
+      0.00001665600029809866,
+      0.000029262002499308437
+    ],
+    "isaac_model_description_sha256": "eca984a9745446324b33673211271fc354193a8d2d96b2ec8c348a66ee59fb8e",
+    "mpc_deck_size_m": [
+      2.4,
+      2.4
+    ],
+    "isaac_deck_size_m": [
+      0.5,
+      0.5
+    ],
+    "mpc_contact_geometry": "four feet, FRD foot z=.227m, COM=[.02,-.01,.03]m",
+    "isaac_contact_geometry": "single SIM_MODEL_ONLY contact proxy r_bf=[0,0,-.035]m",
+    "required_next": "Freeze shared Isaac-specific mass/inertia/COM/contact geometry/actuator/collision mapping; do not use original 1.5kg output or inherit STATIC validation."
+  }
+}

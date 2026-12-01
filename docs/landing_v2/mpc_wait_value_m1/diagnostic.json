@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "scope": "INTERFACE_DIAGNOSTIC",
+  "scientific_status": [
+    "BLOCKED_MPC_ACTION_AND_PLANT_INTERFACE",
+    "BLOCKED_MODEL_AND_CONTACT_GEOMETRY_MAPPING"
+  ],
+  "wait_value_hypothesis": "UNTESTED",
+  "source_089_commit": "b6bb5744b745a8e8c64962e5cc2a7f22a06dc608",
+  "mpc_source_commit": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57",
+  "wait_period_s": 0.05,
+  "physics_ticks_per_wait": 5,
+  "physics_dt_s": 0.01,
+  "historical_policy_dt_s": 0.04,
+  "original_deadline_s": 10,
+  "performance_denominator": 0,
+  "new_execution": {
+    "physics_steps": 0,
+    "policy_forwards": 0,
+    "training_updates": 0,
+    "ab_branches_started": 0
+  },
+  "paired_089": [
+    {
+      "scenario_id": "w64200-i62200-d090",
+      "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+      "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "comparison": "UNRESOLVED",
+      "legal_state_count": null,
+      "first_foot_normal_velocity": null,
+      "first_foot_tangential_speed": null,
+      "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+      "counterfactual_available": false,
+      "historical_uav_suffix_reused": false,
+      "history": {
+        "success": false,
+        "reason": "deadline",
+        "first_touch_s": 7.58,
+        "support_established": false,
+        "hold_complete_s": null,
+        "verdict_time_s": 10.0,
+        "failure_stage": "support"
+      },
+      "a": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      },
+      "b": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      }
+    },
+    {
+      "scenario_id": "w64200-i62201-d090",
+      "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+      "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "comparison": "UNRESOLVED",
+      "legal_state_count": null,
+      "first_foot_normal_velocity": null,
+      "first_foot_tangential_speed": null,
+      "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+      "counterfactual_available": false,
+      "historical_uav_suffix_reused": false,
+      "history": {
+        "success": true,
+        "reason": "success",
+        "first_touch_s": 6.67,
+        "support_established": true,
+        "hold_complete_s": 8.28,
+        "verdict_time_s": 8.28,
+        "failure_stage": null
+      },
+      "a": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      },
+      "b": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      }
+    },
+    {
+      "scenario_id": "w64201-i62200-d090",
+      "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+      "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "comparison": "UNRESOLVED",
+      "legal_state_count": null,
+      "first_foot_normal_velocity": null,
+      "first_foot_tangential_speed": null,
+      "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+      "counterfactual_available": false,
+      "historical_uav_suffix_reused": false,
+      "history": {
+        "success": false,
+        "reason": "deadline",
+        "first_touch_s": 8.88,
+        "support_established": true,
+        "hold_complete_s": null,
+        "verdict_time_s": 10.0,
+        "failure_stage": "support"
+      },
+      "a": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      },
+      "b": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      }
+    },
+    {
+      "scenario_id": "w64201-i62201-d090",
+      "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+      "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+      "comparison": "UNRESOLVED",
+      "legal_state_count": null,
+      "first_foot_normal_velocity": null,
+      "first_foot_tangential_speed": null,
+      "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+      "counterfactual_available": false,
+      "historical_uav_suffix_reused": false,
+      "history": {
+        "success": false,
+        "reason": "fatal",
+        "first_touch_s": null,
+        "support_established": false,
+        "hold_complete_s": null,
+        "verdict_time_s": 5.68,
+        "failure_stage": "contact"
+      },
+      "a": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      },
+      "b": {
+        "success": null,
+        "commit_time_s": null,
+        "first_touch_s": null,
+        "hold_complete_s": null,
+        "verdict_time_s": null
+      }
+    }
+  ],
+  "sources": [
+    {
+      "role": "events",
+      "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter089_ablation_owner/events.jsonl",
+      "raw_sha256": "e9d3f4cd33e2915b6dcf5c17c5d98b58eab2845688bfa8e40935ff5ee5359818"
+    },
+    {
+      "role": "samples",
+      "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/native_otter089_ablation_owner/samples.jsonl",
+      "raw_sha256": "354d7ff837691c5f33c45482ce053a3432c921501b68a314b3b38b4456d7db83"
+    },
+    {
+      "role": "registration",
+      "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter089_owner_registration.json",
+      "raw_sha256": "9f1adb39f26d1f0036301291055046bffe0a41983d95a85beca716f7e6f56760"
+    },
+    {
+      "role": "mpc_inventory",
+      "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/inputs/mpc_readonly_interface_inventory.json",
+      "raw_sha256": "e76d3032f1be78c4474abadf599a0f1b0b9c9e200b5f17b67b148707fffcd984"
+    }
+  ],
+  "archive_audit_reused": {
+    "scenes": 12,
+    "history_rows": 9812,
+    "full_old_audit_rerun": false
+  },
+  "sample_audit": {
+    "w64200-i62200-d090": {
+      "reset_count": 2,
+      "solved_count": 1000,
+      "last_time_s": 9.999999999999831
+    },
+    "w64200-i62201-d090": {
+      "reset_count": 2,
+      "solved_count": 828,
+      "last_time_s": 8.279999999999868
+    },
+    "w64201-i62200-d090": {
+      "reset_count": 2,
+      "solved_count": 1000,
+      "last_time_s": 9.999999999999831
+    },
+    "w64201-i62201-d090": {
+      "reset_count": 2,
+      "solved_count": 568,
+      "last_time_s": 5.679999999999923
+    }
+  },
+  "coordinate_alignment": {
+    "scope": "Archive identities validated; cross-MPC state alignment NOT_VALIDATED because no callable MPC state exists.",
+    "frames": {
+      "isaac": "ENU world / FLU body / quaternion wxyz",
+      "raw_pose": "position ENU plus quaternion xyzw; reorder xyzw -> wxyz before rotation",
+      "mpc": "NED world / FRD body / quaternion wxyz",
+      "world_formula": "p_ned=[p_enu_y,p_enu_x,-p_enu_z]",
+      "body_formula": "v_frd=[v_flu_x,-v_flu_y,-v_flu_z]",
+      "quaternion_formula": "q_wxyz=(q_xyzw[3],q_xyzw[0],q_xyzw[1],q_xyzw[2]); then apply fixed ENU-to-NED and FLU-to-FRD basis rotations"
+    },
+    "clocks": {
+      "episode_clock": "strictly ordered at 0.01 s",
+      "reset_epoch": "each branch must share the same 089 reset epoch",
+      "deadline": "reset_epoch+10.0 s",
+      "real_contact_vs_observation": "truth touch is real contact; estimated touch is delayed observation and is not substituted"
+    },
+    "offset": {
+      "formula": "p_target=p_deck+R_deck*r_dc",
+      "archive_deck_com_offset_residual_m": 0.0
+    },
+    "normals": {
+      "formula": "n_world=R_deck*[0,0,1]_deck",
+      "cross_mpc_normal_error": null,
+      "status": "NOT_VALIDATED"
+    },
+    "material_point_velocity": {
+      "formula": "v_point=v_origin+omega_world cross (R*r)",
+      "archive_max_native_point_velocity_error_mps": 1.5537031383683342e-08,
+      "first_foot_status": "UNOBSERVABLE_WITH_CENTER_OR_SINGLE_PROXY"
+    },
+    "measured_archive_max_episode_clock_error_s": 1.687538997430238e-13
+  },
+  "timing_contract": {
+    "wait_s": 0.05,
+    "wait_ticks": 5,
+    "common_primary_dwell_s": 1.0,
+    "mpc_dwell_s": 0.1,
+    "isaac_support_s": 0.12,
+    "isaac_unload_s": 0.4,
+    "isaac_zero_output_hold_s": 1.0,
+    "historical_static_30s_applies": false
+  },
+  "model_compatibility": {
+    "status": "BLOCKED_MODEL_AND_CONTACT_GEOMETRY_MAPPING",
+    "mpc_mass_kg": 1.5,
+    "mpc_inertia_kg_m2": [
+      0.025,
+      0.03,
+      0.045
+    ],
+    "mpc_com_m": [
+      0.02,
+      -0.01,
+      0.03
+    ],
+    "mpc_contact": "four FRD feet and 2.4 m deck",
+    "isaac_mass_kg": 0.028200002387166023,
+    "isaac_inertia_kg_m2": [
+      1.6571999367442913e-05,
+      1.665600029809866e-05,
+      2.9262002499308437e-05
+    ],
+    "isaac_contact": "single proxy r_bf=[0,0,-0.035] m and 0.5 m deck",
+    "physical_performance_comparable": false
+  },
+  "missing_interfaces": [
+    "observe_candidate(): expose the frozen model-selected candidate without committing",
+    "step(COMMIT_CURRENT|WAIT_ONE_PERIOD): advance exactly 0.05 s for WAIT while model owns legality, recovery and abort",
+    "restore/reset-prefix replay: deterministic prefix replay is known; arbitrary hidden-state restore is missing",
+    "shared terminal_rollout(): genuine MPC/NMPC and plant closed loop through the fixed deadline",
+    "causal forecast/noise stream indexed by absolute time without future-truth predictor peeking",
+    "independent first-foot contact identity and material-point velocity observer",
+    "shared mass/inertia/COM/actuator/collision/contact and deck-geometry model mapping"
+  ]
+}

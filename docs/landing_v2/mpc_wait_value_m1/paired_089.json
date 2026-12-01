@@ -1,0 +1,146 @@
+[
+  {
+    "scenario_id": "w64200-i62200-d090",
+    "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+    "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "comparison": "UNRESOLVED",
+    "legal_state_count": null,
+    "first_foot_normal_velocity": null,
+    "first_foot_tangential_speed": null,
+    "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+    "counterfactual_available": false,
+    "historical_uav_suffix_reused": false,
+    "history": {
+      "success": false,
+      "reason": "deadline",
+      "first_touch_s": 7.58,
+      "support_established": false,
+      "hold_complete_s": null,
+      "verdict_time_s": 10.0,
+      "failure_stage": "support"
+    },
+    "a": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    },
+    "b": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    }
+  },
+  {
+    "scenario_id": "w64200-i62201-d090",
+    "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+    "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "comparison": "UNRESOLVED",
+    "legal_state_count": null,
+    "first_foot_normal_velocity": null,
+    "first_foot_tangential_speed": null,
+    "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+    "counterfactual_available": false,
+    "historical_uav_suffix_reused": false,
+    "history": {
+      "success": true,
+      "reason": "success",
+      "first_touch_s": 6.67,
+      "support_established": true,
+      "hold_complete_s": 8.28,
+      "verdict_time_s": 8.28,
+      "failure_stage": null
+    },
+    "a": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    },
+    "b": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    }
+  },
+  {
+    "scenario_id": "w64201-i62200-d090",
+    "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+    "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "comparison": "UNRESOLVED",
+    "legal_state_count": null,
+    "first_foot_normal_velocity": null,
+    "first_foot_tangential_speed": null,
+    "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+    "counterfactual_available": false,
+    "historical_uav_suffix_reused": false,
+    "history": {
+      "success": false,
+      "reason": "deadline",
+      "first_touch_s": 8.88,
+      "support_established": true,
+      "hold_complete_s": null,
+      "verdict_time_s": 10.0,
+      "failure_stage": "support"
+    },
+    "a": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    },
+    "b": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    }
+  },
+  {
+    "scenario_id": "w64201-i62201-d090",
+    "legality_status": "UNOBSERVABLE_MPC_INTERFACE",
+    "a_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "b_status": "NOT_RUN_MPC_INTERFACE_BLOCKED",
+    "comparison": "UNRESOLVED",
+    "legal_state_count": null,
+    "first_foot_normal_velocity": null,
+    "first_foot_tangential_speed": null,
+    "missing_reason": "Archive has no independent first-foot identity/velocity; center/proxy values and fatal zero placeholders cannot establish first-foot material-point velocity.",
+    "counterfactual_available": false,
+    "historical_uav_suffix_reused": false,
+    "history": {
+      "success": false,
+      "reason": "fatal",
+      "first_touch_s": null,
+      "support_established": false,
+      "hold_complete_s": null,
+      "verdict_time_s": 5.68,
+      "failure_stage": "contact"
+    },
+    "a": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    },
+    "b": {
+      "success": null,
+      "commit_time_s": null,
+      "first_touch_s": null,
+      "hold_complete_s": null,
+      "verdict_time_s": null
+    }
+  }
+]

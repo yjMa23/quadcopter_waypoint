@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "089": {"commit": "b6bb5744b745a8e8c64962e5cc2a7f22a06dc608", "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter089_owner_alignment_result.json", "raw_sha256": "47d2eece3c766c038c345c11b5ea756b6c3dcaa44223db78ee61083f08f095c5"},
+    "090": {"commit": "8eaaa95c296d221a982891ec5fdcbf751a70fd11", "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter090_owner_recenter_result.json", "raw_sha256": "64eb3d02414dd7ae471bcf84d9b90fbea82eeac5000d4c8d3b612cb64a6cb0d8"},
+    "105": {"commit": "3edac094ee2f2de5bf298b4a7998272c2bfd2721", "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter105_owner_v5_partial_development_result.json", "raw_sha256": "de4b7b99ed51de4bef7234087f4fa60c4bd48ec2ecd02c94b0c980911dd5bcd8"},
+    "116": {"commit": "c943e27a8da212225f9f865b89a71d57a5d6361a", "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/otter116_owner_v5_preview_development_result.json", "raw_sha256": "503317edd0783d19d4453e8ec4306943c200d1cd5b8e370019f3acf2518a4975"},
+    "MPC": {"commit": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57", "path": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/inputs/mpc_readonly_interface_inventory.json", "raw_sha256": "e76d3032f1be78c4474abadf599a0f1b0b9c9e200b5f17b67b148707fffcd984"}
+  },
+  "identity_rule": "089, 090, 105, 116 and MPC remain separate frozen identities; accepted 116 does not rewrite 089.",
+  "model_mapping_status": "BLOCKED_MODEL_AND_CONTACT_GEOMETRY_MAPPING"
+}

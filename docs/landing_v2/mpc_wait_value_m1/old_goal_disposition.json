@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "decision": "SUPERSEDE_OLD_RESEARCH_GOAL_PRESERVE_ALL_HISTORY",
+  "requested_date_hkt": "2026-12-01",
+  "old_current_fields": {
+    "mode": "paused",
+    "current_goal": "R3_COMPLETE_OWNER_ADMISSION_172_SOFTWARE",
+    "current_job_id": "job-9b1fe2dc315e350bb1c2fe7859a9852ae027f5922a752f76135af66c21d9cbe5",
+    "current_request_id": "relay-df627e0062a2fbc6d28f3e54dee3df81b62e45f4e1fd5d177b001eea963ebbcf-0",
+    "current_job_state": "BLOCKED",
+    "current_coordinator_review": "085_NATIVE_QUALIFICATION_PASS_ONLY_086_SOFTWARE_SUBMITTED",
+    "current_job_disposition": "172 BLOCKED_BUDGET_EXHAUSTED at10:13:06.323 HKT; phase BLOCKED cleaned at10:13:06.919, running=false and active_child=null. Job690.967s; all5 fixed check groups passed but two native reviews returned REVISE and independent OWNER_GATE=false. Automatic first REVISE to004worker0.034000s (same job, not cross-job proof). Both171 and172 sealed2attempts/5calls. No new native/physics/policy/training/hardware execution.",
+    "current_experiment_budget": {
+      "scope": "091 software only; 090 experiment consumed and sealed; prospective V3 training not admitted",
+      "kit_sessions": 0,
+      "physics_solves": 0,
+      "policy_forwards": 0,
+      "optimizer_steps": 0,
+      "training_starts": 0,
+      "evaluation_episodes": 0
+    },
+    "active_software_handoff": {
+      "stage_id": "otter-software-075-076-20261125",
+      "status": "DEVELOPMENT_COMPLETE_OWNER_FILE_PASS",
+      "process_running": false,
+      "actual_075_to_076_enqueue_seconds": 0.1443798542022705,
+      "actual_075_to_076_model_start_seconds": 2.308917999267578,
+      "owner_result": ".dual_ai_runtime/rl_campaign/otter076_owner_file_result.json",
+      "manifest": ".dual_ai_runtime/rl_campaign/handoffs/otter-software-075-076.json",
+      "manifest_digest": "21b3cbb80eab4d821c0f4414e5796c83956ea94d8b9bced33e3361ca2b47b533",
+      "state_path": ".dual_ai_runtime/service/relays/otter-software-075-076-20261125/state.json",
+      "deadline_hkt": "2026-11-25T17:45:00+08:00",
+      "steps": [
+        "075 settlement fixes",
+        "076 actual owner file regressions"
+      ],
+      "mode": "finite_development_only",
+      "coordination": "Check this relay state and its actual job statuses before any submission. While nonterminal relay process is alive, only inspect/report; do not duplicate or replace its preapproved stages. Completion is development-only; owner file execution and independent acceptance still required.",
+      "research_baseline_promoted": false,
+      "native_experiment_authorized": false
+    },
+    "next_research_step": "172 ended BLOCKED_BUDGET_EXHAUSTED at10:13:06.323 HKT; independent software and OWNER_GATE both fail. Preserve172 and171 sealed2attempts/5calls each. No legal resume interface exists for BLOCKED, and no new Goal/renamed same-package retry or native experiment is authorized by this software phase. Exact-resource identity, import-time prior execution, ROS RMW binding and malformed receipt failure remain in the final independent review. Research baseline and R1-R8 completion did not advance.",
+    "goal_switch_in_progress": {
+      "id": "rl-mpc-wait-value-20261201",
+      "old_dispatch_disabled": true,
+      "reason": "User explicitly superseded old research goal; freeze old automatic dispatch before new task registration."
+    }
+  },
+  "final_old_jobs": [
+    {
+      "label": "A",
+      "job_id": "job-dca5a4ceba6d4372cb9891c7c6932a0872a28289c7e688b8e3094a1b0777a7bb",
+      "state": "ACCEPTED",
+      "candidate_commit": "4913afbe0e9496ab771b00142e263145ba23450a",
+      "terminal_unix": 1796090833.3762622
+    },
+    {
+      "label": "B",
+      "job_id": "job-a73e33e278472c9fc3344f66f88dc38f4d289ec7342d605e9f47a99640be31fd",
+      "state": "ACCEPTED",
+      "candidate_commit": "42225bc7e2ecefa92e4ea401bdc6e5b7538286ac",
+      "terminal_unix": 1796091118.0213718
+    }
+  ],
+  "active_old_jobs": [],
+  "pending_submit_after": [],
+  "old_phase_cleanup_pending": false,
+  "cooperative_cancel_needed": false,
+  "service_preserved": {
+    "instance": "e0e6f50079ba418eb2c923713fd403f7",
+    "pid": 1545622
+  },
+  "old_passive_entry_readonly_check": {
+    "command": "bash .dual_ai_runtime/rl_campaign/px4_passive_guard_timing_owner/advance_passive.sh --check",
+    "exit_code": 1,
+    "error": "ValueError: campaign moved",
+    "native_started": false,
+    "additional_protection": "Existing control_before/control_after raw-SHA CAS invalidated by new target fields; recheck after active"
+  },
+  "recovery_audit": {
+    "all_phases_terminal": true,
+    "all_relays_terminal_or_expired": true,
+    "systemd_and_readable_cron_no_matches": true,
+    "personal_crontab_spool": "NOT_READABLE; no permission escalation"
+  },
+  "independent_mpc_queue_modified": false
+}

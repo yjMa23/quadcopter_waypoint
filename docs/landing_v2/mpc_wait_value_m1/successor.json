@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "goal_id": "RL_MPC_COMMIT_WAIT_VALUE_V1",
+  "current_milestone": "RL_MPC_WAIT_VALUE_M1_OTTER089",
+  "current_request_id": "rl-mpc-wait-m1-20261201",
+  "legacy_auto_dispatch": false,
+  "legacy_owner_entry": "DISABLED_BY_CHANGED_CONTROL_CAS",
+  "resume_old_phases": false,
+  "after_current_terminal": "ChatGPT independently inspect exact candidate, artifacts and frozen checker. Complete stage Git delivery. If live interface remains missing, continue SAME M1 by implementing minimal MPC COMMIT/WAIT+plant adapter using committed exports; no old SIH/PPO work.",
+  "allow_training": false,
+  "after_four_pairs": "Apply registered state-dependent action advantage criterion; expand preregistered scenes if insufficient; terminate learning hypothesis for one-action predominance or same support failures.",
+  "automatic_request": null,
+  "reason": "Do not invent an independent software job or scientific positive result. Next actual adapter contract is derived from verified M1 evidence within the new goal."
+}
