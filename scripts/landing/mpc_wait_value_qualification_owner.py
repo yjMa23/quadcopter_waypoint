@@ -24,6 +24,19 @@ REQUIRED_FILE_FIELDS = ("trajectory", "initial_template", "model", "executable",
 APPROACH_MODE = "APPROACH_ACQUISITION_V1"
 
 
+def _approach_module(registration: dict):
+    """Return the registered approach module only when path and bytes match exactly."""
+    import mpc_wait_value_approach as module
+    files = registration.get("files")
+    registered = registration.get("approach_file")
+    actual = Path(module.__file__).resolve()
+    if (not isinstance(files, dict) or not isinstance(registered, str)
+            or str(actual) != registered or registered not in files
+            or _digest(actual) != files[registered]):
+        raise ValueError("imported approach controller identity differs")
+    return module
+
+
 def _control(response: dict):
     """Return a finite four-value response control, preserving a null stop."""
     control = response.get("control")
@@ -173,10 +186,10 @@ def approve(path: Path, argv: list[str]) -> dict:
     if mode not in ("LEGACY_NUMERICAL_DIAGNOSTIC", APPROACH_MODE):
         raise ValueError("unknown acquisition mode")
     if mode == APPROACH_MODE:
-        from mpc_wait_value_approach import SETTINGS
+        module = _approach_module(registration)
         approach_file = registration.get("approach_file")
         if (not isinstance(approach_file, str) or approach_file not in files
-                or registration.get("approach_settings") != SETTINGS):
+                or registration.get("approach_settings") != module.SETTINGS):
             raise ValueError("unbound approach controller or immutable settings")
     table_config = registration.get("table_config")
     expected_table = {"path": registration["trajectory"],
@@ -266,6 +279,9 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             raise TimeoutError("registered wall deadline")
 
     check_wall_deadline()
+    approach_module = (_approach_module(registration)
+                       if registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC")
+                       == APPROACH_MODE else None)
     output = Path(registration["output_dir"])
     output.mkdir(mode=0o700)
     _json_file(output / "started.json", {"registration": registration,
@@ -305,9 +321,10 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         profile = json.loads(Path(registration["model"]).read_bytes())
         plant = step_type(task, profile)
         approach = None
-        if registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC") == APPROACH_MODE:
-            from mpc_wait_value_approach import ObservedApproach
-            approach = ObservedApproach(profile, registration["approach_settings"])
+        if approach_module is not None:
+            approach = approach_module.ObservedApproach(
+                profile, registration["approach_settings"])
+            plant.prefix(approach, output / "replay")
         else:
             stderr = (output / "solver.stderr").open("x")
             session = session_type(registration["executable"], stderr)
@@ -349,8 +366,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             result["physics_ticks"] = plant.tick
             result["command_completed"] = plant.tick
             result["native_completed"] = guard.completed
-            if approach is None:
-                plant.prefix(session, output / "replay")
+            plant.prefix(session if approach is None else approach, output / "replay")
             if plant.tick % 5 == 0:
                 capture_frame(plant.tick)
         def on_solve(observation, prior, response):

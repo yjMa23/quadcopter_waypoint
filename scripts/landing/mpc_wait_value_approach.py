@@ -112,6 +112,28 @@ class ObservedApproach:
         self._last_arrival = None
         self.calls = 0
 
+    def state_receipt(self):
+        """Return an alias-free, finite JSON snapshot of all decision state.
+
+        The receipt includes immutable controller/model limits and the complete
+        bounded measurement histories.  Reading it never advances or otherwise
+        mutates the controller.
+        """
+        histories = {}
+        for name in ("body", "deck"):
+            histories[name] = [
+                {"source_time_s": source,
+                 "state": {key: list(value) for key, value in state.items()}}
+                for source, state in self._history[name]
+            ]
+        return {"settings": dict(self.settings),
+                "model_limits": {"mass_kg": self.mass,
+                                 "max_thrust_n": self.max_thrust,
+                                 "max_body_rate_radps": list(self.max_rates),
+                                 "proxy_contact_flu_m": list(self.proxy)},
+                "history": histories, "last_arrival_time_s": self._last_arrival,
+                "calls": self.calls}
+
     def observe(self, observation, prior_control=None):
         """Validate one causal packet and return its bounded approach command."""
         if not isinstance(observation, dict) or observation.get("contact") is not False:

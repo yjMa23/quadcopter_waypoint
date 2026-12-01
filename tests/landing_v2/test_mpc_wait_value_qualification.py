@@ -142,6 +142,65 @@ class ObservedLoopTest(unittest.TestCase):
         self.assertTrue(all(output["commit_legal"] is None for output in outputs))
 
 
+class ApproachReceiptTest(unittest.TestCase):
+    """Verify the approach state receipt is complete, stable, and isolated."""
+
+    def test_receipt_is_deterministic_finite_and_alias_free(self):
+        """Snapshot empty mutable state without changing or exposing controller data."""
+        profile = {"mass_kg": .0282, "max_thrust_weight_ratio": 2.0,
+                   "max_body_rate_radps": [1, 2, 3],
+                   "proxy_contact_flu_m": [0, 0, -.02]}
+        approach = APPROACH.ObservedApproach(profile)
+        before = approach.state_receipt()
+        encoded = json.dumps(before, allow_nan=False, sort_keys=True)
+        self.assertEqual(json.loads(encoded), approach.state_receipt())
+        self.assertEqual(before["history"], {"body": [], "deck": []})
+        self.assertEqual(before["calls"], 0)
+        before["settings"]["standoff_m"] = 99
+        before["model_limits"]["max_body_rate_radps"][0] = 99
+        before["history"]["body"].append({})
+        after = approach.state_receipt()
+        self.assertEqual(after["settings"], APPROACH.SETTINGS)
+        self.assertEqual(after["model_limits"]["max_body_rate_radps"], [1., 2., 3.])
+        self.assertEqual(after["history"]["body"], [])
+
+    def test_invalid_and_duplicate_packets_do_not_mutate_receipt(self):
+        """Commit no partial state when packet validation fails before or after history checks."""
+        profile = {"mass_kg": .0282, "max_thrust_weight_ratio": 2.0,
+                   "max_body_rate_radps": [1, 2, 3],
+                   "proxy_contact_flu_m": [0, 0, -.02]}
+        approach = APPROACH.ObservedApproach(profile)
+        state = {"p": [0, 0, 1], "q": [1, 0, 0, 0],
+                 "v": [0, 0, 0], "w": [0, 0, 0]}
+        packet = {"contact": False, "source_time_s": .01, "arrival_time_s": .01,
+                  "sensor_age_s": 0., "tick": 1, "target_offset_deck_m": [0, 0, 0],
+                  "body": state, "deck": state}
+        empty = approach.state_receipt()
+        invalid = dict(packet, target_offset_deck_m=[float("nan"), 0, 0])
+        with self.assertRaises(ValueError):
+            approach.observe(invalid)
+        self.assertEqual(approach.state_receipt(), empty)
+        approach.observe(packet)
+        accepted = approach.state_receipt()
+        with self.assertRaises(ValueError):
+            approach.observe(packet)
+        self.assertEqual(approach.state_receipt(), accepted)
+
+
+class ApproachIdentityTest(unittest.TestCase):
+    """Bind production approach imports to the exact registered source identity."""
+
+    def test_actual_import_requires_registered_canonical_path_and_digest(self):
+        """Accept the loaded source and reject a same-settings module at another file."""
+        path = Path(APPROACH.__file__).resolve()
+        registration = {"approach_file": str(path),
+                        "files": {str(path): sha256(path.read_bytes()).hexdigest()}}
+        self.assertIs(OWNER._approach_module(registration), APPROACH)
+        fake = types.SimpleNamespace(__file__=__file__, SETTINGS=APPROACH.SETTINGS)
+        with mock.patch.dict(sys.modules, {"mpc_wait_value_approach": fake}):
+            with self.assertRaisesRegex(ValueError, "identity differs"):
+                OWNER._approach_module(registration)
+
 class ApproachMathTest(unittest.TestCase):
     """Check causal packet validation and frozen actuator limits."""
 
