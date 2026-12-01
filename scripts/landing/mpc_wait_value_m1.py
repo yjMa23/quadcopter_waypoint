@@ -5,6 +5,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 
 
@@ -38,6 +39,33 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def vector_error(left, right):
+    """Return the Euclidean error between equal-length numeric vectors."""
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(left, right)))
+
+
+def rotate_wxyz(quaternion, vector):
+    """Rotate a 3-vector by a unit quaternion stored in wxyz order."""
+    w, x, y, z = quaternion
+    qv = (x, y, z)
+    cross = lambda a, b: (a[1] * b[2] - a[2] * b[1],
+                          a[2] * b[0] - a[0] * b[2],
+                          a[0] * b[1] - a[1] * b[0])
+    first = cross(qv, vector)
+    second = cross(qv, first)
+    return [vector[i] + 2.0 * (w * first[i] + second[i]) for i in range(3)]
+
+
+def material_point(position, quaternion, velocity, omega, offset):
+    """Compute a rigid material point's world position and velocity."""
+    arm = rotate_wxyz(quaternion, offset)
+    omega_cross_arm = (omega[1] * arm[2] - omega[2] * arm[1],
+                       omega[2] * arm[0] - omega[0] * arm[2],
+                       omega[0] * arm[1] - omega[1] * arm[0])
+    return ([position[i] + arm[i] for i in range(3)],
+            [velocity[i] + omega_cross_arm[i] for i in range(3)])
+
+
 def terminal_history(events):
     """Extract the four genuine 089 direction-90 terminal histories."""
     found = {}
@@ -67,9 +95,14 @@ def terminal_history(events):
 
 
 def inspect_samples(samples, terminals):
-    """Verify reset evidence and the ordered 0.01 s episode clocks."""
+    """Reconstruct raw sample coordinates, material points, normals and clocks."""
     slots = {value["slot"]: sid for sid, value in terminals.items()}
-    result = {sid: {"reset_count": 0, "solved_count": 0, "last_time_s": 0.0}
+    result = {sid: {"reset_count": 0, "solved_count": 0, "last_time_s": 0.0,
+                    "max_errors": {"episode_clock_s": 0.0, "raw_body_pose_to_sdk_m": 0.0,
+                                   "raw_deck_top_position_m": 0.0, "raw_deck_top_velocity_mps": 0.0,
+                                   "target_position_m": 0.0, "target_velocity_mps": 0.0,
+                                   "body_foot_position_m": 0.0, "body_foot_velocity_mps": 0.0,
+                                   "raw_xyzw_to_wxyz": 0.0, "deck_normal_unit": 0.0}}
               for sid in SCENARIOS}
     for row in read_rows(samples):
         sid = slots.get(row.get("slot"))
@@ -80,10 +113,44 @@ def inspect_samples(samples, terminals):
             record["reset_count"] += 1
         elif row.get("kind") == "solved":
             time_s = row["episode_time_s"]
-            if row.get("dt_s") != 0.01 or abs(time_s - record["last_time_s"] - 0.01) > 1e-9:
+            clock_error = abs(time_s - record["last_time_s"] - 0.01)
+            if row.get("dt_s") != 0.01 or clock_error > 1e-9:
                 raise ValueError("non-monotonic native episode clock")
-            if "p_c_w" not in row.get("truth", {}):
+            if "p_c_w" not in row.get("truth", {}) or "offsets" not in row:
                 raise ValueError("native coordinate evidence is absent")
+            errors = record["max_errors"]
+            errors["episode_clock_s"] = max(errors["episode_clock_s"], clock_error)
+            body_raw, deck_raw = row["body_pose_xyzw"], row["deck_pose_xyzw"]
+            body_q = [body_raw[6], *body_raw[3:6]]
+            deck_q = [deck_raw[6], *deck_raw[3:6]]
+            errors["raw_xyzw_to_wxyz"] = max(
+                errors["raw_xyzw_to_wxyz"], vector_error(body_q, row["sdk_body"]["q_w"]),
+                vector_error(deck_q, row["deck_top"]["q_w"]))
+            errors["raw_body_pose_to_sdk_m"] = max(
+                errors["raw_body_pose_to_sdk_m"], vector_error(body_raw[:3], row["sdk_body"]["p_w"]))
+            deck_twist = row["deck_twist_w"]
+            deck_top_p, deck_top_v = material_point(
+                deck_raw[:3], deck_q, deck_twist[:3], deck_twist[3:], [0.0, 0.0, 0.02])
+            errors["raw_deck_top_position_m"] = max(
+                errors["raw_deck_top_position_m"], vector_error(deck_top_p, row["deck_top"]["p_w"]))
+            errors["raw_deck_top_velocity_mps"] = max(
+                errors["raw_deck_top_velocity_mps"], vector_error(deck_top_v, row["deck_top"]["v_w"]))
+            target_p, target_v = material_point(
+                deck_top_p, deck_q, deck_top_v, deck_twist[3:], row["offsets"]["r_dc_m"])
+            errors["target_position_m"] = max(errors["target_position_m"],
+                                                vector_error(target_p, row["truth"]["p_c_w"]))
+            errors["target_velocity_mps"] = max(errors["target_velocity_mps"],
+                                                  vector_error(target_v, row["truth"]["v_c_w"]))
+            body_twist = row["body_twist_w"]
+            foot_p, foot_v = material_point(
+                body_raw[:3], body_q, body_twist[:3], body_twist[3:], row["offsets"]["r_bf_m"])
+            errors["body_foot_position_m"] = max(errors["body_foot_position_m"],
+                                                   vector_error(foot_p, row["truth"]["p_f_w"]))
+            errors["body_foot_velocity_mps"] = max(errors["body_foot_velocity_mps"],
+                                                     vector_error(foot_v, row["truth"]["v_f_w"]))
+            normal = rotate_wxyz(deck_q, [0.0, 0.0, 1.0])
+            errors["deck_normal_unit"] = max(
+                errors["deck_normal_unit"], abs(math.sqrt(sum(v * v for v in normal)) - 1.0))
             record["solved_count"] += 1
             record["last_time_s"] = time_s
     for sid, record in result.items():
@@ -122,10 +189,8 @@ def build_document(args):
             "a": {"success": None, "commit_time_s": None, "first_touch_s": None, "hold_complete_s": None, "verdict_time_s": None},
             "b": {"success": None, "commit_time_s": None, "first_touch_s": None, "hold_complete_s": None, "verdict_time_s": None},
         })
-    max_clock_error = max(value["residuals"].get("episode clock", 0.0)
-                          for value in terminals.values())
-    max_point_velocity_error = max(value["residuals"].get("native point v_c_w", 0.0)
-                                   for value in terminals.values())
+    max_clock_error = max(value["max_errors"]["episode_clock_s"] for value in sample_audit.values())
+    max_point_velocity_error = max(value["max_errors"]["target_velocity_mps"] for value in sample_audit.values())
     sources = [{"role": role, "path": str(Path(path).resolve()), "raw_sha256": sha256(path)}
                for role, path in (("events", args.events), ("samples", args.samples),
                                   ("registration", args.registration), ("mpc_inventory", args.mpc_inventory))]
@@ -158,10 +223,11 @@ def build_document(args):
                 "quaternion_formula": "q_wxyz=(q_xyzw[3],q_xyzw[0],q_xyzw[1],q_xyzw[2]); then apply fixed ENU-to-NED and FLU-to-FRD basis rotations",
             },
             "clocks": {"episode_clock": "strictly ordered at 0.01 s", "reset_epoch": "each branch must share the same 089 reset epoch", "deadline": "reset_epoch+10.0 s", "real_contact_vs_observation": "truth touch is real contact; estimated touch is delayed observation and is not substituted"},
-            "offset": {"formula": "p_target=p_deck+R_deck*r_dc", "archive_deck_com_offset_residual_m": max(value["residuals"].get("deck COM offset", 0.0) for value in terminals.values())},
-            "normals": {"formula": "n_world=R_deck*[0,0,1]_deck", "cross_mpc_normal_error": None, "status": "NOT_VALIDATED"},
+            "offset": {"formula": "p_target=p_deck_top+R_deck*r_dc", "raw_sample_max_target_position_error_m": max(value["max_errors"]["target_position_m"] for value in sample_audit.values())},
+            "normals": {"formula": "n_world=R_deck*[0,0,1]_deck", "raw_sample_max_unit_norm_error": max(value["max_errors"]["deck_normal_unit"] for value in sample_audit.values()), "cross_mpc_normal_error": None, "status": "ARCHIVE_RECONSTRUCTED_CROSS_MPC_NOT_VALIDATED"},
             "material_point_velocity": {"formula": "v_point=v_origin+omega_world cross (R*r)", "archive_max_native_point_velocity_error_mps": max_point_velocity_error, "first_foot_status": "UNOBSERVABLE_WITH_CENTER_OR_SINGLE_PROXY"},
             "measured_archive_max_episode_clock_error_s": max_clock_error,
+            "per_scenario_raw_reconstruction": {sid: sample_audit[sid]["max_errors"] for sid in SCENARIOS},
         },
         "timing_contract": {"wait_s": 0.05, "wait_ticks": 5, "common_primary_dwell_s": 1.0, "mpc_dwell_s": 0.1, "isaac_support_s": 0.12, "isaac_unload_s": 0.4, "isaac_zero_output_hold_s": 1.0, "historical_static_30s_applies": False},
         "model_compatibility": {"status": "BLOCKED_MODEL_AND_CONTACT_GEOMETRY_MAPPING", "mpc_mass_kg": 1.5, "mpc_inertia_kg_m2": [0.025, 0.03, 0.045], "mpc_com_m": [0.02, -0.01, 0.03], "mpc_contact": "four FRD feet and 2.4 m deck", "isaac_mass_kg": 0.028200002387166023, "isaac_inertia_kg_m2": [0.000016571999367442913, 0.00001665600029809866, 0.000029262002499308437], "isaac_contact": "single proxy r_bf=[0,0,-0.035] m and 0.5 m deck", "physical_performance_comparable": False},

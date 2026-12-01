@@ -197,22 +197,70 @@
     "w64200-i62200-d090": {
       "reset_count": 2,
       "solved_count": 1000,
-      "last_time_s": 9.999999999999831
+      "last_time_s": 9.999999999999831,
+      "max_errors": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6283658245182414e-08,
+        "raw_deck_top_velocity_mps": 1.4619216072442277e-08,
+        "target_position_m": 2.9072632288205866e-08,
+        "target_velocity_mps": 2.6793086190145183e-08,
+        "body_foot_position_m": 6.153651460050474e-08,
+        "body_foot_velocity_mps": 1.8323476032764565e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 2.8594504541956667e-09
+      }
     },
     "w64200-i62201-d090": {
       "reset_count": 2,
       "solved_count": 828,
-      "last_time_s": 8.279999999999868
+      "last_time_s": 8.279999999999868,
+      "max_errors": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6283658245182414e-08,
+        "raw_deck_top_velocity_mps": 1.4619216072442277e-08,
+        "target_position_m": 2.9072632288205866e-08,
+        "target_velocity_mps": 2.6793086190145183e-08,
+        "body_foot_position_m": 3.171429518230913e-08,
+        "body_foot_velocity_mps": 1.767975194589724e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 2.8594504541956667e-09
+      }
     },
     "w64201-i62200-d090": {
       "reset_count": 2,
       "solved_count": 1000,
-      "last_time_s": 9.999999999999831
+      "last_time_s": 9.999999999999831,
+      "max_errors": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6269452216013188e-08,
+        "raw_deck_top_velocity_mps": 1.996275747567844e-08,
+        "target_position_m": 3.006377161104016e-08,
+        "target_velocity_mps": 2.874678086929775e-08,
+        "body_foot_position_m": 5.642599408779158e-08,
+        "body_foot_velocity_mps": 3.248602011271187e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 3.571603901519893e-09
+      }
     },
     "w64201-i62201-d090": {
       "reset_count": 2,
       "solved_count": 568,
-      "last_time_s": 5.679999999999923
+      "last_time_s": 5.679999999999923,
+      "max_errors": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6269452216013188e-08,
+        "raw_deck_top_velocity_mps": 1.996275747567844e-08,
+        "target_position_m": 2.8953953622245845e-08,
+        "target_velocity_mps": 2.874678086929775e-08,
+        "body_foot_position_m": 3.2170825237217676e-08,
+        "body_foot_velocity_mps": 2.9728461686495062e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 3.153411753942237e-09
+      }
     }
   },
   "coordinate_alignment": {
@@ -232,20 +280,71 @@
       "real_contact_vs_observation": "truth touch is real contact; estimated touch is delayed observation and is not substituted"
     },
     "offset": {
-      "formula": "p_target=p_deck+R_deck*r_dc",
-      "archive_deck_com_offset_residual_m": 0.0
+      "formula": "p_target=p_deck_top+R_deck*r_dc",
+      "raw_sample_max_target_position_error_m": 3.006377161104016e-08
     },
     "normals": {
       "formula": "n_world=R_deck*[0,0,1]_deck",
+      "raw_sample_max_unit_norm_error": 3.571603901519893e-09,
       "cross_mpc_normal_error": null,
-      "status": "NOT_VALIDATED"
+      "status": "ARCHIVE_RECONSTRUCTED_CROSS_MPC_NOT_VALIDATED"
     },
     "material_point_velocity": {
       "formula": "v_point=v_origin+omega_world cross (R*r)",
-      "archive_max_native_point_velocity_error_mps": 1.5537031383683342e-08,
+      "archive_max_native_point_velocity_error_mps": 2.874678086929775e-08,
       "first_foot_status": "UNOBSERVABLE_WITH_CENTER_OR_SINGLE_PROXY"
     },
-    "measured_archive_max_episode_clock_error_s": 1.687538997430238e-13
+    "measured_archive_max_episode_clock_error_s": 2.3071822230491534e-16,
+    "per_scenario_raw_reconstruction": {
+      "w64200-i62200-d090": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6283658245182414e-08,
+        "raw_deck_top_velocity_mps": 1.4619216072442277e-08,
+        "target_position_m": 2.9072632288205866e-08,
+        "target_velocity_mps": 2.6793086190145183e-08,
+        "body_foot_position_m": 6.153651460050474e-08,
+        "body_foot_velocity_mps": 1.8323476032764565e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 2.8594504541956667e-09
+      },
+      "w64200-i62201-d090": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6283658245182414e-08,
+        "raw_deck_top_velocity_mps": 1.4619216072442277e-08,
+        "target_position_m": 2.9072632288205866e-08,
+        "target_velocity_mps": 2.6793086190145183e-08,
+        "body_foot_position_m": 3.171429518230913e-08,
+        "body_foot_velocity_mps": 1.767975194589724e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 2.8594504541956667e-09
+      },
+      "w64201-i62200-d090": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6269452216013188e-08,
+        "raw_deck_top_velocity_mps": 1.996275747567844e-08,
+        "target_position_m": 3.006377161104016e-08,
+        "target_velocity_mps": 2.874678086929775e-08,
+        "body_foot_position_m": 5.642599408779158e-08,
+        "body_foot_velocity_mps": 3.248602011271187e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 3.571603901519893e-09
+      },
+      "w64201-i62201-d090": {
+        "episode_clock_s": 2.3071822230491534e-16,
+        "raw_body_pose_to_sdk_m": 0.0,
+        "raw_deck_top_position_m": 1.6269452216013188e-08,
+        "raw_deck_top_velocity_mps": 1.996275747567844e-08,
+        "target_position_m": 2.8953953622245845e-08,
+        "target_velocity_mps": 2.874678086929775e-08,
+        "body_foot_position_m": 3.2170825237217676e-08,
+        "body_foot_velocity_mps": 2.9728461686495062e-08,
+        "raw_xyzw_to_wxyz": 0.0,
+        "deck_normal_unit": 3.153411753942237e-09
+      }
+    }
   },
   "timing_contract": {
     "wait_s": 0.05,

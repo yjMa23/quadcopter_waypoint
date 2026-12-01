@@ -12,5 +12,11 @@
     "e76d3032f1be78c4474abadf599a0f1b0b9c9e200b5f17b67b148707fffcd984"
   ],
   "artifact_count_checked": 5,
+  "native_samples_read_only": {
+    "w64200-i62200-d090": {"last_time_s": 9.999999999999831, "reset": 2, "solved": 1000},
+    "w64200-i62201-d090": {"last_time_s": 8.279999999999868, "reset": 2, "solved": 828},
+    "w64201-i62200-d090": {"last_time_s": 9.999999999999831, "reset": 2, "solved": 1000},
+    "w64201-i62201-d090": {"last_time_s": 5.679999999999923, "reset": 2, "solved": 568}
+  },
   "note": "Exact stdout retained from the frozen check_m1.py invocation; native per-scenario counts remain independently reproducible by the checker."
 }
