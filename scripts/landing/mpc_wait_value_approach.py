@@ -57,6 +57,35 @@ def _clip(value, limit):
     return max(-limit, min(limit, value))
 
 
+def _clip_xy(x, y, limit):
+    """Scale an XY vector to a circular engineering bound without changing direction."""
+    magnitude = math.hypot(x, y)
+    scale = min(1.0, limit / magnitude) if magnitude else 1.0
+    return x * scale, y * scale
+
+
+def _second_order_estimate(history, offset_key, max_interval):
+    """Estimate material-point acceleration when three causal intervals are usable.
+
+    The result is diagnostic readiness, not a certified acceleration bound.  Limiting
+    interval length and ratio avoids treating widely separated samples as predictive.
+    """
+    if len(history) < 3:
+        return None
+    times = [sample[0] for sample in history]
+    dt0, dt1 = times[1] - times[0], times[2] - times[1]
+    if (dt0 <= 1e-6 or dt1 <= 1e-6 or max(dt0, dt1) > max_interval
+            or max(dt0, dt1) / min(dt0, dt1) > 2.0):
+        return None
+    positions = []
+    for _, state in history:
+        offset_world = _rotate(state["q"], state[offset_key])
+        positions.append(tuple(state["p"][i] + offset_world[i] for i in range(3)))
+    v0 = tuple((positions[1][i] - positions[0][i]) / dt0 for i in range(3))
+    v1 = tuple((positions[2][i] - positions[1][i]) / dt1 for i in range(3))
+    return tuple(2.0 * (v1[i] - v0[i]) / (dt0 + dt1) for i in range(3))
+
+
 class ObservedApproach:
     """Track a moving deck material point while holding a 0.30 m proxy gap.
 
@@ -110,6 +139,8 @@ class ObservedApproach:
             history = self._history[name]
             if history and source <= history[-1][0]:
                 raise ValueError("reversed or duplicate source sample")
+        measured["body"]["material_offset"] = self.proxy
+        measured["deck"]["material_offset"] = offset
         # Commit both histories only after the whole packet passes validation.
         for name in ("body", "deck"):
             history = self._history[name]
@@ -126,12 +157,16 @@ class ObservedApproach:
         body = measured["body"]
         proxy_world = _rotate(body["q"], self.proxy)
         proxy_p = tuple(body["p"][i] + proxy_world[i] for i in range(3))
+        body_omega_world = _rotate(body["q"], body["w"])
+        proxy_rotational_v = _cross(body_omega_world, proxy_world)
+        proxy_v = tuple(body["v"][i] + proxy_rotational_v[i] for i in range(3))
         error = tuple(target_p[i] - proxy_p[i] for i in range(3))
-        relative_v = tuple(target_v[i] - body["v"][i] for i in range(3))
+        relative_v = tuple(target_v[i] - proxy_v[i] for i in range(3))
 
         kp, kd = self.settings["position_gain_per_s2"], self.settings["velocity_gain_per_s"]
-        ax = _clip(kp*error[0] + kd*relative_v[0], self.settings["max_lateral_accel_mps2"])
-        ay = _clip(kp*error[1] + kd*relative_v[1], self.settings["max_lateral_accel_mps2"])
+        ax, ay = _clip_xy(kp*error[0] + kd*relative_v[0],
+                          kp*error[1] + kd*relative_v[1],
+                          self.settings["max_lateral_accel_mps2"])
         desired_vz = max(-self.settings["max_descent_mps"],
                          min(self.settings["max_descent_mps"],
                              self.settings["vertical_position_gain_per_s"] *
@@ -142,8 +177,8 @@ class ObservedApproach:
         q = body["q"]
         roll = math.atan2(2*(q[0]*q[1] + q[2]*q[3]), 1 - 2*(q[1]*q[1] + q[2]*q[2]))
         pitch = math.asin(_clip(2*(q[0]*q[2] - q[3]*q[1]), 1.0))
-        desired_roll = _clip(-ay / 9.81, self.settings["max_tilt_rad"])
-        desired_pitch = _clip(ax / 9.81, self.settings["max_tilt_rad"])
+        desired_roll, desired_pitch = _clip_xy(
+            -ay / 9.81, ax / 9.81, self.settings["max_tilt_rad"])
         gain = self.settings["attitude_gain_per_s"]
         # The measured quaternion is world<-FLU, while the actuator accepts FRD rates.
         rates_flu = [_clip(gain*(desired_roll-roll), self.max_rates[0]),
@@ -152,17 +187,25 @@ class ObservedApproach:
         rates = [rates_flu[0], -rates_flu[1], -rates_flu[2]]
         thrust = max(0.0, min(self.max_thrust, self.mass * (9.81 + az)))
         self.calls += 1
-        readiness = all(len(self._history[name]) >= 3 for name in ("body", "deck"))
+        estimates = {name: _second_order_estimate(
+            self._history[name], "material_offset", self.settings["max_age_s"])
+                     for name in ("body", "deck")}
+        readiness = all(value is not None for value in estimates.values())
         return {"protocol": "OBSERVED_MODEL_APPROACH_V1", "status": "APPROACH_HOLD",
                 "control": [thrust, *rates], "solver_called": False,
                 "commit_legal": None, "wait_legal": None,
                 "handover_status": "UNRESOLVED_EVIDENCE_DEPENDENT",
                 "prediction_readiness": readiness, "actual_observation_age_s": age,
                 "acceleration_bound_available": False,
+                "diagnostic_material_acceleration_world_mps2": {
+                    name: list(value) if value is not None else None
+                    for name, value in estimates.items()},
                 "reference": {"proxy_gap_m": self.settings["standoff_m"],
                               "max_descent_mps": self.settings["max_descent_mps"],
                               "target_material_point_world_m": list(target_p),
-                              "target_material_velocity_world_mps": list(target_v)},
+                              "target_material_velocity_world_mps": list(target_v),
+                              "proxy_material_velocity_world_mps": list(proxy_v),
+                              "lateral_acceleration_world_mps2": [ax, ay]},
                 "provenance": {"state_source": "arrived_observation_only",
                                "source_time_s": source, "arrival_time_s": arrival,
                                "command_model": self.settings["mode"]}}

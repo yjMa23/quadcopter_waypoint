@@ -387,6 +387,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             except BaseException as exc:
                 if cleanup:
                     cleanup_faults.append(f"{type(exc).__name__}: {exc}")
+                    return False
                 if pending_error is None:
                     pending_error = exc
                 result.update(status="ERROR", error=f"{type(pending_error).__name__}: {pending_error}")
@@ -467,8 +468,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                     "completion_status_before_cleanup": completion_status_before_cleanup,
                     "faults": cleanup_faults})
             except BaseException as exc:
-                if pending_error is None:
-                    pending_error = exc
+                cleanup_faults.append(f"cleanup evidence: {type(exc).__name__}: {exc}")
     if pending_error is not None:
         raise pending_error
     return result

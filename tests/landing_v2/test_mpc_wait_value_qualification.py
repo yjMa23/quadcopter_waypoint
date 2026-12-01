@@ -2,6 +2,7 @@
 import importlib.util
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -170,6 +171,37 @@ class ApproachMathTest(unittest.TestCase):
             controller.observe(malformed)
         corrected = dict(malformed, target_offset_deck_m=[.04, -.03, 0.])
         controller.observe(corrected)
+
+    def test_material_velocity_vector_bounds_and_readiness(self):
+        """Include both rotational velocities and enforce radial command bounds."""
+        profile = json.loads((ROOT / "docs/landing_v2/mpc_wait_value_m1/adapter/model_profile.json").read_text())
+        controller = APPROACH.ObservedApproach(profile)
+        packet = {"contact": False, "target_offset_deck_m": [1., 0., 0.],
+                  "body": {"p": [-10., -10., 1.], "q": [1., 0., 0., 0.],
+                           "v": [0., 0., 0.], "w": [0., 0., 2.]},
+                  "deck": {"p": [0., 0., .3], "q": [1., 0., 0., 0.],
+                           "v": [0., 0., 0.], "w": [0., 0., 1.]}}
+        responses = []
+        for index, source in enumerate((0., .05, .10)):
+            current = dict(packet, source_time_s=source, arrival_time_s=source + .01,
+                           sensor_age_s=.01)
+            responses.append(controller.observe(current))
+        response = responses[-1]
+        expected_proxy = APPROACH._cross((0., 0., 2.),
+                                         APPROACH._rotate((1., 0., 0., 0.), controller.proxy))
+        self.assertEqual(response["reference"]["proxy_material_velocity_world_mps"],
+                         list(expected_proxy))
+        self.assertLessEqual(math.hypot(*response["reference"]["lateral_acceleration_world_mps2"]),
+                             controller.settings["max_lateral_accel_mps2"])
+        self.assertTrue(response["prediction_readiness"])
+        self.assertFalse(response["acceleration_bound_available"])
+
+        irregular = APPROACH.ObservedApproach(profile)
+        for source in (0., .001, .10):
+            current = dict(packet, source_time_s=source, arrival_time_s=source + .001,
+                           sensor_age_s=.001)
+            last = irregular.observe(current)
+        self.assertFalse(last["prediction_readiness"])
 
 
 class ApprovalTest(unittest.TestCase):
@@ -599,8 +631,11 @@ class NativeBoundaryTest(unittest.TestCase):
         self.assertEqual(len(raw.splitlines()), 1)
         temporary, error, receipts, unused, unused_calls = self.run_native("sdk_exit")
         self.addCleanup(temporary.cleanup)
-        self.assertIsInstance(error, SystemExit)
+        self.assertIsNone(error)
         self.assertEqual(receipts["completion.json"]["status"], "ACQUISITION_COMPLETE")
+        cleanup = json.loads((Path(temporary.name) / "out" / "cleanup_faults.json").read_text())
+        self.assertEqual(cleanup["completion_status_before_cleanup"], "ACQUISITION_COMPLETE")
+        self.assertTrue(any("SystemExit" in fault for fault in cleanup["faults"]))
 
 
 class GeneratorSourceTest(unittest.TestCase):
