@@ -1,0 +1,234 @@
+{
+  "goal_id": "RL_MPC_COMMIT_WAIT_VALUE_V1",
+  "milestone_id": "RL_MPC_WAIT_VALUE_M1_OTTER089",
+  "source_worktree": "/home/j/.devspace/worktrees/ws_aruco_landing-bfd6d961-8dfd11ad",
+  "source_workspace_id": "ws_aadced1d-c15e-4ab9-a3c7-11f5c1f6c111",
+  "source_base_commit": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57",
+  "scope": "actual source text exports, byte-identical to current files; wrapper may be untracked; not a runnable runtime",
+  "files": {
+    "scripts/generate_terminal_nmpc_model.py": {
+      "sha256": "0e496a1a3cac3d6a8bee6a0bdc6c5c81769186e53bd61b0186c4a58264ad5484",
+      "bytes": 13246
+    },
+    "scripts/generate_terminal_nmpc_ocp.py": {
+      "sha256": "2a284efc6b80303efe8ccee54f7111c2e518536d6e8433b827f8d3a3f29604f1",
+      "bytes": 389
+    },
+    "scripts/terminal_nmpc_requirements.lock": {
+      "sha256": "42a06528caf511cd8d2cdc12316c8bfb5529d501f809ebaa1ac8358a74dff508",
+      "bytes": 677
+    },
+    "src/aruco_precision_landing_cpp/config/terminal_nmpc_synthetic_development.json": {
+      "sha256": "13a2814305960fe762735dce970ee5d38a4abc44bba0e83b984f79002be31466",
+      "bytes": 2836
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_approach_coverage.hpp": {
+      "sha256": "9ab66ad87ad117dc742a86f8507d0ce90ed15c559164d5244b72cc320cf0a53d",
+      "bytes": 3272
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_candidate_reservation.hpp": {
+      "sha256": "fd0c578b3c5a6cdc8e0e86926c8c9ec331ff70f7e220a8f2fbb2e5de38a83647",
+      "bytes": 2715
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_candidate_rollout.hpp": {
+      "sha256": "f7e6b04d5d1e85ea05e2b15490783a548d3ccd29ca47b0d1af5cff96a130945d",
+      "bytes": 2350
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_delay_prefix.hpp": {
+      "sha256": "1f21466de02d14f015158d1c08105ffd745934214f62cca5021e1f127c0fda02",
+      "bytes": 2126
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_observed_clock_grid.hpp": {
+      "sha256": "01b8d38676f8398caa67489a71cd46246fbd364736b11c190c12d39fac4e2d67",
+      "bytes": 3236
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_prediction_guard.hpp": {
+      "sha256": "78345e0a9f330d51dad36b48535a4db6a745c56678e2ed64c993046e77813925",
+      "bytes": 11548
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_relative_state.hpp": {
+      "sha256": "d2cc9e7623d3b2e97d67ab2c525660f1b7063f66fb5ab766ec62c1878c987f3c",
+      "bytes": 5697
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_terminal_candidate.hpp": {
+      "sha256": "1cd228b6d295f66dd6452492b771cf48ae35e9df4d6056113dfa582d122b0cea",
+      "bytes": 8245
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_uncertainty_tightening.hpp": {
+      "sha256": "7919fa0f8dd43fdcecbda477e148186cb037deac237d2222af3f5bbe5c601ef4",
+      "bytes": 3913
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/contact_window_task.hpp": {
+      "sha256": "e443034683df0ee513db9fd40b46356d1dc294db37e37b8fd8019dabc9b35a69",
+      "bytes": 7163
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/coordinate_transform.hpp": {
+      "sha256": "6c6537c08a2b9996f1456aec35eafc7378ab70cb310cbd5e6401dd98c3265410",
+      "bytes": 5392
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/deck_motion_estimator.hpp": {
+      "sha256": "7503f29142c2812c001c100c6a3bf14d43dfc0cf74f03d6c3d96eab62cc1b838",
+      "bytes": 10208
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/deck_plane_geometry.hpp": {
+      "sha256": "81a1f62a68875c3e4cb8bae2cb4034d1795759a05cd69459e801dae828d11974",
+      "bytes": 4894
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/runtime_control_ownership_state_machine.hpp": {
+      "sha256": "b224203a1834603b2792b77e41dac7efbae1c80c9276b937974bb4f12488438c",
+      "bytes": 14955
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/terminal_nmpc_closed_loop.hpp": {
+      "sha256": "60ea3af40a89e8792ba6b512788e3ddd0fa020885b61f48e8ea15f320d9e1a54",
+      "bytes": 4488
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/terminal_nmpc_solver.hpp": {
+      "sha256": "3bf6436695d3e8994b01252f3a54042d6a13d3bf60dc69dbd4f598d8923b4e01",
+      "bytes": 16295
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/terminal_nominal_model.hpp": {
+      "sha256": "40448b9260622215a0a28968f201ca8c018989595caf4bdbe5987daaae686514",
+      "bytes": 9715
+    },
+    "src/aruco_precision_landing_cpp/include/aruco_precision_landing_cpp/terminal_synthetic_deck_trajectory.hpp": {
+      "sha256": "eec12806d2c1244d3a8af6f8ce8c7143a7eb5427f3a9e6b11d7e8eed99a05075",
+      "bytes": 4417
+    },
+    "src/aruco_precision_landing_cpp/src/contact_approach_coverage.cpp": {
+      "sha256": "2007015c0154973625afb960a7a98ccfa6053ed2d706d29eaf215d60e45163fd",
+      "bytes": 15694
+    },
+    "src/aruco_precision_landing_cpp/src/contact_candidate_rollout.cpp": {
+      "sha256": "0f385983fa03649c568b888b76143960e022cf496bca13a5bd8d6c3d1ca3cb58",
+      "bytes": 7473
+    },
+    "src/aruco_precision_landing_cpp/src/contact_delay_prefix.cpp": {
+      "sha256": "1f88a6ef8aecf3c2bd03bcfd4b05bde8199d66d5a1076737495917a28908f196",
+      "bytes": 6798
+    },
+    "src/aruco_precision_landing_cpp/src/contact_prediction_guard.cpp": {
+      "sha256": "f1f4b58d9ad5a7e188901b72303a6f6f04ec36ba37c19b700eea1f21daa702bf",
+      "bytes": 20376
+    },
+    "src/aruco_precision_landing_cpp/src/contact_relative_state.cpp": {
+      "sha256": "1522414cf7d4ef369d1c18915754419e94d1c6411e65d4eca1ba3c48fca69b51",
+      "bytes": 12033
+    },
+    "src/aruco_precision_landing_cpp/src/contact_terminal_candidate.cpp": {
+      "sha256": "11f2f6492e505debe16e21a95a44845cca4a1c1cce771ddd3074edf064fb890e",
+      "bytes": 45374
+    },
+    "src/aruco_precision_landing_cpp/src/contact_uncertainty_tightening.cpp": {
+      "sha256": "53b194ef75c4788250878710120b288244876460ed2a737ee74260a6bbb3a1da",
+      "bytes": 10880
+    },
+    "src/aruco_precision_landing_cpp/src/contact_window_task.cpp": {
+      "sha256": "936fee78860be3d83f68f77fd11deb59ec95a7e6813847b076da4434be7e17d5",
+      "bytes": 24362
+    },
+    "src/aruco_precision_landing_cpp/src/deck_plane_geometry.cpp": {
+      "sha256": "584bdd4879d4b901f8930e7cbd6646b62b4ab0000065b8b7c4e2f7cf65b92484",
+      "bytes": 7586
+    },
+    "src/aruco_precision_landing_cpp/src/runtime_control_ownership_state_machine.cpp": {
+      "sha256": "6629c0f16cb22afa997eb06d9c5314a429ac7ed536a2ef6e6bb32ae42d90579d",
+      "bytes": 32789
+    },
+    "src/aruco_precision_landing_cpp/src/terminal_nmpc_closed_loop.cpp": {
+      "sha256": "4e77b2c8a0322760a1aaf28e800532379381d8aa12b2744e95f203884c18676b",
+      "bytes": 15739
+    },
+    "src/aruco_precision_landing_cpp/src/terminal_nmpc_solver.cpp": {
+      "sha256": "f9f06bf9c075a285d4115bf11e443cb18c64fe21ef7870f2ef3aa49c50075cb0",
+      "bytes": 74064
+    },
+    "src/aruco_precision_landing_cpp/src/terminal_nominal_model.cpp": {
+      "sha256": "dddbecc60012728541d3573205d236575c10c607ae00db26571c52ae5ca449b4",
+      "bytes": 31943
+    },
+    "src/aruco_precision_landing_cpp/src/terminal_synthetic_deck_trajectory.cpp": {
+      "sha256": "ef4e15faf0a235b63dc7500cde467ac4eae4d89796ad9025a2bc423f4957e53e",
+      "bytes": 9998
+    },
+    "src/aruco_precision_landing_cpp/test/contact_postcapture_offline/contact_postcapture_evaluator.cpp": {
+      "sha256": "fe7e4fe7dcb744b9e2b9c958c19e2f1c6210d85256035b520383842b23586c86",
+      "bytes": 19045
+    },
+    "src/aruco_precision_landing_cpp/test/contact_postcapture_offline/contact_postcapture_evaluator.hpp": {
+      "sha256": "7228f38f2621ab18ddcce01f87375e6313e2e2d56f25bf2a096549250dbb779e",
+      "bytes": 5906
+    },
+    "src/aruco_precision_landing_cpp/test/contact_postcapture_offline/postcapture_dwell_evidence.hpp": {
+      "sha256": "02dae87311ae988eee0bcfddf37f6a050d964e7b52265dc0ebabdc71db685131",
+      "bytes": 2149
+    },
+    "src/aruco_precision_landing_cpp/test/contact_terminal_offline/CMakeLists.txt": {
+      "sha256": "fdc23fb1b81ac1d17f39c2860bd230737cc40c0f6b510530fab9503c6d2c54a2",
+      "bytes": 3814
+    },
+    "src/aruco_precision_landing_cpp/test/contact_window_interface_offline/CMakeLists.txt": {
+      "sha256": "2a8cd1dce29872af485987fd8779c28fc594143a810c8de91d5c51503023f217",
+      "bytes": 1306
+    },
+    "src/aruco_precision_landing_cpp/test/contact_window_interface_offline/window_cli.cpp": {
+      "sha256": "1e235fd390bea3399bfe612c2baa69aa894ae8de47fcb1c45fdf2028c7e2bc02",
+      "bytes": 39701
+    },
+    "src/aruco_precision_landing_cpp/test/contact_window_interface_offline/window_safety.hpp": {
+      "sha256": "6fcc6e692d20db0471988f6add95df8868441607b1df0a9a07f9e9deda7fb62b",
+      "bytes": 1625
+    },
+    "src/aruco_precision_landing_cpp/test/contact_window_interface_offline/window_safety_test.cpp": {
+      "sha256": "dcc76ecf96fd6b8e3923c293f8525975924cb1c6699f682d88349085511f3c3e",
+      "bytes": 1677
+    },
+    "src/aruco_precision_landing_cpp/test/contact_window_offline/CMakeLists.txt": {
+      "sha256": "549b6419cc54fffcf7dfb41ec6c894c1a9d88caeb6f8ce950ddac621e2b5ae6a",
+      "bytes": 3761
+    },
+    "src/aruco_precision_landing_cpp/test/runtime_control_ownership_test_fixture.hpp": {
+      "sha256": "77f28fba6af06de1221d70186c6237acf8ee07849d5f7c60e851e7de436a40f6",
+      "bytes": 4954
+    },
+    "src/aruco_precision_landing_cpp/test/terminal_nmpc_offline/terminal_continuous_plant.cpp": {
+      "sha256": "68aa4fe47b2c8309e1e1cbd78e187a0ff5483ae2b13a417ec4344eb00c88f2d2",
+      "bytes": 24358
+    },
+    "src/aruco_precision_landing_cpp/test/terminal_nmpc_offline/terminal_continuous_plant.hpp": {
+      "sha256": "bc6e689ce63004403a769f56a52983888b8eb9d67d81e2789057d65aaa418c11",
+      "bytes": 6166
+    },
+    "src/aruco_precision_landing_cpp/test/terminal_nmpc_offline/terminal_nmpc_snapshot.cpp": {
+      "sha256": "a99bd1ccac44d4b722cbd3cd289d22e02cae63dcd53c1e53f386096101070644",
+      "bytes": 32189
+    },
+    "src/aruco_precision_landing_cpp/test/terminal_nmpc_offline/terminal_nmpc_snapshot.hpp": {
+      "sha256": "f14fc175edb660151c1a39b0d05fbb6a4020a7bb40fc488e7108c7ea7e1347c2",
+      "bytes": 4130
+    },
+    "scripts/generate_terminal_landing_ocp.py": {
+      "sha256": "79569e9c6992e71799d1ede59814f5ec1794a65a924611c31dfb036e28df06e5",
+      "bytes": 12843
+    }
+  },
+  "verified_count": 51,
+  "verified_bytes": 616510,
+  "binary_archive": "NOT_TRANSFERRED",
+  "build": "NOT_VERIFIED",
+  "missing": "generated Isaac-specific solver and toolchain, external plant adapter, remaining build/test dependencies as applicable",
+  "new_physics_steps": 0,
+  "new_policy_forwards": 0,
+  "new_training_updates": 0,
+  "runtime_dependency_observation": {
+    "required_acados_commit": "43354449192aa51557abda37d1bc17d907077354",
+    "available_acados_commit": "59d93e17d2985fdd73fc58b8a83ed8f83a024171",
+    "required_casadi": "3.6.7",
+    "default_python_casadi_available": false,
+    "default_python_acados_template_available": false,
+    "search_scope": "/home/wlsea1 and /opt maxdepth 7, some directories permission denied; absence not exhaustive",
+    "source_archive_sha256": "692468651288a78f93cf9a6ac13d157fd01412a306772eec88ecd5e9122d4a47",
+    "source_archive_bytes": 3237892,
+    "model_issue": "Hard-coded 30N and ±1.5Nm bounds/scales in generated and C++ nominal models are inappropriate to 28.2g; must adapt constraints/scales consistently before generating a new solver."
+  },
+  "recorded_hong_kong": "2026-12-01 14:42:23+08:00 (last dependency verification)"
+}

@@ -1,0 +1,5 @@
+scenario,A_status,B_status,A_started,B_started,jointly_legal,decision_time_s,success_A,success_B,failure_A,failure_B,prefix_status,common_deadline_s,common_dwell_s
+w64200-i62200-d090,NOT_STARTED,NOT_STARTED,0,0,,,,,,,NOT_REACHED_BEFORE_ADMISSION,10,1
+w64200-i62201-d090,NOT_STARTED,NOT_STARTED,0,0,,,,,,,NOT_REACHED_BEFORE_ADMISSION,10,1
+w64201-i62200-d090,NOT_STARTED,NOT_STARTED,0,0,,,,,,,NOT_REACHED_BEFORE_ADMISSION,10,1
+w64201-i62201-d090,NOT_STARTED,NOT_STARTED,0,0,,,,,,,NOT_REACHED_BEFORE_ADMISSION,10,1

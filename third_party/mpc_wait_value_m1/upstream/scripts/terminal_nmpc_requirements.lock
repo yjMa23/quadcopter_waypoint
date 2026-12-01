@@ -1,0 +1,26 @@
+# CPython 3.10 generation environment only; no ROS/PX4 runtime dependencies.
+# acados_template is installed --no-deps from the separately pinned Git checkout:
+# acados v0.4.0 43354449192aa51557abda37d1bc17d907077354
+# BLASFEO 6d1d20cc50728ae7208cfb33af0810cabf6686ca
+# HPIPM 002438be7babe62e99a6ead55474ce435b3e59a2
+pip==24.3.1
+setuptools==75.3.0
+wheel==0.45.1
+casadi==3.6.7
+numpy==1.26.4
+scipy==1.11.4
+matplotlib==3.8.4
+future-fstrings==1.2.0
+Cython==3.0.11
+setuptools-scm==8.1.0
+packaging==24.2
+tomli==2.1.0
+typing_extensions==4.12.2
+contourpy==1.3.0
+cycler==0.12.1
+fonttools==4.55.0
+kiwisolver==1.4.7
+pillow==11.0.0
+pyparsing==3.2.0
+python-dateutil==2.9.0.post0
+six==1.16.0

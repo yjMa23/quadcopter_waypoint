@@ -1,0 +1,184 @@
+{
+  "ab_branches": 0,
+  "acados_commit": "43354449192aa51557abda37d1bc17d907077354",
+  "acados_tag": "v0.4.0",
+  "architecture": "x86_64",
+  "blasfeo_commit": "6d1d20cc50728ae7208cfb33af0810cabf6686ca",
+  "bounded_moment_crosscheck": [
+    {
+      "initial_rate_frd_radps": [
+        0.35,
+        -0.27,
+        0.43
+      ],
+      "initial_requested_moment_nm": [
+        0.0005255260230291242,
+        -0.0003476884116598739,
+        0.00013342679330889952
+      ],
+      "moment_saturated": false,
+      "symbolic_vs_cpp_endpoint_max_abs": 2.220446049250313e-16
+    },
+    {
+      "initial_rate_frd_radps": [
+        95.0,
+        -0.27,
+        0.43
+      ],
+      "initial_requested_moment_nm": [
+        -0.018296950858512538,
+        -0.0008641651941252348,
+        0.00013128010752552657
+      ],
+      "moment_saturated": true,
+      "symbolic_vs_cpp_endpoint_max_abs": 2.220446049250313e-16
+    }
+  ],
+  "build": "Release; GENERIC BLASFEO and HPIPM targets; optional QP solvers and OpenMP disabled",
+  "casadi": "3.6.7",
+  "casadi_wheel_sha256": "1ab528f5ea04ef56e2676252cfc3a04023de5d1169578d1873ce403e23fb48d5",
+  "cmake": "cmake version 3.22.1",
+  "compiler": "11.4.0",
+  "host": "wlsea1",
+  "hpipm_commit": "002438be7babe62e99a6ead55474ce435b3e59a2",
+  "linked_libraries_sha256": {
+    "libacados.so": "963803647d77891c3ba107f78b6d3417f76dfa13a940c0510dcbaef13fd794f0",
+    "libblasfeo.so": "9c3e3365a6ae952069e1d17af46e5d35430657f17d18c4583d917170893e9426",
+    "libhpipm.so": "045e2d48d96269c91c85b8701488da448544a70b33cb9140920585c54510748a"
+  },
+  "matched_nonzero_angular_solve": {
+    "failure_reason": "",
+    "kkt_max": 9.250684019149191e-09,
+    "mass_kg": 0.028200002387166023,
+    "max_dynamics_defect": 2.220446049250313e-16,
+    "minimum_path_margin": 0.003915910630977945,
+    "minimum_terminal_margin": 0.0035979676923261414,
+    "objective": 0.0036001943717322775,
+    "observed_rate_frd_radps": [
+      0.04,
+      -0.03,
+      0.02
+    ],
+    "physics_steps": 0,
+    "planning_provenance": "static toolchain probe",
+    "raw_status": 0,
+    "semantic_status": "VALIDATED_CANDIDATE",
+    "solver_called": true,
+    "sqp_iterations": 25,
+    "u0": [
+      0.27360248317566244,
+      -0.0495140129746221,
+      0.03714255366294871,
+      -0.019698588040018946
+    ]
+  },
+  "model_limits": [
+    "Nominal 10 ms sampled bounded rate servo and midpoint quaternion propagation, with one 35 mm evaluation proxy.",
+    "Causal forecast uncertainty, physical contact geometry and runtime command ownership require separate qualification.",
+    "Inactive historical support inequality slots are constant +1.0. They carry no contact information.",
+    "Planner slew uses 10 percent of each axis command authority per 50 ms as an inherited normalized design bound."
+  ],
+  "numpy": "1.26.4",
+  "physics_steps": 0,
+  "portable_rebuild": {
+    "bytes": 2539250,
+    "fresh_extraction_verified": true,
+    "j_original_archive_sha256": "692468651288a78f93cf9a6ac13d157fd01412a306772eec88ecd5e9122d4a47",
+    "link_check": "For both probes all four MPC libraries resolved under the fresh extraction with LD_LIBRARY_PATH unset.",
+    "name": "mpc-089-rebuilt-solvers.tar.gz",
+    "observed_cli_sha256": "a6bc258e8a6e5ee595dfebe906a9ce2d898852737987eab4acde7f3c35b434e1",
+    "original_j_archive_transfer_confirmed": false,
+    "sha256": "554f0b5bb23171050624439a4492f4c7309361d87fb40fa6b90e847c6ef29ea9"
+  },
+  "profiles": {
+    "frozen": {
+      "built_probe_sha256": "6f9c14b96674a50f97f8f481c2efdd0a70a4f408bd2299ae2facca9b476912ea",
+      "condensing_riccati_algorithm": 1,
+      "config_sha256": "13a2814305960fe762735dce970ee5d38a4abc44bba0e83b984f79002be31466",
+      "control_dim": 4,
+      "dt_s": 0.05,
+      "generated_solver_sha256": "637d11fb0a04a2f12242e9f3c80313a551f12d4ce86ecba406479c037bac0cfe",
+      "generation_manifest_sha256": "67f266513a7605f3390cd1cd71ac2dc1c9110cf480a4c1316d71d7355fb0c7e5",
+      "generator_sha256": "79569e9c6992e71799d1ede59814f5ec1794a65a924611c31dfb036e28df06e5",
+      "hessian": "GAUSS_NEWTON",
+      "horizon_steps": 20,
+      "math_generator_sha256": "0e496a1a3cac3d6a8bee6a0bdc6c5c81769186e53bd61b0186c4a58264ad5484",
+      "regularize_method": "PROJECT",
+      "relocated_probe_sha256": "396501b389bfca935249679eab8ff1a0c3a74ca352d21e9ab4a8b064e8d4ed10",
+      "state_dimension_including_previous_control": 14,
+      "static_solve": {
+        "failure_reason": "",
+        "kkt_max": 1.0177834772889804e-09,
+        "mass_kg": 1.5,
+        "max_dynamics_defect": 1.1102230246251565e-16,
+        "minimum_path_margin": 0.003904991094321325,
+        "minimum_terminal_margin": 0.0035914461641982365,
+        "objective": 0.002563466938593382,
+        "physics_steps": 0,
+        "planning_provenance": "static toolchain probe",
+        "raw_status": 0,
+        "semantic_status": "VALIDATED_CANDIDATE",
+        "solver_called": true,
+        "sqp_iterations": 38,
+        "u0": [
+          14.549013168321638,
+          0.00017916418951853614,
+          0.0003583290931531707,
+          4.70491456798226e-12
+        ]
+      }
+    },
+    "sim089": {
+      "built_probe_sha256": "4b92fccaf8db4f3e05da88956f9630fe5205dfe3e6a342c6a818e5e33303e84b",
+      "condensing_riccati_algorithm": 1,
+      "config_sha256": "de1aa7ed73ad01386022e500be9ecb9767b52fb462f9d5147666555174879849",
+      "control_dim": 4,
+      "dt_s": 0.05,
+      "generated_solver_sha256": "6894d0bda5cf90b7fa258186119ab7b22e9e7c9ed2412fb825c10255ab3d0e2b",
+      "generation_manifest_sha256": "e13ca024947c67413b306f153c7ab420bea61dc50688a24d6c9cf5ba36c3ccad",
+      "generator_sha256": "bb695c2601d18b529a5544193e78156cefa0184a8a336a6767cea2147af481dc",
+      "hessian": "GAUSS_NEWTON",
+      "horizon_steps": 20,
+      "math_generator_sha256": "653ca105f63425fdd57b38201e26d6a78d0f5280a34da0c557f7bff60705f66a",
+      "regularize_method": "PROJECT",
+      "relocated_probe_sha256": "f923598ec85e1217319100a71d990dac14e95fc0d3e8fc6ce4cac937735f004b",
+      "state_dimension_including_previous_control": 17,
+      "static_solve": {
+        "failure_reason": "",
+        "kkt_max": 9.419890811823706e-09,
+        "mass_kg": 0.028200002387166023,
+        "max_dynamics_defect": 1.2576745200831851e-16,
+        "minimum_path_margin": 0.0039163288806501675,
+        "minimum_terminal_margin": 0.0035983529885485685,
+        "objective": 0.0025591335575623386,
+        "observed_rate_frd_radps": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "physics_steps": 0,
+        "planning_provenance": "static toolchain probe",
+        "raw_status": 0,
+        "semantic_status": "VALIDATED_CANDIDATE",
+        "solver_called": true,
+        "sqp_iterations": 25,
+        "u0": [
+          0.2736018809846343,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "renderer_release": "v0.0.34",
+  "renderer_sha256": "390063f34a8e13620564b4a136012270168e1421dd7920a747048749e1d99718",
+  "renderer_source_commit": "c41c5a03a03a42d3ac5084ddcd415502f7721b05",
+  "renderer_source_tag": "v0.0.34",
+  "schema": "rl_mpc_089_numerical_toolchain_recovery_v1",
+  "scope": "NUMERICAL_GENERATION_BUILD_AND_SOLVE_ONLY",
+  "training_updates": 0,
+  "upstream_source_files_verified": 51,
+  "venv_python": "Python 3.10.12",
+  "wait_value_hypothesis": "UNTESTED"
+}

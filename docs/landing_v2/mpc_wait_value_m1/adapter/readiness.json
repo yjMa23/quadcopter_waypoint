@@ -1,0 +1,65 @@
+{
+  "new_execution": {
+    "physics_steps": 0,
+    "policy_forwards": 0,
+    "training_updates": 0,
+    "ab_branches_started": 0
+  },
+  "wait_value_hypothesis": "UNTESTED",
+  "performance_denominator": 0,
+  "live_ab_admitted": false,
+  "video_delivery_required": true,
+  "source_stage_only": true,
+  "runtime_qualification": "NOT_QUALIFIED_OWNER_BUILD_REQUIRED",
+  "status_detail": "Pinned toolchain and 089 numerical OCP built. No scientific window qualification.",
+  "numerical_abi": {
+    "nx": 13,
+    "nz": 17,
+    "support_count": 1
+  },
+  "open_evidence": [
+    "Otter causal forecast/execution bounds and per-packet proof",
+    "proven 50 ms approach hold",
+    "proxy-versus-collider definition and observed first-foot identity",
+    "live window adoption/capture and paired reset equality"
+  ],
+  "science_counts_scope": "A/B only; engineering runs use their own journals",
+  "engineering_runs": [
+    {
+      "receipt_directory": "native_coupling_01",
+      "native_solves": 8,
+      "solver_calls": 1,
+      "command_ticks": 5
+    },
+    {
+      "receipt_directory": "native_feedback_02",
+      "native_solves": 13,
+      "solver_calls": 2,
+      "command_ticks": 10
+    }
+  ],
+  "current_scientific_status": "BLOCKED_BEFORE_ANY_BRANCH",
+  "actual_scientific_prefix_verified": false,
+  "admission_checker": "isaac_science_admission invokes actual prediction/window/owner APIs on each raw engineering packet",
+  "historical_checker_fields": {
+    "fields": [
+      "source_stage_only",
+      "new_execution",
+      "runtime_qualification"
+    ],
+    "scope": "Frozen 51-file source-only checker. These values describe the checked source-stage budget and do not summarize later engineering execution."
+  },
+  "current_evidence": {
+    "numerical_control": "TWO_VALIDATED_NATIVE_COMMANDS_AND_TWO_CLOSED_PLANT_PERIODS",
+    "authoritative_native_receipt": "native_feedback_02/run/completion.json",
+    "authoritative_engineering_counts": {
+      "native_coupling_01": 8,
+      "native_feedback_02": 13
+    },
+    "scientific_gate_receipt": "toolchain_recovery/observed-089/two_period_window_admission.json",
+    "wait_receipt": "wait_forecast_qualification/receipt.json",
+    "wait_legal": null,
+    "scientific_ab_starts": 0,
+    "training_updates": 0
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "scope": "WAIT_CAUSAL_SOURCE_QUALIFICATION_ONLY",
+  "wait_legal": null,
+  "ab_admitted": false,
+  "new_physics_steps": 0,
+  "new_ab_branches": 0,
+  "analytic_d090_phase_independent": {
+    "deck_com": {
+      "speed_mps": 3.640140596961108,
+      "acceleration_mps2": 27.81245772862585,
+      "angular_speed_radps": 5.293584926827243,
+      "angular_acceleration_radps2": 35.00429509888774
+    },
+    "deck_top": {
+      "speed_mps": 3.7460122954976525,
+      "acceleration_mps2": 29.07298445815426,
+      "angular_speed_radps": 5.293584926827243,
+      "angular_acceleration_radps2": 35.00429509888774
+    },
+    "offset_target": {
+      "speed_mps": 3.76791781964229,
+      "acceleration_mps2": 29.333795412265033,
+      "angular_speed_radps": 5.293584926827243,
+      "angular_acceleration_radps2": 35.00429509888774
+    }
+  },
+  "analytic_bounds_apply_to": "continuous RAO source and its rigid points only; double precision numerical evaluation",
+  "source_assumptions": {
+    "wave_seeds_consumed": [],
+    "incident_wave_phases_consumed": false,
+    "native_future_trajectory_rows_consumed": false,
+    "hs_m": 0.2,
+    "peak_radps": 3.0,
+    "gamma": 3.3
+  },
+  "archived_native_reset_transition": {
+    "elapsed_sample_s": 0.010000000000000002,
+    "available_by_tick": 3,
+    "native_top_velocity_change_mps2": 7.912591386426451,
+    "native_angular_velocity_change_radps2": 4.91139461293715
+  },
+  "native_reset_exceeds_historical_canonical_5mps2_1radps2_bounds": true,
+  "optimistic_ball_hold_check": {
+    "decision_tick": 1,
+    "sensor_to_wait_endpoint_s": 0.060000000000000005,
+    "assumed_exact_body_gap_at_endpoint_m": 0.02003769657873912,
+    "phase_uniform_top_position_ball_m": 0.05233137202467768,
+    "worst_gap_over_this_ball_m": -0.03229367544593856,
+    "passes_nonnegative_gap": false
+  },
+  "guard": {
+    "archive_as_joint_proof": {
+      "constructor_passed": false,
+      "reason": "unregistered simulation derived proof or purpose/clock mismatch"
+    },
+    "manifest_registered_as_simulation_derived_proof": false,
+    "observed_bounded_without_validator": {
+      "constructor_passed": false,
+      "reason": "bounded offline source requires its own dynamic receipt validator"
+    },
+    "otter_manifest_sha256": "4897052a414bfd4d7e08dc94344680ebc38ffff39a181d4d1993cd32d590078e"
+  },
+  "archived_solver_checks": [
+    {
+      "tick": 1,
+      "arrived_age_s": 0.01,
+      "raw_status": 0,
+      "wait_legal": null
+    },
+    {
+      "tick": 6,
+      "arrived_age_s": 0.019999999999999997,
+      "raw_status": 0,
+      "wait_legal": null
+    }
+  ],
+  "not_verified": [
+    "Native zero-reset to first moving hold; SO(3) interpolation, solved top-centre pose/twist and numeric tracking discrepancy at and between native boundaries",
+    "Joint four-channel current packet bounds, trusted horizon/execution envelope over sensor age + one 50 ms hold",
+    "Externally clocked independent ZOH adoption and robust nonnegative whole-cell proxy path margins for the same prior command and all five ticks"
+  ],
+  "source_hashes": {
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/vessel_motion.py": "181276d82f27165932183dab07ab2249524bc5dbb38f79f93d784fbd7f246f96",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/vessel_deck_table.py": "ac251ce9194a32aaffd5a5b9280e28c769aa2c52a886c7b1f8b4c92e3b090b18",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/backends/isaac.py": "118d67d190f729cf75e59aa2d02196c6d7f5704b9cf737cf8153bffb3033b614",
+    "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py": "062c398ed78c2b13d70ce1865d1fec71c0c5373490e1709573302c3de581de72",
+    "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/observation.py": "51fed870cce1ab55ee4666911f203d9579a77730d541cbd0baf5615501ccec68",
+    "third_party/mpc_wait_value_m1/upstream/src/aruco_precision_landing_cpp/src/contact_prediction_guard.cpp": "f1f4b58d9ad5a7e188901b72303a6f6f04ec36ba37c19b700eea1f21daa702bf",
+    "third_party/mpc_wait_value_m1/upstream/src/aruco_precision_landing_cpp/test/contact_window_interface_offline/window_cli.cpp": "1e235fd390bea3399bfe612c2baa69aa894ae8de47fcb1c45fdf2028c7e2bc02"
+  },
+  "archived_evidence_hashes": {
+    "reset_observation.json": "427958d5edce316993edb2ada3bb55e10b37aaa7fc466740fdfed615d9961bda",
+    "ticks.jsonl": "df2bccffd5263dd63d04783179401c88078bcd007edecebdf874955933595a48",
+    "solve.json": "5ba2f956d630d15c4b2fc26025ce22c21abe574d88fdfcb55ceca3133addb096",
+    "solve-2.json": "2a2c20b074dfb926ae79864c02deb2ee002e34d7444da8f932978221494a81ad"
+  },
+  "status": "NOT_QUALIFIED_OTTER_NATIVE_WAIT"
+}

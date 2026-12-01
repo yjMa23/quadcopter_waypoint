@@ -1,0 +1,63 @@
+{
+  "mass_kg": 0.028200002387166023,
+  "inertia_kg_m2": [
+    [
+      1.6571999367442913e-05,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.665600029809866e-05,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      2.9262002499308437e-05
+    ]
+  ],
+  "root_link_to_com_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "proxy_contact_flu_m": [
+    0.0,
+    0.0,
+    -0.035
+  ],
+  "deck_size_m": [
+    0.5,
+    0.5
+  ],
+  "contact_geometry": "SINGLE_PROXY_SIM_MODEL_ONLY",
+  "physics_dt_s": 0.01,
+  "wait_period_s": 0.05,
+  "deadline_s": 10,
+  "common_dwell_s": 1,
+  "source_identity": "SIM_MODEL_ONLY",
+  "actuator_authority": "SIM_MODEL_ONLY_089_RATE_SERVO",
+  "max_thrust_weight_ratio": 1.9,
+  "max_moment_nm": [
+    0.01,
+    0.01,
+    0.01
+  ],
+  "max_body_rate_radps": [
+    6,
+    6,
+    4
+  ],
+  "rate_gain_per_s": [
+    12,
+    12,
+    8
+  ],
+  "target_offset_deck_m": [
+    0.04,
+    -0.03,
+    0.0
+  ],
+  "actuator_source": "source/quadcopter_waypoint/quadcopter_waypoint/utils/vectorized_px4_like_controller.py"
+}

@@ -1,0 +1,172 @@
+{
+  "schema": "terminal_nmpc_089_single_proxy_v1",
+  "evidence": "SIM_MODEL_ONLY",
+  "prediction_contract": "CAUSAL_CURRENT_SLICE",
+  "model": {
+    "dt_s": 0.05,
+    "horizon_steps": 20,
+    "horizon_s": 1.0,
+    "mass_kg": 0.028200002387166023,
+    "gravity_mps2": 9.81,
+    "inertia_com_body_kgm2": [
+      [
+        1.6571999367442913e-05,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.665600029809866e-05,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        2.9262002499308437e-05
+      ]
+    ],
+    "r_bg_body_m": [
+      0,
+      0,
+      0
+    ],
+    "r_bc_body_m": [
+      0,
+      0,
+      0.035
+    ],
+    "r_dc_deck_m": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "support_points_body_m": [
+      [
+        0,
+        0,
+        0.035
+      ]
+    ],
+    "deck_half_length_x_m": 0.25,
+    "deck_half_width_y_m": 0.25,
+    "restitution": 0.0,
+    "smooth_positive_epsilon_mps": 0.0001
+  },
+  "residual": {
+    "position_scale_m": 0.2,
+    "velocity_scale_mps": 0.2,
+    "attitude_scale_rad": 0.2,
+    "angular_rate_scale_radps": 0.3,
+    "control_effort_scale": [
+      0.2766420234180987,
+      6,
+      6,
+      4
+    ],
+    "control_slew_scale": [
+      0.05256198444943875,
+      0.6000000000000001,
+      0.6000000000000001,
+      0.4
+    ],
+    "stage_weight_diagonal": [
+      10.0,
+      10.0,
+      10.0,
+      5.0,
+      5.0,
+      5.0,
+      2.0,
+      2.0,
+      2.0,
+      1.0,
+      1.0,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.2,
+      0.2,
+      0.2,
+      0.2
+    ],
+    "terminal_weight_diagonal": [
+      20.0,
+      20.0,
+      20.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      10.0,
+      5.0,
+      5.0,
+      5.0,
+      2.0,
+      1.0,
+      4.0
+    ]
+  },
+  "constraints": {
+    "control_lower": [
+      0,
+      -6,
+      -6,
+      -4
+    ],
+    "control_upper": [
+      0.5256198444943875,
+      6,
+      6,
+      4
+    ],
+    "control_scale": [
+      0.5256198444943875,
+      6,
+      6,
+      4
+    ],
+    "control_slew_scale": [
+      0.05256198444943875,
+      0.6000000000000001,
+      0.6000000000000001,
+      0.4
+    ],
+    "so3_domain_rad": 2.0943951023931953,
+    "terminal_gap_max_m": 0.01,
+    "terminal_normal_speed_lower_mps": -0.05,
+    "terminal_normal_speed_upper_mps": 0.02,
+    "terminal_tangential_speed_max_mps": 0.15,
+    "terminal_horizontal_error_max_m": 0.15,
+    "terminal_attitude_error_max_rad": 0.1,
+    "terminal_angular_rate_error_max_radps": 0.2,
+    "impact_impulse_max_ns": 0.1,
+    "impact_energy_max_j": 0.005,
+    "impact_separating_speed_max_mps": 0.02
+  },
+  "offline_backend": {
+    "casadi": "3.6.7",
+    "acados_tag": "v0.4.0",
+    "acados_commit": "43354449192aa51557abda37d1bc17d907077354",
+    "integrator_type": "DISCRETE",
+    "nlp_solver_type": "SQP",
+    "hessian_approx": "GAUSS_NEWTON",
+    "qp_solver": "PARTIAL_CONDENSING_HPIPM",
+    "globalization": "MERIT_BACKTRACKING",
+    "nlp_solver_max_iter": 100,
+    "qp_solver_iter_max": 100,
+    "tol": 1e-08,
+    "levenberg_marquardt": 1e-06,
+    "qp_solver_cond_N": 5,
+    "qp_solver_ric_alg": 0
+  },
+  "scope_guards": {
+    "px4_thrust_mapping": "NOT_INCLUDED",
+    "px4_rate_lag": "NOT_INCLUDED",
+    "prediction_uncertainty": "NOT_INCLUDED",
+    "gazebo_ground_truth_future_trajectory": "NOT_INCLUDED",
+    "composite_vehicle_dynamics": "COMPOSITE_VEHICLE_DYNAMICS_NOT_QUALIFIED"
+  }
+}

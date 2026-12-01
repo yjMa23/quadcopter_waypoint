@@ -1,0 +1,67 @@
+{
+  "scope": "OTTER089_TWO_PERIOD_NUMERICAL_FEEDBACK_ONLY",
+  "native_physics_steps": 13,
+  "setup_steps": 2,
+  "prime_steps": 1,
+  "decisions": [
+    {
+      "tick": 1,
+      "observed_sensor_age_s": 0.01,
+      "first_applied_tick": 2,
+      "last_applied_tick": 6,
+      "control": [
+        0.2585145952980699,
+        -0.5999999999999358,
+        -0.00012285574234326545,
+        -6.698594863444899e-07
+      ],
+      "kkt": 9.48214562423999e-09,
+      "status": "VALIDATED_CANDIDATE"
+    },
+    {
+      "tick": 6,
+      "observed_sensor_age_s": 0.019999999999999997,
+      "first_applied_tick": 7,
+      "last_applied_tick": 11,
+      "control": [
+        0.22162417265275408,
+        -1.197148579494178,
+        -0.13220921369468264,
+        -0.004062320423387864
+      ],
+      "kkt": 4.0288945513111685e-09,
+      "status": "VALIDATED_CANDIDATE"
+    }
+  ],
+  "physical_steps_per_decision": 5,
+  "experiment_branches": 0,
+  "training_updates": 0,
+  "media": {
+    "codec_name": "h264",
+    "width": 1280,
+    "height": 720,
+    "avg_frame_rate": "20/1",
+    "duration": "0.150000",
+    "nb_frames": "3"
+  },
+  "repeated_engineering_prefix": {
+    "reset_observation_equal": true,
+    "common_ticks": 6,
+    "raw_rows_equal": true,
+    "scope": "engineering fixture repeated across launches; branch RNG and hidden-state equality untested"
+  },
+  "raw_sha256": {
+    "tick-0010.png": "e73e8d07ac6fae64409b0a9ed947591e4c036c15a4adbad4fd9e2dafe80985a4",
+    "solve.json": "5ba2f956d630d15c4b2fc26025ce22c21abe574d88fdfcb55ceca3133addb096",
+    "solve-2.json": "2a2c20b074dfb926ae79864c02deb2ee002e34d7444da8f932978221494a81ad",
+    "native_solves.jsonl": "7adfa95c13e41bc549f0535ed3634642562d1a6b4272148f6c6b42accc5ad547",
+    "tick-0005.png": "e779fc8ff665ae1456d8b8bdbf8b614abacde52ec2a2cdd88e086299e27f2420",
+    "started.json": "22a21ec5f8f645e74370af85e1b3830e1e23e9d7f9b9172b50597668f8bbb84a",
+    "reset_observation.json": "427958d5edce316993edb2ada3bb55e10b37aaa7fc466740fdfed615d9961bda",
+    "ticks.jsonl": "df2bccffd5263dd63d04783179401c88078bcd007edecebdf874955933595a48",
+    "solver.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "engineering.mp4": "fda6cc09d3dd86dc24b7f9225e4267644cf35f21abbdef3e98952477db5e1b5c",
+    "completion.json": "ee53ea76ecc240bc14135f325c5cca7b3a124a614e000a78fe685037e827291f",
+    "tick-0000.png": "72cf31120c6e8a10b077c72b0257827c7c9422f104cb3f1e8c87d31b5217bd9c"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "verified_at_utc": "2026-12-01T10:22:15.318814+00:00",
+  "source": "/home/j/.devspace/worktrees/ws_aruco_landing-bfd6d961-8dfd11ad/build/contact_window_rl_interface_20261201/portable-runtime/contact-window-offline-20261201.tar.gz",
+  "destination": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/inputs/contact-window-offline-20261201.tar.gz",
+  "archive_sha256": "692468651288a78f93cf9a6ac13d157fd01412a306772eec88ecd5e9122d4a47",
+  "archive_bytes": 3237892,
+  "transport": "Read-only Git binary diff of the untracked frozen archive, reconstructed on wlsea1. No source commit or project write.",
+  "source_blob_oid": "1c5cdfd2b6ef94b128516a44f3f267d85784261f",
+  "extracted_payload": "/home/wlsea1/.devspace/worktrees/quadcopter_waypoint-3cc8ef01/.dual_ai_runtime/rl_campaign/rl_mpc_wait_value_20261201/toolchain_recovery/transferred-j-runtime",
+  "sha256sums_checked": 19,
+  "source_export_files_verified": 51,
+  "source_export_base": "e2529c2c7d9b9fd2a5b8a6af8922be8a0a4f2c57",
+  "contract_tests": {
+    "CONTACT_POINT": "60b07910319b9b1213f26782e11d2c5b08703de5b4a4d3e71bb629167918d853",
+    "CENTER_RELATIVE": "60b07910319b9b1213f26782e11d2c5b08703de5b4a4d3e71bb629167918d853"
+  },
+  "scope": "Original offline MPC portable package validated on target. No Isaac branch."
+}
