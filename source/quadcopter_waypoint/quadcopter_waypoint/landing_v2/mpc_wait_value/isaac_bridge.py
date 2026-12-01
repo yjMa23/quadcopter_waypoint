@@ -138,12 +138,15 @@ class IsaacMpcStep:
                                         separation=float(point.separation), impulse=list(point.impulse)))
 
     def observe(self):
-        """Read the arrived causal packet only. Times are relative to this scene's reset."""
+        """Read one arrived causal packet with source and arrival times from scene reset."""
         env = self.env
         estimate = env.estimate
         if not bool(estimate.valid[0]):
             raise RuntimeError("stale or invalid MPC observation")
-        return dict(tick=self.tick, sensor_age_s=float(estimate.age_s[0]),
+        arrival_time = self.tick * .01
+        sensor_age = float(estimate.age_s[0])
+        return dict(tick=self.tick, source_time_s=arrival_time - sensor_age,
+                    arrival_time_s=arrival_time, sensor_age_s=sensor_age,
                     body=state_record(estimate.body), deck=state_record(estimate.deck),
                     contact=bool(estimate.contact_estimate[0]),
                     support=bool(estimate.qualified_support[0]),
@@ -262,6 +265,7 @@ class IsaacMpcStep:
                     body_deck_angle_rad=float(truth.angle_rad[0]),
                     body_angular_speed_radps=float(truth.angular_speed_rps[0]),
                     force_flu_n=env.force[0, 0].tolist(), torque_flu_nm=env.torque[0, 0].tolist(),
+                    applied_control=[float(value) for value in command["control"]],
                     applied_terminal=command["applied_terminal"], applied_scale=scale,
                     control_phase=command["control_phase"], pre_body=before_body, pre_deck=before_deck,
                     post_body=state_record(packet.body), post_deck=state_record(packet.deck),
