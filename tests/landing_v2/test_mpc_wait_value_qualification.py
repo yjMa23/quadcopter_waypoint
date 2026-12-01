@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -240,6 +241,198 @@ class ApprovalTest(unittest.TestCase):
                     mock.patch.object(sys, "argv", ["owner.py", *argv]):
                 self.assertEqual(OWNER.main(), 2)
                 approve.assert_not_called()
+
+
+class NativeBoundaryTest(unittest.TestCase):
+    """Exercise the production runner with software-only native boundary stubs."""
+
+    def run_native(self, kind="success", *, start_tick=0):
+        """Run one native scenario and return its error, receipts, raw data, and calls."""
+        temporary = tempfile.TemporaryDirectory()
+        root = Path(temporary.name)
+        for name in ("trajectory", "template", "model", "solver"):
+            (root / name).write_text("{}")
+        registration = {
+            "output_dir": str(root / "out"), "deadline_unix": OWNER.time.time() + 60,
+            "budget": {"native_solves": 20, "command_steps": 11, "solver_calls": 2},
+            "trajectory": str(root / "trajectory"), "table_config": {},
+            "initial_template": str(root / "template"), "model": str(root / "model"),
+            "executable": str(root / "solver"), "scene": OWNER.SCENES[0],
+        }
+        guard = types.SimpleNamespace(reserved=0, completed=0)
+
+        class Data:
+            """Provide the minimal trajectory archive context manager."""
+            def __enter__(self):
+                """Return the archive stub."""
+                return self
+
+            def __exit__(self, *unused):
+                """Close the archive without external resources."""
+
+            def __getitem__(self, unused):
+                """Return an empty trajectory column."""
+                return []
+
+        class StubPlant:
+            """Track completed plant commands and inject prefix failures."""
+            def __init__(self):
+                """Initialize the requested simulated tick."""
+                self.tick = start_tick
+
+            def advance(self, command):
+                """Complete one command and its native operation."""
+                self.tick += 1
+                guard.reserved += 1
+                guard.completed += 1
+                return {"tick": self.tick, "time_s": self.tick * .01, "fatal": False}
+
+            def observe(self):
+                """Return the packet that arrived at the current tick."""
+                return {"tick": self.tick, "source_time_s": self.tick * .01}
+
+            def prefix(self, session, unused):
+                """Inject a presentation failure after the first completed command."""
+                if kind == "prefix" and self.tick == start_tick + 1:
+                    raise RuntimeError("prefix failure")
+
+        class StubSession:
+            """Return controls or inject solver and cleanup failures."""
+            calls = 0
+
+            def __init__(self, *unused):
+                """Accept the production constructor arguments."""
+
+            def __enter__(self):
+                """Enter the solver session."""
+                return self
+
+            def __exit__(self, *unused):
+                """Inject a session settlement failure when requested."""
+                if kind == "session_close":
+                    raise RuntimeError("session close failure")
+
+            def observe(self, *unused):
+                """Return a valid, null, or exceptional solver response."""
+                self.calls += 1
+                if kind == "solver":
+                    raise RuntimeError("solver failure")
+                return {"control": None if kind == "null" else [.2, 0, 0, 0]}
+
+        class RGB:
+            """Represent one valid native RGB frame."""
+            shape, dtype = (720, 1280, 3), "uint8"
+
+            def any(self):
+                """Report non-empty pixels."""
+                return True
+
+        class ImageResult:
+            """Persist a placeholder for a captured frame."""
+            def save(self, path):
+                """Write the placeholder frame."""
+                Path(path).write_bytes(b"png")
+
+        task = types.SimpleNamespace(
+            set_profile=lambda *args, **kwargs: None, mass=.0282,
+            sim=types.SimpleNamespace(render=lambda: None), render=lambda **kwargs: RGB())
+        close_kind = "sdk_exit" if kind == "sdk_exit" else None
+        app = types.SimpleNamespace(close=lambda: (_ for _ in ()).throw(SystemExit(0))
+                                    if close_kind else None)
+        env = types.SimpleNamespace(unwrapped=task, reset=lambda **kwargs: None,
+                                    close=lambda: None)
+        process_calls = []
+
+        def process(argv, **kwargs):
+            """Model encode, probe, and decode outcomes while retaining calls."""
+            process_calls.append(argv)
+            executable = Path(argv[0]).name
+            if executable == "ffprobe":
+                if kind == "probe":
+                    raise RuntimeError("probe failure")
+                return types.SimpleNamespace(stdout=json.dumps({"streams": [{
+                    "codec_name": "h264", "pix_fmt": "yuv420p", "width": 1280,
+                    "height": 720, "r_frame_rate": "20/1"}]}))
+            if "-framerate" in argv:
+                if kind == "encode":
+                    raise RuntimeError("encode failure")
+                Path(argv[-1]).write_bytes(b"mp4")
+            elif kind == "decode":
+                raise RuntimeError("decode failure")
+            return types.SimpleNamespace(stdout="")
+
+        error = None
+        modules = {"PIL": types.SimpleNamespace(
+            Image=types.SimpleNamespace(fromarray=lambda unused: ImageResult()))}
+        try:
+            with mock.patch.dict(sys.modules, modules), mock.patch.object(
+                    OWNER.subprocess, "run", side_effect=process):
+                OWNER.run_native(
+                    registration, lambda *args, **kwargs: (None, app, env),
+                    lambda *args: guard, StubSession,
+                    types.SimpleNamespace(load=lambda *args, **kwargs: Data()),
+                    step_type=lambda *args: StubPlant(), table_type=lambda *args: object())
+        except BaseException as exc:
+            error = exc
+        output = Path(registration["output_dir"])
+        receipts = {}
+        for name in ("completion.json", "video_manifest.json"):
+            if (output / name).exists():
+                receipts[name] = json.loads((output / name).read_text())
+        raw = (output / "arrived_packets.jsonl").read_text() if (
+            output / "arrived_packets.jsonl").exists() else ""
+        return temporary, error, receipts, raw, process_calls
+
+    def test_success_and_null_preserve_actual_counters(self):
+        """Record eleven commands/two solves on success and a distinct null stop."""
+        for kind, status, commands, solves in (
+                ("success", "ACQUISITION_COMPLETE", 11, 2),
+                ("null", "STOPPED_NO_VALIDATED_CONTROL", 1, 1)):
+            temporary, error, receipts, unused, calls = self.run_native(kind)
+            self.addCleanup(temporary.cleanup)
+            self.assertIsNone(error)
+            completion = receipts["completion.json"]
+            self.assertEqual((completion["status"], completion["command_completed"],
+                              completion["solver_completed"]), (status, commands, solves))
+            self.assertEqual(receipts["video_manifest.json"]["transfer_status"],
+                             "LOCAL_MP4_PENDING_TRANSFER")
+            self.assertTrue(any(Path(call[0]).name == "ffprobe" for call in calls))
+
+    def test_operation_errors_keep_raw_evidence_and_receipts(self):
+        """Retain actual counters and durable completion for operational failures."""
+        for kind in ("prefix", "solver", "session_close"):
+            temporary, error, receipts, raw, unused = self.run_native(kind)
+            self.addCleanup(temporary.cleanup)
+            self.assertIsNotNone(error)
+            completion = receipts["completion.json"]
+            self.assertEqual(completion["status"], "ERROR")
+            if kind == "prefix":
+                self.assertEqual((completion["command_completed"],
+                                  completion["native_completed"]), (1, 1))
+                self.assertTrue(raw.strip())
+
+    def test_video_failures_are_never_transferable(self):
+        """Require successful encode, metadata probe, and full decode for transfer."""
+        for kind in ("encode", "probe", "decode"):
+            temporary, error, receipts, unused, calls = self.run_native(kind)
+            self.addCleanup(temporary.cleanup)
+            self.assertIsNotNone(error)
+            self.assertEqual(receipts["completion.json"]["status"], "ERROR")
+            video = receipts["video_manifest.json"]
+            self.assertEqual(video["transfer_status"], "INVALID_OR_MISSING_MP4")
+            self.assertIsNone(video["codec"])
+
+    def test_simulated_deadline_and_sdk_exit_preserve_completion(self):
+        """Stop before an overlong period and write completion before SDK shutdown."""
+        temporary, error, receipts, raw, unused = self.run_native("success", start_tick=995)
+        self.addCleanup(temporary.cleanup)
+        self.assertIsInstance(error, TimeoutError)
+        self.assertEqual(receipts["completion.json"]["command_completed"], 996)
+        self.assertEqual(len(raw.splitlines()), 1)
+        temporary, error, receipts, unused, unused_calls = self.run_native("sdk_exit")
+        self.addCleanup(temporary.cleanup)
+        self.assertIsInstance(error, SystemExit)
+        self.assertEqual(receipts["completion.json"]["status"], "ACQUISITION_COMPLETE")
 
 
 class GeneratorSourceTest(unittest.TestCase):

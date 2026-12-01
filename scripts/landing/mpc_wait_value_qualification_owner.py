@@ -341,7 +341,6 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                             else "STOPPED_NO_VALIDATED_CONTROL")
         if not completed:
             result["error"] = "solver returned no validated control"
-        return result
     except BaseException as exc:
         result.update(status="ERROR", error=f"{type(exc).__name__}: {exc}")
         pending_error = exc
