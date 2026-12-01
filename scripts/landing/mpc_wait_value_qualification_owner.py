@@ -44,6 +44,9 @@ def run_observed_periods(plant, session, prior_control, periods, reserve_command
     """
     prior = [float(value) for value in prior_control]
 
+    if plant.tick + 1 > 1000:
+        raise TimeoutError("simulated acquisition deadline")
+
     def advance(control, phase):
         """Reserve and perform exactly one command tick, retaining fatal evidence."""
         check_deadline()
@@ -57,6 +60,8 @@ def run_observed_periods(plant, session, prior_control, periods, reserve_command
     advance(prior, "OBSERVED_HOVER_PRIME")
     for _ in range(periods):
         check_deadline()
+        if plant.tick + 5 > 1000:
+            raise TimeoutError("simulated acquisition deadline")
         reserve_solver(plant.tick)
         observation = plant.observe()
         response = session.observe(observation, prior)
@@ -258,6 +263,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
     result = {"status": "INTERRUPTED", "physics_ticks": 0, "solver_calls": 0,
               "commit_legal": None, "wait_legal": None, "collision_manifold": "missing",
               "qualification": False, "scoring": False}
+    pending_error = None
     try:
         def options(parser):
             """Add only the argv fields already admitted by the registration."""
@@ -309,15 +315,17 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         solves = (output / "responses.jsonl").open("x", buffering=1)
         capture_frame(0)
         def on_tick(record, observed):
-            """Persist the post-advance arrived packet and current replay prefix."""
-            plant.prefix(session, output / "replay")
+            """Persist actual post-advance evidence before fallible presentation work."""
             packet = {"record": record, "arrived": observed,
                       "source_time_s": observed.get("source_time_s"),
                       "arrival_time_s": record.get("time_s"),
                       "sensor_age_s": observed.get("sensor_age_s"),
                       "collision_manifold": record.get("contact_points", "missing")}
             ticks.write(json.dumps(packet, allow_nan=False, sort_keys=True) + "\n")
-            result["physics_ticks"] += 1
+            result["physics_ticks"] = plant.tick
+            result["command_completed"] = plant.tick
+            result["native_completed"] = guard.completed
+            plant.prefix(session, output / "replay")
             if plant.tick % 5 == 0:
                 capture_frame(plant.tick)
         def on_solve(observation, prior, response):
@@ -336,63 +344,96 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         return result
     except BaseException as exc:
         result.update(status="ERROR", error=f"{type(exc).__name__}: {exc}")
-        raise
+        pending_error = exc
     finally:
         result.update(native_reserved=guard.reserved, native_completed=guard.completed,
                       command_reserved=commands.count,
                       command_completed=result["physics_ticks"],
                       solver_reserved=solvers.count,
                       solver_completed=result["solver_calls"])
-        active_error = sys.exc_info()[0] is not None
-        video_error = None
-        try:
-            if session is not None:
-                session.__exit__(*sys.exc_info())
-                session = None
-            for stream in (ticks, solves, stderr):
-                if stream is not None:
-                    stream.close()
-            video_path = output / "observed_acquisition.mp4"
-            if frame_times:
-                try:
-                    subprocess.run(
-                        ["ffmpeg", "-nostdin", "-v", "error", "-n", "-framerate", "20",
-                         "-pattern_type", "glob", "-i", str(output / "frame-*.png"),
-                         "-threads", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                         "-movflags", "+faststart", str(video_path)],
-                        check=True, timeout=12)
-                except (OSError, subprocess.SubprocessError) as exc:
-                    video_error = exc
-                    result["video_error"] = f"{type(exc).__name__}: {exc}"
-            video_exists = video_path.is_file()
-            video = {"run_id": registration.get("run_id"), "job_id": registration.get("job_id"),
-                     "scenario_id": registration["scene"], "branch_A_or_B": None,
-                     "controller_and_source_sha": registration.get("files", {}),
-                     "wave_and_initial_seed": [registration["scene"].split("-")[0], 62210],
-                     "recording_or_replay_type": "native_observed_acquisition",
-                     "sim_start_s": 0.0,
-                     "sim_end_s": result["physics_ticks"] * .01,
-                     "frames": frame_times,
-                     "original_mp4_path": str(video_path) if video_exists else None,
-                     "byte_size": video_path.stat().st_size if video_exists else None,
-                     "sha256": _digest(video_path) if video_exists else None,
-                     "codec": "H.264" if video_exists else None, "fps": 20,
-                     "resolution": "1280x720",
-                     "evaluator_outcome": "NOT_SCORED_ACQUISITION",
-                     "transfer_status": "LOCAL_MP4_PENDING_TRANSFER" if video_exists else "NO_MP4",
-                     "chat_preview_path_or_library_file_id": None}
-            _json_file(output / "video_manifest.json", video)
-            _json_file(output / "completion.json", result)
-        finally:
-            commands.close(); solvers.close()
-            # Kit may call os._exit(0), so never invoke it while an error is unwinding.
-            if not active_error and result["status"] == "ACQUISITION_COMPLETE":
-                if video_error is not None:
-                    raise video_error
-                if env is not None:
-                    env.close()
-                if app is not None:
-                    app.close()
+        def settle(operation) -> bool:
+            """Attempt one settlement operation, retain the earliest failure, and report success."""
+            nonlocal pending_error
+            try:
+                operation()
+                return True
+            except BaseException as exc:
+                if pending_error is None:
+                    pending_error = exc
+                result.update(status="ERROR", error=f"{type(pending_error).__name__}: {pending_error}")
+                return False
+
+        if session is not None:
+            settle(lambda: session.__exit__(type(pending_error), pending_error,
+                                            pending_error.__traceback__ if pending_error else None))
+            session = None
+        for stream in (ticks, solves, stderr):
+            if stream is not None:
+                settle(stream.close)
+        settle(commands.close)
+        settle(solvers.close)
+
+        video_path = output / "observed_acquisition.mp4"
+        video_valid = False
+        if frame_times:
+            encoded = settle(lambda: subprocess.run(
+                ["ffmpeg", "-nostdin", "-v", "error", "-n", "-framerate", "20",
+                 "-pattern_type", "glob", "-i", str(output / "frame-*.png"),
+                 "-threads", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                 "-movflags", "+faststart", str(video_path)],
+                check=True, timeout=12))
+            if encoded and video_path.is_file():
+                probe = None
+                def probe_video() -> None:
+                    """Require the encoded file to expose the registered video stream."""
+                    nonlocal probe
+                    completed_probe = subprocess.run(
+                        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+                         "-show_entries", "stream=codec_name,pix_fmt,width,height,r_frame_rate",
+                         "-of", "json", str(video_path)], check=True, capture_output=True,
+                        text=True, timeout=12)
+                    probe = json.loads(completed_probe.stdout)["streams"][0]
+                    if (probe.get("codec_name") != "h264" or probe.get("pix_fmt") != "yuv420p"
+                            or probe.get("width") != 1280 or probe.get("height") != 720
+                            or probe.get("r_frame_rate") not in ("20/1", "20")):
+                        raise RuntimeError("encoded video metadata differs")
+                probed = settle(probe_video)
+                if probed:
+                    decoded = settle(lambda: subprocess.run(
+                        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(video_path),
+                         "-f", "null", "-"], check=True, timeout=12))
+                    video_valid = decoded
+
+        video_exists = video_path.is_file()
+        video = {"run_id": registration.get("run_id"), "job_id": registration.get("job_id"),
+                 "scenario_id": registration["scene"], "branch_A_or_B": None,
+                 "controller_and_source_sha": registration.get("files", {}),
+                 "wave_and_initial_seed": [registration["scene"].split("-")[0], 62210],
+                 "recording_or_replay_type": "native_observed_acquisition",
+                 "sim_start_s": 0.0, "sim_end_s": result["physics_ticks"] * .01,
+                 "frames": frame_times,
+                 "original_mp4_path": str(video_path) if video_exists else None,
+                 "byte_size": video_path.stat().st_size if video_exists else None,
+                 "sha256": _digest(video_path) if video_exists else None,
+                 "codec": "H.264" if video_valid else None,
+                 "fps": 20 if video_valid else None,
+                 "resolution": "1280x720" if video_valid else None,
+                 "evaluator_outcome": "NOT_SCORED_ACQUISITION",
+                 "transfer_status": ("LOCAL_MP4_PENDING_TRANSFER" if video_valid
+                                     else "INVALID_OR_MISSING_MP4"),
+                 "chat_preview_path_or_library_file_id": None}
+        settle(lambda: _json_file(output / "video_manifest.json", video))
+        settle(lambda: _json_file(output / "completion.json", result))
+
+        # Completion is durable before SDK shutdown, whose SystemExit must be observable.
+        if pending_error is None and result["status"] == "ACQUISITION_COMPLETE":
+            if env is not None:
+                settle(env.close)
+            if app is not None:
+                settle(app.close)
+    if pending_error is not None:
+        raise pending_error
+    return result
 
 
 def _parse_launch(argv: list[str]):
