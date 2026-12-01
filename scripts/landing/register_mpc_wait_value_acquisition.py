@@ -33,6 +33,12 @@ RUNTIME_FILES = (
     "docs/landing_v2/mpc_wait_value_m1/adapter/model_profile.json",
     "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/mpc_wait_value/isaac_bridge.py",
 )
+NATIVE_SONAMES = (
+    "libacados_ocp_solver_terminal_landing.so",
+    "libacados.so",
+    "libhpipm.so",
+    "libblasfeo.so",
+)
 
 
 def digest(path: Path) -> str:
@@ -59,19 +65,31 @@ def canonical_existing(path: Path, *, directory: bool) -> Path:
 
 
 def native_libraries(solver: Path) -> list[Path]:
-    """Return resolved acados-family libraries from the actual dynamic loader output."""
+    """Return the four exact, distinct native solver libraries reported by ldd."""
     output = subprocess.check_output(["ldd", str(solver)], text=True)
     if "not found" in output:
         raise ValueError("solver has unresolved native libraries")
-    libraries = []
+    libraries = {}
     for line in output.splitlines():
-        if "=>" not in line or not any(name in line.split("=>", 1)[0]
-                                        for name in ("libacados", "libhpipm", "libblasfeo")):
+        if "=>" not in line:
             continue
-        libraries.append(canonical_existing(Path(line.split("=>", 1)[1].split()[0]), directory=False))
-    if len(libraries) != 3:
-        raise ValueError("solver did not load the exact acados, hpipm, and blasfeo libraries")
-    return libraries
+        soname = line.split("=>", 1)[0].strip()
+        if not any(name in soname for name in ("libacados", "libhpipm", "libblasfeo")):
+            continue
+        if soname not in NATIVE_SONAMES or soname in libraries:
+            raise ValueError(f"unexpected or duplicate native solver library: {soname}")
+        path = Path(line.split("=>", 1)[1].split()[0])
+        libraries[soname] = canonical_existing(path, directory=False)
+    if set(libraries) != set(NATIVE_SONAMES):
+        raise ValueError("solver did not load the exact four native solver libraries")
+    return [libraries[name] for name in NATIVE_SONAMES]
+
+
+def candidate_job_id() -> str:
+    """Return the source job identity encoded by the verified candidate root path."""
+    if ROOT.name != "candidate" or re.fullmatch(r"job-[0-9a-f]{64}", ROOT.parent.name) is None:
+        raise ValueError("candidate root does not identify a source job")
+    return ROOT.parent.name
 
 
 def preflight(campaign: Path, interpreter: str) -> dict:
@@ -147,7 +165,8 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
     trajectory = str(facts["trajectory"])
     return {
         "approval": "APPROVE_OBSERVED_ACQUISITION", "scene": SCENE,
-        "scenario_id": SCENE, "scoring": False, "argv": argv,
+        "scenario_id": SCENE, "run_id": owner.name, "job_id": candidate_job_id(),
+        "scoring": False, "argv": argv,
         "owner_pid": os.getpid(), "interpreter": interpreter,
         "deadline_unix": time.time() + 540, "output_dir": str(output),
         "trajectory": trajectory, "initial_template": str(facts["template"]),
@@ -156,7 +175,8 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
         "input_manifest": str(facts["input_manifest"]),
         "libraries": [str(path) for path in facts["libraries"]],
         "files": facts["files"], "budget": dict(BUDGET),
-        "table_config": {"easy": False, "target_xy_m": [0.04, -0.03],
+        "table_config": {"easy": False, "scenario_id": SCENE,
+                         "target_xy_m": [0.04, -0.03],
                          "initial_state_seed": 62210,
                          "registered_table": {"path": trajectory,
                                               "sha256": facts["files"][trajectory]}},
@@ -217,12 +237,20 @@ def supervise(facts: dict, interpreter: str) -> int:
             except subprocess.TimeoutExpired:
                 os.killpg(worker.pid, signal.SIGKILL)
                 returncode = worker.wait()
-    ok = successful(owner, returncode, value)
+    settlement_error = None
+    try:
+        ok = successful(owner, returncode, value)
+    except Exception as error:
+        ok = False
+        settlement_error = f"{type(error).__name__}: {error}"
+    outcome = {"started_unix": started, "ended_unix": time.time(), "pid": worker.pid,
+               "returncode": returncode, "timed_out": timed_out,
+               "registration_sha256": digest(registration_path),
+               "acquisition_success": ok}
+    if settlement_error is not None:
+        outcome["settlement_error"] = settlement_error
     write_exclusive(owner / "owner_exit.json",
-                    {"started_unix": started, "ended_unix": time.time(), "pid": worker.pid,
-                     "returncode": returncode, "timed_out": timed_out,
-                     "registration_sha256": digest(registration_path),
-                     "acquisition_success": ok})
+                    outcome)
     return 0 if ok else 1
 
 

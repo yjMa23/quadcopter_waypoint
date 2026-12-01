@@ -250,6 +250,27 @@ class ApprovalTest(unittest.TestCase):
 class SupervisorContractTest(unittest.TestCase):
     """Check the dormant one-scene supervisor without launching a native worker."""
 
+    def test_native_libraries_require_exact_distinct_four_sonames(self):
+        """Accept the real loader set and reject missing, duplicate, or extra family names."""
+        names = SUPERVISOR.NATIVE_SONAMES
+        paths = [Path("/native") / name for name in names]
+        line = lambda name, path: f"{name} => {path} (0x1234)"
+        actual = "\n".join(line(name, path) for name, path in zip(names, paths))
+        with mock.patch.object(SUPERVISOR.subprocess, "check_output", return_value=actual), \
+                mock.patch.object(SUPERVISOR, "canonical_existing", side_effect=lambda path, **unused: path):
+            self.assertEqual(SUPERVISOR.native_libraries(Path("/native/solver")), paths)
+        invalid = (actual.replace(line(names[0], paths[0]), ""),
+                   actual + "\n" + line(names[0], paths[0]),
+                   actual + "\nlibacados_extra.so => /native/extra.so (0x1234)",
+                   actual.replace(str(paths[0]), "not found"))
+        for output in invalid:
+            with self.subTest(output=output), mock.patch.object(
+                    SUPERVISOR.subprocess, "check_output", return_value=output), \
+                    mock.patch.object(SUPERVISOR, "canonical_existing",
+                                      side_effect=lambda path, **unused: path), \
+                    self.assertRaises(ValueError):
+                SUPERVISOR.native_libraries(Path("/native/solver"))
+
     def test_description_has_exact_non_scoring_budget(self):
         """Expose only the admitted first calibration scene and frozen caps."""
         self.assertEqual(SUPERVISOR.DESCRIPTION, {
@@ -288,10 +309,39 @@ class SupervisorContractTest(unittest.TestCase):
                      "trajectory": paths["trajectory"], "template": paths["template"]}
             value = SUPERVISOR.registration(facts, root / "owner", sys.executable)
         self.assertEqual(value["scene"], "w64210-i62210-d090")
+        self.assertEqual(value["run_id"], "owner")
+        self.assertRegex(value["job_id"], r"^job-[0-9a-f]{64}$")
         self.assertIn("otter_source_v1", value["argv"])
+        self.assertEqual(value["table_config"]["scenario_id"], value["scene"])
         self.assertEqual(value["table_config"]["registered_table"]["sha256"],
                          files[str(paths["trajectory"])])
         self.assertEqual(value["table_config"]["target_xy_m"], [0.04, -0.03])
+
+    def test_settlement_exception_preserves_worker_returncode(self):
+        """Record failed evidence settlement without replacing the actual worker result."""
+        class Worker:
+            """Provide the completed Popen boundary used by the supervisor."""
+            pid = 123
+
+            def wait(self, timeout=None):
+                """Return the worker's nonzero native exit code."""
+                return 7
+
+        with tempfile.TemporaryDirectory() as temporary:
+            campaign = Path(temporary)
+            facts = {"campaign": campaign}
+            value = {"argv": [], "deadline_unix": SUPERVISOR.time.time() + 10}
+            with mock.patch.object(SUPERVISOR, "registration", return_value=value), \
+                    mock.patch.object(SUPERVISOR.subprocess, "Popen", return_value=Worker()), \
+                    mock.patch.object(SUPERVISOR, "successful",
+                                      side_effect=ValueError("invalid completion evidence")), \
+                    mock.patch.object(SUPERVISOR, "digest", return_value="0" * 64):
+                self.assertEqual(SUPERVISOR.supervise(facts, sys.executable), 1)
+            outcome = json.loads((campaign / "observed_acquisition_01/owner_exit.json").read_text())
+        self.assertEqual(outcome["returncode"], 7)
+        self.assertFalse(outcome["acquisition_success"])
+        self.assertEqual(outcome["settlement_error"],
+                         "ValueError: invalid completion evidence")
 
 
 class NativeBoundaryTest(unittest.TestCase):
