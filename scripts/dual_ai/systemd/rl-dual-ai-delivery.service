@@ -1,0 +1,7 @@
+[Unit]
+Description=Deliver the active RL goal's independently reviewed Git stage
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.devspace/worktrees/quadcopter_waypoint-3cc8ef01
+ExecStart=/usr/bin/python3 -B -m scripts.dual_ai.goal_delivery --runtime .dual_ai_runtime/service

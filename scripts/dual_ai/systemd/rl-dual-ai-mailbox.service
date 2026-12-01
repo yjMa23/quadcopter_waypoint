@@ -1,0 +1,17 @@
+[Unit]
+Description=Research campaign software handoff mailbox
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.devspace/worktrees/quadcopter_waypoint-3cc8ef01
+Environment=PATH=%h/.volta/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -B -m scripts.dual_ai --runtime .dual_ai_runtime/service serve
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

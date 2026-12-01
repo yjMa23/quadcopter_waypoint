@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the active RL goal for approved Git deliveries
+
+[Timer]
+OnStartupSec=20
+OnUnitInactiveSec=60
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target
