@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import fcntl
 from hashlib import sha256
 import json
 import math
@@ -17,6 +18,8 @@ DESCRIPTION = {"schema": "MPC_WAIT_OBSERVED_ACQUISITION_V1", "scenes": list(SCEN
                "physics_dt_s": 0.01, "decision_period_s": 0.05, "deadline_s": 10.0,
                "dwell_s": 1.0, "training_updates": 0, "ab_branches": 0,
                "scoring": False, "native_admission": False}
+REQUIRED_FILE_FIELDS = ("trajectory", "initial_template", "model", "executable",
+                        "source_manifest", "input_manifest")
 
 
 def _control(response: dict):
@@ -109,8 +112,30 @@ def approve(path: Path, argv: list[str]) -> dict:
             or not 0 < registration.get("deadline_unix", 0) - time.time() <= 600
             or not output.is_absolute() or output.resolve() != output or output.exists()):
         raise ValueError("invalid prospective acquisition authority")
-    for name, expected in registration.get("files", {}).items():
+    files = registration.get("files")
+    if not isinstance(files, dict):
+        raise ValueError("missing registered file identities")
+    required_paths = []
+    for field in REQUIRED_FILE_FIELDS:
+        value = registration.get(field)
+        if not isinstance(value, str):
+            raise ValueError(f"missing required registered path: {field}")
+        candidate = Path(value)
+        if not candidate.is_absolute() or candidate.resolve() != candidate:
+            raise ValueError(f"registered path must be absolute and canonical: {field}")
+        required_paths.append(value)
+    libraries = registration.get("libraries")
+    if (not isinstance(libraries, list) or not libraries
+            or any(not isinstance(value, str) for value in libraries)):
+        raise ValueError("missing registered native libraries")
+    required_paths.extend(libraries)
+    if any(value not in files for value in required_paths):
+        raise ValueError("required source, input, executable, or library identity is unbound")
+    for name, expected in files.items():
         candidate = Path(name)
+        if (not candidate.is_absolute() or candidate.resolve() != candidate
+                or not isinstance(expected, str) or len(expected) != 64):
+            raise ValueError(f"invalid registered file identity: {name}")
         if not candidate.is_file() or _digest(candidate) != expected:
             raise ValueError(f"registered file identity differs: {name}")
     budget = registration.get("budget", {})
@@ -118,7 +143,57 @@ def approve(path: Path, argv: list[str]) -> dict:
                 "batch_command_steps", "batch_solver_calls", "batch_starts")
     if any(type(budget.get(key)) is not int or budget[key] <= 0 for key in required):
         raise ValueError("missing explicit per-scene or batch budget")
+    if (budget["native_solves"] > budget["batch_native_solves"]
+            or budget["command_steps"] > budget["batch_command_steps"]
+            or budget["solver_calls"] > budget["batch_solver_calls"]):
+        raise ValueError("per-scene budget exceeds batch budget")
+    ledger = registration.get("batch_ledger")
+    if (not isinstance(ledger, str) or not Path(ledger).is_absolute()
+            or Path(ledger).resolve() != Path(ledger)
+            or not isinstance(registration.get("batch_id"), str)
+            or not registration["batch_id"]
+            or not isinstance(registration.get("registration_id"), str)
+            or not registration["registration_id"]):
+        raise ValueError("missing canonical batch accounting identity")
     return registration
+
+
+def reserve_batch(registration: dict) -> None:
+    """Atomically and durably charge one scene allocation against shared batch caps."""
+    path = Path(registration["batch_ledger"])
+    path.parent.mkdir(parents=False, exist_ok=True)
+    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        rows = os.read(fd, os.fstat(fd).st_size).decode().splitlines()
+        entries = [json.loads(row) for row in rows if row]
+        batch_id = registration["batch_id"]
+        entries = [entry for entry in entries if entry.get("batch_id") == batch_id]
+        if any(entry.get("registration_id") == registration["registration_id"]
+               for entry in entries):
+            raise RuntimeError("registration already charged; restart is forbidden")
+        budget = registration["budget"]
+        charges = {"starts": 1, "native_solves": budget["native_solves"],
+                   "command_steps": budget["command_steps"],
+                   "solver_calls": budget["solver_calls"]}
+        caps = {"starts": budget["batch_starts"],
+                "native_solves": budget["batch_native_solves"],
+                "command_steps": budget["batch_command_steps"],
+                "solver_calls": budget["batch_solver_calls"]}
+        if any(entry.get("caps") != caps for entry in entries):
+            raise RuntimeError("batch caps differ from the durable batch identity")
+        if any(entry.get("scene") == registration["scene"] for entry in entries):
+            raise RuntimeError("scene already charged under another registration")
+        for key, charge in charges.items():
+            if sum(entry["charges"][key] for entry in entries) + charge > caps[key]:
+                raise RuntimeError(f"batch {key} cap exhausted")
+        receipt = {"batch_id": batch_id, "registration_id": registration["registration_id"],
+                   "scene": registration["scene"], "charges": charges, "caps": caps}
+        os.lseek(fd, 0, os.SEEK_END)
+        os.write(fd, (json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n").encode())
+        os.fsync(fd)
+    finally:
+        os.close(fd)
 
 
 def _json_file(path: Path, value) -> None:
@@ -266,6 +341,7 @@ def main() -> int:
         return 2
     try:
         registration = approve(args.registration, sys.argv[1:])
+        reserve_batch(registration)
     except BaseException as exc:
         print(json.dumps({"status": "BLOCKED_INVALID_APPROVAL", "native_started": False,
                           "error": str(exc)}, sort_keys=True))

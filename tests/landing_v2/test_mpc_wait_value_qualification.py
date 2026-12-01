@@ -1,11 +1,13 @@
 """Software-only checks for the direct observed-acquisition production core."""
 import importlib.util
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).parents[2]
 SPEC = importlib.util.spec_from_file_location(
@@ -102,6 +104,32 @@ class ObservedLoopTest(unittest.TestCase):
 
 class ApprovalTest(unittest.TestCase):
     """Ensure absent or unbound approval cannot create acquisition output."""
+    def registration(self, root, registration_id="scene-1", batch_starts=1):
+        """Create a fully hash-bound prospective registration for admission tests."""
+        root = Path(root)
+        fields = ("trajectory", "initial_template", "model", "executable",
+                  "source_manifest", "input_manifest")
+        values = {}
+        for field in fields + ("library",):
+            artifact = root / field
+            artifact.write_bytes(field.encode())
+            values[field] = str(artifact.resolve())
+        files = {path: sha256(Path(path).read_bytes()).hexdigest() for path in values.values()}
+        budget = {"native_solves": 2, "command_steps": 6, "solver_calls": 1,
+                  "batch_native_solves": 2, "batch_command_steps": 6,
+                  "batch_solver_calls": 1, "batch_starts": batch_starts}
+        registration = {"approval": "APPROVE_OBSERVED_ACQUISITION", "argv": ["--unit"],
+                        "owner_pid": os.getppid(), "interpreter": sys.executable,
+                        "scene": OWNER.SCENES[0], "deadline_unix": OWNER.time.time() + 60,
+                        "output_dir": str((root / f"out-{registration_id}").resolve()),
+                        "files": files, "libraries": [values["library"]], "budget": budget,
+                        "batch_ledger": str((root / "batch.jsonl").resolve()),
+                        "batch_id": "batch-1", "registration_id": registration_id}
+        registration.update({field: values[field] for field in fields})
+        path = root / f"registration-{registration_id}.json"
+        path.write_text(json.dumps(registration))
+        return path, registration
+
     def test_unbound_registration_is_rejected(self):
         """Reject before output creation when the owner digest is absent."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -115,6 +143,53 @@ class ApprovalTest(unittest.TestCase):
             finally:
                 if prior is not None:
                     os.environ["MPC089_ACQUISITION_REGISTRATION_SHA256"] = prior
+
+    def test_approved_registration_requires_every_consumed_file_identity(self):
+        """Admit only canonical paths whose exact bytes are bound by the registration."""
+        with tempfile.TemporaryDirectory() as temporary:
+            path, registration = self.registration(temporary)
+            digest = sha256(path.read_bytes()).hexdigest()
+            with mock.patch.dict(os.environ,
+                                 {"MPC089_ACQUISITION_REGISTRATION_SHA256": digest}):
+                admitted = OWNER.approve(path, ["--unit"])
+                self.assertEqual(admitted["registration_id"], "scene-1")
+                registration["files"].pop(registration["trajectory"])
+                path.write_text(json.dumps(registration))
+                os.environ["MPC089_ACQUISITION_REGISTRATION_SHA256"] = sha256(path.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(ValueError, "unbound"):
+                    OWNER.approve(path, ["--unit"])
+
+    def test_batch_accounting_is_durable_and_forbids_restart(self):
+        """Charge shared totals once and reject both replay and aggregate overflow."""
+        with tempfile.TemporaryDirectory() as temporary:
+            path, first = self.registration(temporary, "scene-1", batch_starts=1)
+            OWNER.reserve_batch(first)
+            with self.assertRaisesRegex(RuntimeError, "restart"):
+                OWNER.reserve_batch(first)
+            _, second = self.registration(temporary, "scene-2", batch_starts=1)
+            second["scene"] = OWNER.SCENES[1]
+            with self.assertRaisesRegex(RuntimeError, "cap exhausted"):
+                OWNER.reserve_batch(second)
+            rows = Path(first["batch_ledger"]).read_text().splitlines()
+            self.assertEqual(len(rows), 1)
+
+    def test_bootstrap_failure_preserves_completion_and_closes_ledgers(self):
+        """Persist non-success evidence when the real API boundary fails to bootstrap."""
+        class Guard:
+            """Expose native reservation counters used by completion evidence."""
+            reserved = completed = 0
+        with tempfile.TemporaryDirectory() as temporary:
+            _, registration = self.registration(temporary)
+            def fail_bootstrap(options, pre_solve_guard):
+                """Model a native startup failure after durable admission."""
+                raise RuntimeError("bootstrap failed")
+            with self.assertRaisesRegex(RuntimeError, "bootstrap failed"):
+                OWNER.run_native(registration, fail_bootstrap, lambda path, cap: Guard(),
+                                 object, object())
+            completion = json.loads((Path(registration["output_dir"]) /
+                                     "completion.json").read_text())
+            self.assertEqual(completion["status"], "ERROR")
+            self.assertEqual(completion["command_reserved"], 0)
 
 
 class GeneratorSourceTest(unittest.TestCase):
