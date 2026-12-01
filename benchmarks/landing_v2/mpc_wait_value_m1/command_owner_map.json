@@ -1,0 +1,61 @@
+{
+  "base_commit": "e5cbd6e8f8fe54f02c3b387a922ef299747335a9",
+  "source_path": "source/quadcopter_waypoint/quadcopter_waypoint/tasks/direct/ship_landing_v2/env.py",
+  "source_sha256": "062c398ed78c2b13d70ce1865d1fec71c0c5373490e1709573302c3de581de72",
+  "calls": {
+    "_apply_action": [
+      {
+        "line": 492,
+        "callee": "self._consume"
+      },
+      {
+        "line": 505,
+        "callee": "self.planner.step"
+      },
+      {
+        "line": 519,
+        "callee": "self.executor.compute"
+      },
+      {
+        "line": 536,
+        "callee": "self.robot.permanent_wrench_composer.set_forces_and_torques"
+      },
+      {
+        "line": 539,
+        "callee": "self.driver.advance"
+      }
+    ],
+    "_get_dones": [
+      {
+        "line": 543,
+        "callee": "self._consume"
+      }
+    ],
+    "_consume": [
+      {
+        "line": 319,
+        "callee": "read_truth"
+      },
+      {
+        "line": 339,
+        "callee": "self._update_sensor"
+      },
+      {
+        "line": 342,
+        "callee": "self.supervisor.step"
+      },
+      {
+        "line": 350,
+        "callee": "self.evaluator.consume"
+      }
+    ]
+  },
+  "overwrite_risk": "_apply_action always recomputes force and torque through planner.step and executor.compute, assigns them to self.force and self.torque, applies terminal and abort overrides, and submits those buffers to the wrench composer; externally supplied forces would be overwritten without an exclusive-owner branch.",
+  "double_advance_risk": "_apply_action currently owns vessel-clock advancement through self.driver.advance(self.physics_dt); a future external owner must not advance the driver independently during the same physics interval.",
+  "feedback_boundary": "Solved feedback is consumed by _consume before the next command in _apply_action with sample _sim_step_counter - 1, and again at the policy boundary in _get_dones with sample _sim_step_counter; _consume updates truth, sensor, supervisor, and evaluator state.",
+  "next_test": "For one interval, provide sentinel force and torque from an exclusive external owner; assert the exact sentinel reaches set_forces_and_torques without planner or executor replacement, driver.advance occurs exactly once, and the resulting solved sample is consumed exactly once at the documented feedback boundary.",
+  "admission": "STATIC_SOURCE_ONLY",
+  "new_physics": 0,
+  "training": 0,
+  "ab_branches": 0
+}
