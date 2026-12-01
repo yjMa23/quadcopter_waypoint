@@ -20,6 +20,10 @@ GENERATOR_SPEC = importlib.util.spec_from_file_location(
     "observed_generator", ROOT / "scripts/landing/generate_mpc_wait_value_qualification_inputs.py")
 GENERATOR = importlib.util.module_from_spec(GENERATOR_SPEC)
 GENERATOR_SPEC.loader.exec_module(GENERATOR)
+SUPERVISOR_SPEC = importlib.util.spec_from_file_location(
+    "observed_supervisor", ROOT / "scripts/landing/register_mpc_wait_value_acquisition.py")
+SUPERVISOR = importlib.util.module_from_spec(SUPERVISOR_SPEC)
+SUPERVISOR_SPEC.loader.exec_module(SUPERVISOR)
 
 
 class Plant:
@@ -241,6 +245,53 @@ class ApprovalTest(unittest.TestCase):
                     mock.patch.object(sys, "argv", ["owner.py", *argv]):
                 self.assertEqual(OWNER.main(), 2)
                 approve.assert_not_called()
+
+
+class SupervisorContractTest(unittest.TestCase):
+    """Check the dormant one-scene supervisor without launching a native worker."""
+
+    def test_description_has_exact_non_scoring_budget(self):
+        """Expose only the admitted first calibration scene and frozen caps."""
+        self.assertEqual(SUPERVISOR.DESCRIPTION, {
+            "scene": "w64210-i62210-d090", "budget": {
+                "native_solves": 998, "command_steps": 996, "solver_calls": 199,
+                "batch_native_solves": 998, "batch_command_steps": 996,
+                "batch_solver_calls": 199, "batch_starts": 1},
+            "max_wall_seconds": 540, "ab_branches": 0,
+            "training_updates": 0, "scoring": False})
+
+    def test_missing_authorization_never_preflights_or_launches(self):
+        """Reject incomplete approval before filesystem checks or Popen."""
+        argv = ["supervisor.py", "--campaign", "/abs/campaign", "--isaac-python",
+                sys.executable, "--run"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(
+                SUPERVISOR, "preflight") as preflight, mock.patch.object(
+                SUPERVISOR.subprocess, "Popen") as launch, self.assertRaises(SystemExit):
+            SUPERVISOR.main()
+        preflight.assert_not_called()
+        launch.assert_not_called()
+
+    def test_registration_binds_scene_table_and_external_profile(self):
+        """Bind the canonical table while retaining the external Otter CLI identity."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = {}
+            for name in ("trajectory", "template", "model", "solver", "source", "manifest"):
+                path = root / name
+                path.write_bytes(name.encode())
+                paths[name] = path
+            files = {str(path): sha256(path.read_bytes()).hexdigest()
+                     for path in paths.values()}
+            facts = {"campaign": root, "candidate_sha": "0" * 40, "files": files,
+                     "input_manifest": paths["manifest"], "source_manifest": paths["source"],
+                     "model": paths["model"], "solver": paths["solver"], "libraries": [],
+                     "trajectory": paths["trajectory"], "template": paths["template"]}
+            value = SUPERVISOR.registration(facts, root / "owner", sys.executable)
+        self.assertEqual(value["scene"], "w64210-i62210-d090")
+        self.assertIn("otter_source_v1", value["argv"])
+        self.assertEqual(value["table_config"]["registered_table"]["sha256"],
+                         files[str(paths["trajectory"])])
+        self.assertEqual(value["table_config"]["target_xy_m"], [0.04, -0.03])
 
 
 class NativeBoundaryTest(unittest.TestCase):

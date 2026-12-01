@@ -487,8 +487,13 @@ def main() -> int:
         from native_solve_budget_v1 import create_worker_guard
         from mpc_wait_value_adapter import NumericalSession
         import numpy as np
+        def bootstrap_with_installed_profile(*args, **kwargs):
+            """Start from a real profile before the verified Otter table is installed."""
+            return _runtime.bootstrap(*args, initial_profile="combined_warm", **kwargs)
+
         result = run_native(
-            registration, _runtime.bootstrap, create_worker_guard, NumericalSession, np)
+            registration, bootstrap_with_installed_profile,
+            create_worker_guard, NumericalSession, np)
         return 0 if result.get("status") == "ACQUISITION_COMPLETE" else 1
     except BaseException as exc:
         print(json.dumps({"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"}, sort_keys=True))

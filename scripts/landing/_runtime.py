@@ -976,8 +976,8 @@ def common_parser(extra=None):
     return parser
 
 
-def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None):
-    """Start Kit, install an optional solve guard, then construct the task."""
+def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None, initial_profile=None):
+    """Start Kit and construct the task, optionally with a safe initial profile."""
     from isaaclab.app import AppLauncher
     from _isaaclab_launcher import install_namespace_guard
 
@@ -1014,7 +1014,7 @@ def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None):
     cfg.scene.num_envs = args.num_envs
     cfg.sim.device = args.device
     cfg.seed = args.seed
-    cfg.profile = args.profile
+    cfg.profile = initial_profile if initial_profile is not None else args.profile
     cfg.state_source = args.state_source
     cfg.log_mode = "eval"
     cfg.scenario_seeds = list(range(args.seed, args.seed + args.num_envs))
