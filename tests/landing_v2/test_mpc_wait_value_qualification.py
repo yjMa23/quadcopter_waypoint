@@ -149,7 +149,7 @@ class ApproachMathTest(unittest.TestCase):
         """Use unique samples, reject replay, and retain non-terminal provenance."""
         profile = json.loads((ROOT / "docs/landing_v2/mpc_wait_value_m1/adapter/model_profile.json").read_text())
         controller = APPROACH.ObservedApproach(profile)
-        packet = {"arrival_time_s": .01, "source_time_s": 0., "sensor_age_s": .01,
+        packet = {"tick": 1, "arrival_time_s": .01, "source_time_s": 0., "sensor_age_s": .01,
                   "contact": False, "target_offset_deck_m": [.04, -.03, 0.],
                   "body": {"p": [0., 0., 1.], "q": [1., 0., 0., 0.],
                            "v": [0., 0., 0.], "w": [0., 0., 0.]},
@@ -165,7 +165,7 @@ class ApproachMathTest(unittest.TestCase):
         self.assertFalse(response["prediction_readiness"])
         with self.assertRaisesRegex(ValueError, "reversed or duplicate"):
             controller.observe(packet)
-        malformed = dict(packet, source_time_s=.02, arrival_time_s=.03,
+        malformed = dict(packet, tick=3, source_time_s=.02, arrival_time_s=.03,
                          target_offset_deck_m=None)
         with self.assertRaisesRegex(ValueError, "target offset"):
             controller.observe(malformed)
@@ -183,7 +183,8 @@ class ApproachMathTest(unittest.TestCase):
                            "v": [0., 0., 0.], "w": [0., 0., 1.]}}
         responses = []
         for index, source in enumerate((0., .05, .10)):
-            current = dict(packet, source_time_s=source, arrival_time_s=source + .01,
+            current = dict(packet, tick=round(source * 100) + 1,
+                           source_time_s=source, arrival_time_s=source + .01,
                            sensor_age_s=.01)
             responses.append(controller.observe(current))
         response = responses[-1]
@@ -197,9 +198,10 @@ class ApproachMathTest(unittest.TestCase):
         self.assertFalse(response["acceleration_bound_available"])
 
         irregular = APPROACH.ObservedApproach(profile)
-        for source in (0., .001, .10):
-            current = dict(packet, source_time_s=source, arrival_time_s=source + .001,
-                           sensor_age_s=.001)
+        for tick, source in ((1, 0.), (2, .009), (11, .10)):
+            current = dict(packet, tick=tick, source_time_s=source,
+                           arrival_time_s=tick * .01,
+                           sensor_age_s=tick * .01 - source)
             last = irregular.observe(current)
         self.assertFalse(last["prediction_readiness"])
 

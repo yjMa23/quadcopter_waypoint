@@ -8,7 +8,7 @@ import math
 SETTINGS = {
     "mode": "APPROACH_ACQUISITION_V1", "standoff_m": 0.30,
     "max_descent_mps": 0.15, "max_lateral_accel_mps2": 1.5,
-    "max_tilt_rad": 0.25, "max_age_s": 0.10,
+    "max_tilt_rad": 0.25, "max_age_s": 0.03,
     "position_gain_per_s2": 1.4, "velocity_gain_per_s": 1.8,
     "vertical_position_gain_per_s": 0.7, "vertical_velocity_gain_per_s": 1.2,
     "attitude_gain_per_s": 3.0,
@@ -25,13 +25,13 @@ def _vector(value, name):
 
 
 def _quaternion(value, name):
-    """Return a normalized measured wxyz quaternion with a nonzero norm."""
+    """Return a normalized measured wxyz quaternion that is unit within 1e-5."""
     if (not isinstance(value, (list, tuple)) or len(value) != 4
             or any(isinstance(x, bool) or not isinstance(x, (int, float))
                    or not math.isfinite(x) for x in value)):
         raise ValueError(f"invalid {name}")
     norm = math.sqrt(sum(float(x) * float(x) for x in value))
-    if norm < 1e-6:
+    if abs(norm - 1.0) > 1e-5:
         raise ValueError(f"invalid {name}")
     return tuple(float(x) / norm for x in value)
 
@@ -74,7 +74,8 @@ def _second_order_estimate(history, offset_key, max_interval):
         return None
     times = [sample[0] for sample in history]
     dt0, dt1 = times[1] - times[0], times[2] - times[1]
-    if (dt0 <= 1e-6 or dt1 <= 1e-6 or max(dt0, dt1) > max_interval
+    if (dt0 <= 1e-6 or dt1 <= 1e-6
+            or max(dt0, dt1) > max_interval + 1e-12
             or max(dt0, dt1) / min(dt0, dt1) > 2.0):
         return None
     positions = []
@@ -108,6 +109,7 @@ class ObservedApproach:
         if self.mass <= 0 or self.max_thrust <= 0 or any(x <= 0 for x in self.max_rates):
             raise ValueError("invalid frozen model limits")
         self._history = {"body": [], "deck": []}
+        self._last_arrival = None
         self.calls = 0
 
     def observe(self, observation, prior_control=None):
@@ -117,14 +119,20 @@ class ObservedApproach:
         source = observation.get("source_time_s")
         arrival = observation.get("arrival_time_s")
         age = observation.get("sensor_age_s")
+        tick = observation.get("tick")
         if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x)
                for x in (source, arrival, age)):
             raise ValueError("invalid observation timestamps")
         source, arrival, age = float(source), float(arrival), float(age)
+        if isinstance(tick, bool) or not isinstance(tick, int) or tick < 0:
+            raise ValueError("invalid observation tick")
         if source < 0 or arrival < source or age < 0 or age > self.settings["max_age_s"]:
             raise ValueError("stale or future observation")
-        if abs((arrival - source) - age) > 1e-6:
+        if (not math.isclose(arrival - source, age, rel_tol=1e-9, abs_tol=1e-9)
+                or not math.isclose(arrival, tick * .01, rel_tol=1e-9, abs_tol=1e-9)):
             raise ValueError("inconsistent observation age")
+        if self._last_arrival is not None and arrival <= self._last_arrival:
+            raise ValueError("reversed or duplicate arrival sample")
 
         offset = _vector(observation.get("target_offset_deck_m"), "target offset")
         measured = {}
@@ -147,21 +155,27 @@ class ObservedApproach:
             history.append((source, measured[name]))
             if len(history) > 3:
                 del history[0]
+        self._last_arrival = arrival
 
         deck = measured["deck"]
         offset_world = _rotate(deck["q"], offset)
         target_p = tuple(deck["p"][i] + offset_world[i] for i in range(3))
-        omega_world = _rotate(deck["q"], deck["w"])
-        rotational_v = _cross(omega_world, offset_world)
+        # Isaac bridge angular velocities are already expressed in world ENU.
+        rotational_v = _cross(deck["w"], offset_world)
         target_v = tuple(deck["v"][i] + rotational_v[i] for i in range(3))
+        deck_normal = _rotate(deck["q"], (0.0, 0.0, 1.0))
+        reference_arm = tuple(offset_world[i] + self.settings["standoff_m"] * deck_normal[i]
+                              for i in range(3))
+        reference_p = tuple(deck["p"][i] + reference_arm[i] for i in range(3))
+        reference_v = tuple(deck["v"][i] + _cross(deck["w"], reference_arm)[i]
+                            for i in range(3))
         body = measured["body"]
         proxy_world = _rotate(body["q"], self.proxy)
         proxy_p = tuple(body["p"][i] + proxy_world[i] for i in range(3))
-        body_omega_world = _rotate(body["q"], body["w"])
-        proxy_rotational_v = _cross(body_omega_world, proxy_world)
+        proxy_rotational_v = _cross(body["w"], proxy_world)
         proxy_v = tuple(body["v"][i] + proxy_rotational_v[i] for i in range(3))
-        error = tuple(target_p[i] - proxy_p[i] for i in range(3))
-        relative_v = tuple(target_v[i] - proxy_v[i] for i in range(3))
+        error = tuple(reference_p[i] - proxy_p[i] for i in range(3))
+        relative_v = tuple(reference_v[i] - proxy_v[i] for i in range(3))
 
         kp, kd = self.settings["position_gain_per_s2"], self.settings["velocity_gain_per_s"]
         ax, ay = _clip_xy(kp*error[0] + kd*relative_v[0],
@@ -170,25 +184,30 @@ class ObservedApproach:
         desired_vz = max(-self.settings["max_descent_mps"],
                          min(self.settings["max_descent_mps"],
                              self.settings["vertical_position_gain_per_s"] *
-                             (error[2] + self.settings["standoff_m"])))
-        az = self.settings["vertical_velocity_gain_per_s"] * (target_v[2] + desired_vz - body["v"][2])
+                             error[2]))
+        az = self.settings["vertical_velocity_gain_per_s"] * (relative_v[2] + desired_vz)
 
         # Small-angle FRD commands use measured roll/pitch; tilt is capped before rate control.
         q = body["q"]
         roll = math.atan2(2*(q[0]*q[1] + q[2]*q[3]), 1 - 2*(q[1]*q[1] + q[2]*q[2]))
         pitch = math.asin(_clip(2*(q[0]*q[2] - q[3]*q[1]), 1.0))
+        yaw = math.atan2(2*(q[0]*q[3] + q[1]*q[2]),
+                         1 - 2*(q[2]*q[2] + q[3]*q[3]))
+        # Convert the bounded world acceleration into body FLU before attitude feedback.
+        body_ax = math.cos(yaw) * ax + math.sin(yaw) * ay
+        body_ay = -math.sin(yaw) * ax + math.cos(yaw) * ay
         desired_roll, desired_pitch = _clip_xy(
-            -ay / 9.81, ax / 9.81, self.settings["max_tilt_rad"])
+            -body_ay / 9.81, body_ax / 9.81, self.settings["max_tilt_rad"])
         gain = self.settings["attitude_gain_per_s"]
         # The measured quaternion is world<-FLU, while the actuator accepts FRD rates.
         rates_flu = [_clip(gain*(desired_roll-roll), self.max_rates[0]),
                      _clip(gain*(desired_pitch-pitch), self.max_rates[1]),
-                     _clip(-gain*2*math.atan2(q[3], q[0]), self.max_rates[2])]
+                     _clip(-gain*yaw, self.max_rates[2])]
         rates = [rates_flu[0], -rates_flu[1], -rates_flu[2]]
         thrust = max(0.0, min(self.max_thrust, self.mass * (9.81 + az)))
         self.calls += 1
         estimates = {name: _second_order_estimate(
-            self._history[name], "material_offset", self.settings["max_age_s"])
+            self._history[name], "material_offset", .05)
                      for name in ("body", "deck")}
         readiness = all(value is not None for value in estimates.values())
         return {"protocol": "OBSERVED_MODEL_APPROACH_V1", "status": "APPROACH_HOLD",
