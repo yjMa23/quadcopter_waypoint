@@ -22,10 +22,13 @@ BUDGET = {"native_solves": 998, "command_steps": 996, "solver_calls": 199,
           "batch_native_solves": 998, "batch_command_steps": 996,
           "batch_solver_calls": 199, "batch_starts": 1}
 DESCRIPTION = {"scene": SCENE, "budget": BUDGET, "max_wall_seconds": 540,
-               "ab_branches": 0, "training_updates": 0, "scoring": False}
+               "ab_branches": 0, "training_updates": 0, "scoring": False,
+               "mode": "APPROACH_ACQUISITION_V1"}
+MODE = "APPROACH_ACQUISITION_V1"
 RUNTIME_FILES = (
     "scripts/landing/_runtime.py",
     "scripts/landing/mpc_wait_value_qualification_owner.py",
+    "scripts/landing/mpc_wait_value_approach.py",
     "scripts/landing/native_solve_budget_v1.py",
     "scripts/landing/mpc_wait_value_adapter.py",
     "scripts/landing/otter_validation_v1.py",
@@ -163,6 +166,8 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
             "otter_source_v1", "--state-source", "sensor_emulated", "--seed", "62210",
             "--video"]
     trajectory = str(facts["trajectory"])
+    from mpc_wait_value_approach import SETTINGS
+    approach_file = str((ROOT / "scripts/landing/mpc_wait_value_approach.py").resolve())
     return {
         "approval": "APPROVE_OBSERVED_ACQUISITION", "scene": SCENE,
         "scenario_id": SCENE, "run_id": owner.name, "job_id": candidate_job_id(),
@@ -174,14 +179,17 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
         "source_manifest": str(facts["source_manifest"]),
         "input_manifest": str(facts["input_manifest"]),
         "libraries": [str(path) for path in facts["libraries"]],
+        "mode": MODE, "approach_file": approach_file,
+        "approach_settings": dict(SETTINGS),
         "files": facts["files"], "budget": dict(BUDGET),
         "table_config": {"easy": False, "scenario_id": SCENE,
                          "target_xy_m": [0.04, -0.03],
                          "initial_state_seed": 62210,
                          "registered_table": {"path": trajectory,
                                               "sha256": facts["files"][trajectory]}},
-        "batch_id": "otter089-first-calibration-acquisition",
-        "registration_id": SCENE, "batch_ledger": str(owner / "batch_ledger.jsonl"),
+        "batch_id": "otter089-model-approach-acquisition-v1",
+        "registration_id": f"{SCENE}-approach-v1",
+        "batch_ledger": str(owner / "batch_ledger.jsonl"),
         "candidate_sha": facts["candidate_sha"], "controller_sha256": digest(Path(__file__)),
         "input_manifest_sha256": INPUT_SHA256, "max_wall_seconds": 540,
         "ab_branches": 0, "training_updates": 0,
@@ -198,7 +206,9 @@ def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
     exact = (completion.get("status") == "ACQUISITION_COMPLETE"
              and completion.get("native_completed") == BUDGET["native_solves"]
              and completion.get("command_completed") == BUDGET["command_steps"]
-             and completion.get("solver_completed") == BUDGET["solver_calls"])
+             and completion.get("solver_completed") == 0
+             and completion.get("solver_reserved") == 0
+             and completion.get("approach_calls") == BUDGET["solver_calls"])
     media = (video.get("scenario_id") == SCENE
              and video.get("transfer_status") == "LOCAL_MP4_PENDING_TRANSFER"
              and video.get("codec") == "H.264" and video.get("fps") == 20
@@ -210,7 +220,7 @@ def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
 
 def supervise(facts: dict, interpreter: str) -> int:
     """Create one exclusive run root, launch once, and durably settle its outcome."""
-    owner = facts["campaign"] / "observed_acquisition_01"
+    owner = facts["campaign"] / "observed_model_approach_acquisition_01"
     owner.mkdir(mode=0o700)
     value = registration(facts, owner, interpreter)
     registration_path = owner / "registration.json"

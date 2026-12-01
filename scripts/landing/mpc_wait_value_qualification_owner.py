@@ -21,6 +21,7 @@ DESCRIPTION = {"schema": "MPC_WAIT_OBSERVED_ACQUISITION_V1", "scenes": list(SCEN
                "scoring": False, "native_admission": False}
 REQUIRED_FILE_FIELDS = ("trajectory", "initial_template", "model", "executable",
                         "source_manifest", "input_manifest")
+APPROACH_MODE = "APPROACH_ACQUISITION_V1"
 
 
 def _control(response: dict):
@@ -36,7 +37,7 @@ def _control(response: dict):
 
 
 def run_observed_periods(plant, session, prior_control, periods, reserve_command,
-                         reserve_solver, on_tick, on_solve, check_deadline):
+                         reserve_solver, on_tick, on_solve, check_deadline, approach=None):
     """Prime once and return false if a null response stops the five-tick grid.
 
     Reservations occur immediately before their corresponding external operation;
@@ -53,6 +54,7 @@ def run_observed_periods(plant, session, prior_control, periods, reserve_command
         reserve_command(plant.tick)
         record = plant.advance({"control": control, "control_phase": phase,
                                 "applied_scale": 1.0, "applied_terminal": False})
+        record = dict(record, applied_control=list(control), control_phase=phase)
         on_tick(record, plant.observe())
         if record.get("fatal"):
             raise RuntimeError("independent fatal observation")
@@ -62,15 +64,19 @@ def run_observed_periods(plant, session, prior_control, periods, reserve_command
         check_deadline()
         if plant.tick + 5 > 1000:
             raise TimeoutError("simulated acquisition deadline")
-        reserve_solver(plant.tick)
         observation = plant.observe()
-        response = session.observe(observation, prior)
+        if approach is None:
+            reserve_solver(plant.tick)
+            response = session.observe(observation, prior)
+        else:
+            response = approach.observe(observation, prior)
         on_solve(observation, prior, response)
         control = _control(response)
         if control is None:
             return False
         for _ in range(5):
-            advance(control, "OBSERVED_NUMERICAL_RESPONSE")
+            advance(control, ("OBSERVED_NUMERICAL_RESPONSE" if approach is None
+                              else "OBSERVED_MODEL_APPROACH"))
         prior = control
     return True
 
@@ -163,6 +169,15 @@ def approve(path: Path, argv: list[str]) -> dict:
             raise ValueError(f"invalid registered file identity: {name}")
         if not candidate.is_file() or _digest(candidate) != expected:
             raise ValueError(f"registered file identity differs: {name}")
+    mode = registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC")
+    if mode not in ("LEGACY_NUMERICAL_DIAGNOSTIC", APPROACH_MODE):
+        raise ValueError("unknown acquisition mode")
+    if mode == APPROACH_MODE:
+        from mpc_wait_value_approach import SETTINGS
+        approach_file = registration.get("approach_file")
+        if (not isinstance(approach_file, str) or approach_file not in files
+                or registration.get("approach_settings") != SETTINGS):
+            raise ValueError("unbound approach controller or immutable settings")
     table_config = registration.get("table_config")
     expected_table = {"path": registration["trajectory"],
                       "sha256": files[registration["trajectory"]]}
@@ -211,7 +226,8 @@ def reserve_batch(registration: dict) -> None:
         budget = registration["budget"]
         charges = {"starts": 1, "native_solves": budget["native_solves"],
                    "command_steps": budget["command_steps"],
-                   "solver_calls": budget["solver_calls"]}
+                   "solver_calls": (0 if registration.get("mode") == APPROACH_MODE
+                                    else budget["solver_calls"])}
         caps = {"starts": budget["batch_starts"],
                 "native_solves": budget["batch_native_solves"],
                 "command_steps": budget["batch_command_steps"],
@@ -261,9 +277,11 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
     app = env = session = stderr = ticks = solves = None
     frame_times = []
     result = {"status": "INTERRUPTED", "physics_ticks": 0, "solver_calls": 0,
+              "approach_calls": 0,
               "commit_legal": None, "wait_legal": None, "collision_manifold": "missing",
               "qualification": False, "scoring": False}
     pending_error = None
+    cleanup_faults = []
     try:
         def options(parser):
             """Add only the argv fields already admitted by the registration."""
@@ -284,11 +302,17 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                          vessel_initial_template=template)
         check_wall_deadline()
         env.reset(seed=62210)
-        plant = step_type(task, json.loads(Path(registration["model"]).read_bytes()))
-        stderr = (output / "solver.stderr").open("x")
-        session = session_type(registration["executable"], stderr)
-        session.__enter__()
-        plant.prefix(session, output / "replay")
+        profile = json.loads(Path(registration["model"]).read_bytes())
+        plant = step_type(task, profile)
+        approach = None
+        if registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC") == APPROACH_MODE:
+            from mpc_wait_value_approach import ObservedApproach
+            approach = ObservedApproach(profile, registration["approach_settings"])
+        else:
+            stderr = (output / "solver.stderr").open("x")
+            session = session_type(registration["executable"], stderr)
+            session.__enter__()
+            plant.prefix(session, output / "replay")
 
         def capture_frame(tick: int) -> None:
             """Persist one actual RGB frame and its scene timestamp without advancing physics."""
@@ -325,18 +349,22 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             result["physics_ticks"] = plant.tick
             result["command_completed"] = plant.tick
             result["native_completed"] = guard.completed
-            plant.prefix(session, output / "replay")
+            if approach is None:
+                plant.prefix(session, output / "replay")
             if plant.tick % 5 == 0:
                 capture_frame(plant.tick)
         def on_solve(observation, prior, response):
             """Persist the actual causal request, prior command, and solver response."""
             solves.write(json.dumps({"observation": observation, "prior_control": prior,
                                      "response": response}, allow_nan=False, sort_keys=True) + "\n")
-            result["solver_calls"] += 1
+            if response.get("solver_called") is False:
+                result["approach_calls"] += 1
+            else:
+                result["solver_calls"] += 1
         prior = [float(task.mass) * 9.81, 0.0, 0.0, 0.0]
         completed = run_observed_periods(
             plant, session, prior, budget["solver_calls"], commands.reserve,
-            solvers.reserve, on_tick, on_solve, deadline)
+            solvers.reserve, on_tick, on_solve, deadline, approach=approach)
         result["status"] = ("ACQUISITION_COMPLETE" if completed
                             else "STOPPED_NO_VALIDATED_CONTROL")
         if not completed:
@@ -350,13 +378,15 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                       command_completed=result["physics_ticks"],
                       solver_reserved=solvers.count,
                       solver_completed=result["solver_calls"])
-        def settle(operation) -> bool:
+        def settle(operation, *, cleanup=False) -> bool:
             """Attempt one settlement operation, retain the earliest failure, and report success."""
             nonlocal pending_error
             try:
                 operation()
                 return True
             except BaseException as exc:
+                if cleanup:
+                    cleanup_faults.append(f"{type(exc).__name__}: {exc}")
                 if pending_error is None:
                     pending_error = exc
                 result.update(status="ERROR", error=f"{type(pending_error).__name__}: {pending_error}")
@@ -423,13 +453,22 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                  "chat_preview_path_or_library_file_id": None}
         settle(lambda: _json_file(output / "video_manifest.json", video))
         settle(lambda: _json_file(output / "completion.json", result))
+        completion_status_before_cleanup = result.get("status")
 
-        # Completion is durable before SDK shutdown, whose SystemExit must be observable.
-        if pending_error is None and result["status"] == "ACQUISITION_COMPLETE":
-            if env is not None:
-                settle(env.close)
-            if app is not None:
-                settle(app.close)
+        # Completion is durable before SDK shutdown; both closes are attempted on every outcome.
+        if env is not None:
+            settle(env.close, cleanup=True)
+        if app is not None:
+            settle(app.close, cleanup=True)
+        if cleanup_faults:
+            # Cleanup evidence is separate because completion/video were already immutable.
+            try:
+                _json_file(output / "cleanup_faults.json", {
+                    "completion_status_before_cleanup": completion_status_before_cleanup,
+                    "faults": cleanup_faults})
+            except BaseException as exc:
+                if pending_error is None:
+                    pending_error = exc
     if pending_error is not None:
         raise pending_error
     return result
@@ -485,8 +524,11 @@ def main() -> int:
     try:
         import _runtime
         from native_solve_budget_v1 import create_worker_guard
-        from mpc_wait_value_adapter import NumericalSession
         import numpy as np
+        if registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC") == APPROACH_MODE:
+            NumericalSession = None
+        else:
+            from mpc_wait_value_adapter import NumericalSession
         def bootstrap_with_installed_profile(*args, **kwargs):
             """Start from a real profile before the verified Otter table is installed."""
             return _runtime.bootstrap(*args, initial_profile="combined_warm", **kwargs)

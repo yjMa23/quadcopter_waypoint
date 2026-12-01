@@ -24,6 +24,11 @@ SUPERVISOR_SPEC = importlib.util.spec_from_file_location(
     "observed_supervisor", ROOT / "scripts/landing/register_mpc_wait_value_acquisition.py")
 SUPERVISOR = importlib.util.module_from_spec(SUPERVISOR_SPEC)
 SUPERVISOR_SPEC.loader.exec_module(SUPERVISOR)
+APPROACH_SPEC = importlib.util.spec_from_file_location(
+    "mpc_wait_value_approach", ROOT / "scripts/landing/mpc_wait_value_approach.py")
+APPROACH = importlib.util.module_from_spec(APPROACH_SPEC)
+sys.modules[APPROACH_SPEC.name] = APPROACH
+APPROACH_SPEC.loader.exec_module(APPROACH)
 
 
 class Plant:
@@ -105,6 +110,66 @@ class ObservedLoopTest(unittest.TestCase):
                                        lambda observation, prior, response: None, lambda: None)
         self.assertEqual(plant.tick, 3)
         self.assertEqual(len(ticks), 3)
+
+    def test_approach_path_never_reserves_or_calls_terminal(self):
+        """Run model responses for five-tick periods without terminal budget use."""
+        class Approach:
+            """Return a traceable bounded model command."""
+            def __init__(self):
+                """Initialize the call count."""
+                self.calls = 0
+
+            def observe(self, observation, prior):
+                """Return one non-terminal response for the arrived packet."""
+                self.calls += 1
+                return {"control": [.2, 0, 0, 0], "solver_called": False,
+                        "commit_legal": None, "wait_legal": None}
+        plant, approach, phases, outputs = Plant(), Approach(), [], []
+        original_advance = plant.advance
+        def advance(command):
+            """Retain the production phase before advancing the stub plant."""
+            phases.append(command["control_phase"])
+            return original_advance(command)
+        plant.advance = advance
+        OWNER.run_observed_periods(
+            plant, Session([]), [.27, 0, 0, 0], 2, lambda unused: None,
+            lambda unused: self.fail("terminal solver was reserved"), lambda *unused: None,
+            lambda observation, prior, response: outputs.append(response), lambda: None,
+            approach=approach)
+        self.assertEqual((plant.tick, approach.calls), (11, 2))
+        self.assertEqual(phases[1:], ["OBSERVED_MODEL_APPROACH"] * 10)
+        self.assertTrue(all(output["commit_legal"] is None for output in outputs))
+
+
+class ApproachMathTest(unittest.TestCase):
+    """Check causal packet validation and frozen actuator limits."""
+
+    def test_packet_history_bounds_and_null_gate(self):
+        """Use unique samples, reject replay, and retain non-terminal provenance."""
+        profile = json.loads((ROOT / "docs/landing_v2/mpc_wait_value_m1/adapter/model_profile.json").read_text())
+        controller = APPROACH.ObservedApproach(profile)
+        packet = {"arrival_time_s": .01, "source_time_s": 0., "sensor_age_s": .01,
+                  "contact": False, "target_offset_deck_m": [.04, -.03, 0.],
+                  "body": {"p": [0., 0., 1.], "q": [1., 0., 0., 0.],
+                           "v": [0., 0., 0.], "w": [0., 0., 0.]},
+                  "deck": {"p": [0., 0., .35], "q": [1., 0., 0., 0.],
+                           "v": [0., 0., 0.], "w": [0., 0., 1.]}}
+        response = controller.observe(packet)
+        self.assertEqual((response["solver_called"], response["commit_legal"],
+                          response["wait_legal"]), (False, None, None))
+        self.assertLessEqual(response["control"][0], 1.9 * profile["mass_kg"] * 9.81)
+        self.assertTrue(all(abs(value) <= limit for value, limit in
+                            zip(response["control"][1:], profile["max_body_rate_radps"])))
+        self.assertEqual(response["reference"]["proxy_gap_m"], .30)
+        self.assertFalse(response["prediction_readiness"])
+        with self.assertRaisesRegex(ValueError, "reversed or duplicate"):
+            controller.observe(packet)
+        malformed = dict(packet, source_time_s=.02, arrival_time_s=.03,
+                         target_offset_deck_m=None)
+        with self.assertRaisesRegex(ValueError, "target offset"):
+            controller.observe(malformed)
+        corrected = dict(malformed, target_offset_deck_m=[.04, -.03, 0.])
+        controller.observe(corrected)
 
 
 class ApprovalTest(unittest.TestCase):
@@ -279,7 +344,8 @@ class SupervisorContractTest(unittest.TestCase):
                 "batch_native_solves": 998, "batch_command_steps": 996,
                 "batch_solver_calls": 199, "batch_starts": 1},
             "max_wall_seconds": 540, "ab_branches": 0,
-            "training_updates": 0, "scoring": False})
+            "training_updates": 0, "scoring": False,
+            "mode": "APPROACH_ACQUISITION_V1"})
 
     def test_missing_authorization_never_preflights_or_launches(self):
         """Reject incomplete approval before filesystem checks or Popen."""
@@ -337,7 +403,8 @@ class SupervisorContractTest(unittest.TestCase):
                                       side_effect=ValueError("invalid completion evidence")), \
                     mock.patch.object(SUPERVISOR, "digest", return_value="0" * 64):
                 self.assertEqual(SUPERVISOR.supervise(facts, sys.executable), 1)
-            outcome = json.loads((campaign / "observed_acquisition_01/owner_exit.json").read_text())
+            outcome = json.loads((campaign /
+                                  "observed_model_approach_acquisition_01/owner_exit.json").read_text())
         self.assertEqual(outcome["returncode"], 7)
         self.assertFalse(outcome["acquisition_success"])
         self.assertEqual(outcome["settlement_error"],
