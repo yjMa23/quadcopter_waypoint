@@ -507,7 +507,7 @@ class SupervisorContractTest(unittest.TestCase):
 class NativeBoundaryTest(unittest.TestCase):
     """Exercise the production runner with software-only native boundary stubs."""
 
-    def run_native(self, kind="success", *, start_tick=0):
+    def run_native(self, kind="success", *, start_tick=0, approach_mode=False):
         """Run one native scenario and return its error, receipts, raw data, and calls."""
         temporary = tempfile.TemporaryDirectory()
         root = Path(temporary.name)
@@ -520,7 +520,18 @@ class NativeBoundaryTest(unittest.TestCase):
             "initial_template": str(root / "template"), "model": str(root / "model"),
             "executable": str(root / "solver"), "scene": OWNER.SCENES[0],
         }
+        if approach_mode:
+            approach_path = Path(APPROACH.__file__).resolve()
+            profile = {"mass_kg": .0282, "max_thrust_weight_ratio": 2.0,
+                       "max_body_rate_radps": [1., 2., 3.],
+                       "proxy_contact_flu_m": [0., 0., -.02]}
+            (root / "model").write_text(json.dumps(profile))
+            registration.update(
+                mode=OWNER.APPROACH_MODE, approach_file=str(approach_path),
+                approach_settings=APPROACH.SETTINGS,
+                files={str(approach_path): sha256(approach_path.read_bytes()).hexdigest()})
         guard = types.SimpleNamespace(reserved=0, completed=0)
+        prefix_calls = []
 
         class Data:
             """Provide the minimal trajectory archive context manager."""
@@ -550,10 +561,19 @@ class NativeBoundaryTest(unittest.TestCase):
 
             def observe(self):
                 """Return the packet that arrived at the current tick."""
-                return {"tick": self.tick, "source_time_s": self.tick * .01}
+                if not approach_mode:
+                    return {"tick": self.tick, "source_time_s": self.tick * .01}
+                state = {"p": [0., 0., 1.], "q": [1., 0., 0., 0.],
+                         "v": [0., 0., 0.], "w": [0., 0., 0.]}
+                return {"tick": self.tick, "source_time_s": self.tick * .01,
+                        "arrival_time_s": self.tick * .01, "sensor_age_s": 0.,
+                        "contact": False, "target_offset_deck_m": [0., 0., 0.],
+                        "body": state, "deck": state}
 
             def prefix(self, session, unused):
                 """Inject a presentation failure after the first completed command."""
+                if approach_mode:
+                    prefix_calls.append((session, session.state_receipt()))
                 if kind == "prefix" and self.tick == start_tick + 1:
                     raise RuntimeError("prefix failure")
 
@@ -642,6 +662,9 @@ class NativeBoundaryTest(unittest.TestCase):
                 receipts[name] = json.loads((output / name).read_text())
         raw = (output / "arrived_packets.jsonl").read_text() if (
             output / "arrived_packets.jsonl").exists() else ""
+        self.prefix_calls = prefix_calls
+        self.command_records = [json.loads(line) for line in
+                                (output / "commands.jsonl").read_text().splitlines()]
         return temporary, error, receipts, raw, process_calls
 
     def test_success_and_null_preserve_actual_counters(self):
@@ -658,6 +681,26 @@ class NativeBoundaryTest(unittest.TestCase):
             self.assertEqual(receipts["video_manifest.json"]["transfer_status"],
                              "LOCAL_MP4_PENDING_TRANSFER")
             self.assertTrue(any(Path(call[0]).name == "ffprobe" for call in calls))
+
+    def test_approach_mode_prefix_uses_actual_state_and_command_provenance(self):
+        """Pass one real approach to reset/each-tick prefix and apply its commands."""
+        temporary, error, receipts, raw, unused_calls = self.run_native(
+            approach_mode=True)
+        self.addCleanup(temporary.cleanup)
+        self.assertIsNone(error)
+        self.assertEqual(receipts["completion.json"]["approach_calls"], 2)
+        self.assertEqual(len(self.prefix_calls), 12)
+        approach = self.prefix_calls[0][0]
+        self.assertIsInstance(approach, APPROACH.ObservedApproach)
+        self.assertTrue(all(call[0] is approach for call in self.prefix_calls))
+        self.assertEqual([call[1]["calls"] for call in self.prefix_calls],
+                         [0, 0] + [1] * 5 + [2] * 5)
+        arrived = [json.loads(line)["record"] for line in raw.splitlines()]
+        self.assertEqual([record["control_phase"] for record in arrived],
+                         ["OBSERVED_HOVER_PRIME"] + ["OBSERVED_MODEL_APPROACH"] * 10)
+        self.assertEqual(arrived[1]["applied_control"],
+                         json.loads((Path(temporary.name) / "out/responses.jsonl")
+                                    .read_text().splitlines()[0])["response"]["control"])
 
     def test_operation_errors_keep_raw_evidence_and_receipts(self):
         """Retain actual counters and durable completion for operational failures."""
