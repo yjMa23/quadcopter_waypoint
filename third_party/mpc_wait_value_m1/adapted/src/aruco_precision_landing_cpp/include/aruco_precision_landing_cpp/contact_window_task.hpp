@@ -138,6 +138,12 @@ public:
 private:
   bool advance(const RuntimeClock & clock, bool new_tick);
   void recover(const std::string & reason, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock);
+  /** @brief Run the unchanged post-witness owner, dispatch, and command gates. */
+  void commit_bound_witness(const ContactTerminalWitness & witness,
+    const AttitudeSnapshot & reference, const std::optional<ContactAdoptedControl> & delayed,
+    const std::optional<ContactCandidateRolloutResult> & prefix,
+    RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock,
+    ContactWindowEvaluation & output);
   ContactWindowPolicy policy_;
   ContactPredictionPurpose purpose_;
   std::string expected_derived_proof_sha256_;
