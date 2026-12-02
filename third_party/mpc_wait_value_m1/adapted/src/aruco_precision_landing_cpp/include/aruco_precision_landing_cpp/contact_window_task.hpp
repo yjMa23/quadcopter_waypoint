@@ -15,6 +15,8 @@ struct ExternalChoiceReceipt
 {
   std::uint64_t epoch{0}, clock_sequence{0}, request_sequence{0};
   std::uint64_t owner_generation{0}, binder_generation{0};
+  std::uint64_t prediction_generation{0}, source_sequence{0};
+  std::size_t point_index{0};
   double now_s{0.0}, endpoint_s{0.0}, deadline_s{0.0};
   ContactWindowState state{ContactWindowState::WAIT};
   std::string guard_provenance;

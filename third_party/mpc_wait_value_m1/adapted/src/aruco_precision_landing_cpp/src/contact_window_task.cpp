@@ -1,6 +1,7 @@
 // Copyright 2026 user
 // SPDX-License-Identifier: Apache-2.0
 #include "aruco_precision_landing_cpp/contact_window_task.hpp"
+#include "aruco_precision_landing_cpp/wait_qualification_adapter.hpp"
 #include <algorithm>
 #include <chrono>
 #include <stdexcept>
@@ -30,7 +31,10 @@ bool same_external_receipt(const ExternalChoiceReceipt & a, const ExternalChoice
 {
   return a.epoch == b.epoch && a.clock_sequence == b.clock_sequence &&
     a.request_sequence == b.request_sequence && a.owner_generation == b.owner_generation &&
-    a.binder_generation == b.binder_generation && a.now_s == b.now_s &&
+    a.binder_generation == b.binder_generation &&
+    a.prediction_generation == b.prediction_generation &&
+    a.source_sequence == b.source_sequence && a.point_index == b.point_index &&
+    a.now_s == b.now_s &&
     a.endpoint_s == b.endpoint_s && a.deadline_s == b.deadline_s && a.state == b.state &&
     a.guard_provenance == b.guard_provenance;
 }
@@ -370,22 +374,27 @@ ContactWindowEvaluation ContactWindowTask::evaluate(const ContactWindowInput & i
       if (owner.state() == Owner::ABORT || owner.state() == Owner::EXIT) {recover("owner watchdog failed", owner, clock);}
       return finish();
     }
+    bool confirmation_ready = state_ == State::COMMIT;
     if (state_ == State::WAIT) {
       if (pending_time_ != witness->terminal_time_s) {pending_time_ = witness->terminal_time_s; confirmations_ = 1;}
       else {++confirmations_;}
-      if (confirmations_ >= policy_.confirmation_count) {locked_time_ = pending_time_; state_ = State::COMMIT;}
+      confirmation_ready = confirmations_ >= policy_.confirmation_count;
+      if (confirmation_ready && !preparing_external_) {locked_time_ = pending_time_; state_ = State::COMMIT;}
     }
-    if (state_ == State::WAIT) {
-      reason_ = "feasible opportunity awaiting distinct-tick confirmation"; owner.evaluate(clock);
-    } else if (preparing_external_) {
+    if (preparing_external_ && confirmation_ready) {
+      // External selection is a genuine precommit boundary: retain the witness, but not the lock.
+      const auto & initial = witness->initial;
       const ExternalChoiceReceipt receipt{epoch_, clock.event_sequence,
         witness->request.request_sequence, owner.request_generation(), binder_.generation(),
-        clock.now_s, witness->terminal_time_s, policy_.mission_deadline_s, state_,
+        initial.expected_generation, initial.source_sequence, initial.point_index,
+        clock.now_s, witness->terminal_time_s, policy_.mission_deadline_s, State::WAIT,
         "ContactPredictionGuard bound witness; WAIT native envelope/owner adapter unqualified"};
       external_choice_ = PreparedExternalChoice{receipt, *witness, input.reference,
         input.delayed_adopted_control, prefix ? std::optional<ContactCandidateRolloutResult>(prefix->prefix) : std::nullopt};
       reason_ = "external decision prepared; no automatic handover or terminal command";
       out.pending_evidence = *witness;
+    } else if (state_ == State::WAIT) {
+      reason_ = "feasible opportunity awaiting distinct-tick confirmation"; owner.evaluate(clock);
     } else {
       commit_bound_witness(*witness, input.reference, input.delayed_adopted_control,
         prefix ? std::optional<ContactCandidateRolloutResult>(prefix->prefix) : std::nullopt,
@@ -411,8 +420,13 @@ ExternalChoiceObservation ContactWindowTask::observe_candidate() const
   ExternalChoiceObservation result;
   if (!external_choice_) {result.reason = "no prepared external choice"; return result;}
   result.receipt = external_choice_->receipt;
-  // The live 089 guard has no native five-cell envelope or qualified owner adapter.
-  result.reason = "WAIT safety is unknown: five native guarded cells are unavailable";
+  const auto qualification = qualify_wait_evidence(
+    external_choice_->receipt.now_s, external_choice_->receipt.endpoint_s,
+    external_choice_->receipt.deadline_s);
+  if (qualification.status == WaitQualificationStatus::kNegative) {
+    result.wait_qualification = ExternalWaitQualification::NEGATIVE;
+  }
+  result.reason = qualification.reason;
   return result;
 }
 
@@ -426,20 +440,23 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
     binder_.generation() != receipt.binder_generation)
   {out.reason = "external receipt stale, duplicate, or identity mismatch"; return out;}
   if (choice == ExternalContactChoice::WAIT) {
-    out.reason = "WAIT rejected: native five-cell safety proof unknown";
+    const auto qualification = qualify_wait_evidence(receipt.now_s, receipt.endpoint_s, receipt.deadline_s);
+    out.reason = qualification.reason;
     return out;
   }
-  if (state_ != State::COMMIT || receipt.endpoint_s - clock.now_s < 1.0 ||
+  if (state_ != State::WAIT || locked_time_ || receipt.endpoint_s <= clock.now_s ||
+    receipt.deadline_s != policy_.mission_deadline_s ||
     policy_.mission_deadline_s - receipt.endpoint_s < 1.0) {
     out.reason = "COMMIT rejected: readiness or fixed one-second dwell unavailable";
     return out;
   }
   const auto prepared = *external_choice_;
-  if (owner.state() != Owner::TERMINAL_READY && owner.state() != Owner::HANDOVER_CONFIRMED &&
-    owner.state() != Owner::TERMINAL_CONTROL) {
+  if (owner.state() != Owner::TERMINAL_READY) {
     out.reason = "COMMIT rejected: owner is not ready"; return out;
   }
   external_choice_.reset();
+  locked_time_ = receipt.endpoint_s;
+  state_ = State::COMMIT;
   commit_bound_witness(prepared.witness, prepared.reference, prepared.delayed_adopted_control,
     prepared.retained_prefix, owner, clock, out);
   out.terminal_time_s = locked_time_; out.state = state_; out.intent = owner.intent(); out.reason = reason_;

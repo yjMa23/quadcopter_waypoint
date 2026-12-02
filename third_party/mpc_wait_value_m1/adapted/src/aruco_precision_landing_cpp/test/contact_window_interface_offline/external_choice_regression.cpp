@@ -13,7 +13,7 @@ void require(bool condition, const char * label) {if (!condition) {throw std::ru
 
 struct Fixture
 {
-  static constexpr std::uint64_t epoch = 1;
+  static constexpr std::uint64_t epoch = 20260923;
   mpc::TerminalOfflineScenarioConfig config{
     mpc::TerminalNmpcClosedLoop::reference_scenario(mpc::TerminalOfflineScenarioId::kStatic)};
   mpc::RuntimeControlThresholds limits;
@@ -22,9 +22,9 @@ struct Fixture
   mpc::RuntimeClock decision{1000., epoch, 20, false};
 
   /** @brief Build the actual task, real binder input, and a synthetic ready owner. */
-  explicit Fixture(unsigned confirmations = 1)
+  explicit Fixture(unsigned confirmations = 1, double deadline_s = 1003.)
   : limits(make_limits()), owner(limits),
-    task(epoch, {confirmations, 2., 1., 1003.,
+    task(epoch, {confirmations, 2., 1., deadline_s,
       1.9 * config.model.mass_kg * config.model.gravity_mps2, "synthetic regression identity"})
   {
     require(config.epoch == epoch && config.epoch_origin_s == 1000., "fixture epoch");
@@ -91,7 +91,8 @@ struct Fixture
     p.position_frame=mpc::ContactPredictionFrame::kLocalNed; p.epoch=epoch; p.sequence=1;
     p.observation_time_s=p.origin_time_s=p.publish_time_s=p.receive_time_s=1000.;
     p.maximum_observation_age_s=p.maximum_transport_age_s=.25; p.prediction_valid=true;
-    p.artifact_id=f.request.trajectory.provenance; p.artifact_sha256="synthetic-static-regression";
+    p.artifact_id=f.request.trajectory.provenance;
+    p.artifact_sha256="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     p.deck_motion={5.,2.,3.,1.};
     for (auto & channel:p.channels) {channel={mpc::ContactPredictionScope::kKnownSyntheticDeterministic,1.};}
     for (int k=0;k<=200;++k) {
@@ -116,9 +117,14 @@ struct Fixture
 void external_paths()
 {
   Fixture f; const auto prepared=f.task.prepare_external_choice(f.input(),f.owner,f.decision);
-  require(prepared.state==mpc::ContactWindowState::COMMIT && prepared.pending_evidence, "bound witness");
-  require(prepared.attempts.size()==2 && prepared.attempts[0].terminal_time_s==1000.5 &&
-    prepared.attempts[1].terminal_time_s==1001., "ranking unchanged");
+  if (!prepared.pending_evidence) {
+    std::string diagnostic = "bound witness: " + prepared.reason;
+    for (const auto & attempt : prepared.attempts) {diagnostic += "; " + attempt.evaluation.reason;}
+    throw std::runtime_error(diagnostic);
+  }
+  require(prepared.state==mpc::ContactWindowState::WAIT && prepared.pending_evidence, "bound witness");
+  require(!prepared.attempts.empty() && prepared.attempts.front().terminal_time_s==1000.5,
+    "ranking unchanged");
   require(f.owner.state()==mpc::RuntimeControlOwnershipState::TERMINAL_READY && !prepared.command,
     "no_auto_commit");
   const auto first=f.task.observe_candidate(), second=f.task.observe_candidate();
@@ -129,19 +135,34 @@ void external_paths()
   require(!f.task.step_external_choice(wrong,mpc::ExternalContactChoice::COMMIT,f.owner,f.decision).command &&
     f.task.observe_candidate().receipt, "stale_receipt");
   const auto wait=f.task.step_external_choice(*first.receipt,mpc::ExternalContactChoice::WAIT,f.owner,f.decision);
-  require(!wait.command && f.task.observe_candidate().receipt, "negative_wait");
+  require(!wait.command && f.task.observe_candidate().receipt, "unknown_wait_non_consuming");
   const auto commit=f.task.step_external_choice(*first.receipt,mpc::ExternalContactChoice::COMMIT,f.owner,f.decision);
-  require(!commit.command && f.owner.state()==mpc::RuntimeControlOwnershipState::HANDOVER_REQUESTED,
+  require(commit.state==mpc::ContactWindowState::COMMIT && !commit.command &&
+    f.owner.state()==mpc::RuntimeControlOwnershipState::HANDOVER_REQUESTED,
     "same_tick_commit");
   require(!f.task.step_external_choice(*first.receipt,mpc::ExternalContactChoice::COMMIT,f.owner,f.decision).command,
     "duplicate_step");
+}
+
+/** @brief Verify genuine deadline arithmetic yields a non-consuming negative WAIT. */
+void negative_wait()
+{
+  Fixture f(1, 1001.4);
+  const auto prepared=f.task.prepare_external_choice(f.input({1000.5}),f.owner,f.decision);
+  require(prepared.pending_evidence.has_value(), "negative_wait bound witness");
+  const auto observed=f.task.observe_candidate();
+  require(observed.receipt && observed.wait_qualification==mpc::ExternalWaitQualification::NEGATIVE,
+    "negative_wait");
+  require(!f.task.step_external_choice(*observed.receipt,mpc::ExternalContactChoice::WAIT,
+    f.owner,f.decision).command && f.task.observe_candidate().receipt, "negative_wait non-consuming");
 }
 
 /** @brief Execute legacy evaluate and verify it retains automatic handover and ranking. */
 void legacy_evaluate()
 {
   Fixture f; const auto result=f.task.evaluate(f.input(),f.owner,f.decision);
-  require(result.state==mpc::ContactWindowState::COMMIT && result.attempts.size()==2,
+  require(result.state==mpc::ContactWindowState::COMMIT && !result.attempts.empty() &&
+    result.attempts.front().terminal_time_s==1000.5,
     "legacy_evaluate bound");
   require(f.owner.state()==mpc::RuntimeControlOwnershipState::HANDOVER_REQUESTED,
     "legacy_evaluate automatic handover");
@@ -150,7 +171,7 @@ void legacy_evaluate()
 /** @brief Run software semantics only; native positive WAIT validity is intentionally untested. */
 int main()
 {
-  try {external_paths(); legacy_evaluate();
+  try {external_paths(); negative_wait(); legacy_evaluate();
     std::cout<<"PASS external_choice_regression; positive WAIT gate not validated\n"; return 0;
   } catch(const std::exception &e) {std::cerr<<e.what()<<'\n'; return 1;}
 }

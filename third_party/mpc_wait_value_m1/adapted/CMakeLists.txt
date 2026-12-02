@@ -14,6 +14,7 @@ add_library(mpc_089 STATIC
   ${pkg}/src/contact_delay_prefix.cpp ${pkg}/src/contact_prediction_guard.cpp
   ${pkg}/src/contact_relative_state.cpp ${pkg}/src/contact_terminal_candidate.cpp
   ${pkg}/src/contact_uncertainty_tightening.cpp ${pkg}/src/contact_window_task.cpp
+  ${pkg}/src/wait_qualification_adapter.cpp
   ${pkg}/src/deck_plane_geometry.cpp ${pkg}/src/runtime_control_ownership_state_machine.cpp
   ${pkg}/src/terminal_nmpc_closed_loop.cpp ${pkg}/src/terminal_nmpc_solver.cpp
   ${pkg}/src/terminal_nominal_model.cpp ${pkg}/src/terminal_synthetic_deck_trajectory.cpp)
