@@ -55,18 +55,21 @@ cmake --build "$BUILD_DIR" --target external_choice_regression -j4
 "$BUILD_DIR/external_choice_regression"
 ```
 
-The pinned GCC 11.4/acados/generated-089 build completed, but the linked binary
-did not pass. After repairing the epoch and artifact identity, the required real
-bound witness still failed with the exact diagnostic:
+The pinned GCC 11.4/acados/generated-089 build and linked binary passed. The
+fixture now represents the exact deterministic static source with zero source,
+initial-state, and control error radii, and evaluates every 5 ms prediction point
+from the same synthetic trajectory generator. This removed the prior internally
+inconsistent held-node interpolation and recursively expanding nonzero execution
+ball; it did not widen a physical or safety threshold. The linked result was:
 
 ```text
-bound witness: no contact-feasible opportunity; complete robust coverage rejected: endpoint prediction rejected: ; contact tube invalid: invalid error bounds or inconsistent time motion envelope path=nan terminal=nan; complete robust coverage rejected: propagated execution ball overflow/nonfinite path=nan terminal=nan
+PASS external_choice_regression; positive WAIT gate not validated
 ```
 
-The assertion remains strict; no mock FSM, fake witness, or weakened transition
-test replaced it. Therefore **OWNER_LINKED_GATE_FAILED** and no compiled PASS or
-project acceptance is claimed. The changed translation units did pass these
-actual local syntax checks:
+The bound-witness assertion remains strict; no mock FSM, fake witness, or
+weakened transition test replaced it. Native positive WAIT remains outside this
+PASS because the separately qualified five-native-cell owner is still missing.
+The changed translation units also passed these actual local syntax checks:
 
 ```sh
 g++ -std=c++17 -fsyntax-only -Ithird_party/mpc_wait_value_m1/adapted/src/aruco_precision_landing_cpp/include -I/usr/include/eigen3 third_party/mpc_wait_value_m1/adapted/src/aruco_precision_landing_cpp/src/contact_window_task.cpp

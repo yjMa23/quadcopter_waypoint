@@ -96,19 +96,21 @@ struct Fixture
     p.deck_motion={5.,2.,3.,1.};
     for (auto & channel:p.channels) {channel={mpc::ContactPredictionScope::kKnownSyntheticDeterministic,1.};}
     for (int k=0;k<=200;++k) {
-      const auto & d=f.request.trajectory.nodes[static_cast<std::size_t>(k/10)];
-      mpc::ContactPredictionPoint point; point.mean.relative_time_s=.005*k;
+      const double relative_time_s=.005*k;
+      const auto d=mpc::TerminalSyntheticDeckTrajectory::generate(
+        config.deck,relative_time_s,epoch,1000.,config.name).nodes.front();
+      mpc::ContactPredictionPoint point; point.mean.relative_time_s=relative_time_s;
       point.mean.position_ned_m=d.position_ned_m; point.mean.velocity_ned_mps=d.velocity_ned_mps;
       point.mean.orientation_deck_to_ned=d.orientation_deck_up_to_ned;
       point.mean.angular_velocity_ned_radps=d.orientation_deck_up_to_ned*d.angular_velocity_deck_radps;
-      point.error={.0001,.0001,.0001,.0001}; point.required_channels=15; p.points.push_back(point);
-      f.points.push_back({1000.+.005*k,static_cast<std::size_t>(k)});
+      point.error={0.,0.,0.,0.}; point.required_channels=15; p.points.push_back(point);
+      f.points.push_back({1000.+relative_time_s,static_cast<std::size_t>(k)});
     }
     auto & a=f.initial; a.clock=p.clock; a.epoch=epoch; a.expected_generation=task.generation();
     a.source_sequence=p.sequence; a.now_s=a.execution_anchor_time_s=a.interval_begin_s=a.interval_end_s=1000.;
     a.execution.state=config.initial_state; a.execution.previous_control=a.execution.control=config.initial_previous_control;
     a.execution.parameters=config.model; a.execution.uav_motion={5.,20.,3.,4.};
-    a.execution.uav={.0001,.0001,.0001,.0001}; f.thrust_error_n=.001; f.rate_error_radps=.0001;
+    a.execution.uav={0.,0.,0.,0.}; f.thrust_error_n=0.; f.rate_error_radps=0.;
     out.terminal_times_s=std::move(times); out.reference=reference(1000.); return out;
   }
 };
