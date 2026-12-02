@@ -17,7 +17,8 @@ def result(wave):
     """Return a minimal non-native empirical result for split-protocol tests."""
     return {"wave": wave, "native_admission": False,
             "conditional_empirical": {"position_error_max_m": 1.0},
-            "observed_command_domain": {"minimum": [0.0] * 4, "maximum": [1.0] * 4}}
+            "observed_command_domain": {"minimum": [0.0] * 4, "maximum": [1.0] * 4},
+            "provenance": {"registration": {"sha256": "a" * 64}}}
 
 
 def test_freeze_is_empirical_and_not_a_bound():
@@ -38,6 +39,19 @@ def test_heldout_waves_require_frozen_calibration():
     assert checked["model_bounds"] == "UNKNOWN" and checked["native_admission"] is False
     with pytest.raises(ValueError):
         calibration.validate_heldout(result(64211), frozen)
+
+
+def test_frozen_payload_and_command_domain_fail_closed():
+    """Reject calibration tampering and held-out commands outside observed coverage."""
+    frozen = calibration.freeze_calibration(result(64211))
+    frozen["conditional_empirical_estimates"]["position_error_max_m"] = 2.0
+    with pytest.raises(ValueError, match="payload hash"):
+        calibration.validate_heldout(result(64212), frozen)
+    frozen = calibration.freeze_calibration(result(64211))
+    outside = result(64212)
+    outside["observed_command_domain"]["maximum"][2] = 1.1
+    with pytest.raises(ValueError, match="command"):
+        calibration.validate_heldout(outside, frozen)
 
 
 def test_scored_wave_and_wrong_model_fail_closed(tmp_path):

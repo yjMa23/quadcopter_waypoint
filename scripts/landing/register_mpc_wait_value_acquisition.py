@@ -185,8 +185,8 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
     spec = ({"role": "FIRST_ACQUISITION", "scene": SCENE,
              "approval": "APPROVE_OBSERVED_ACQUISITION"} if wave == 64210 else RUN_SPECS[wave])
     scene = spec["scene"]
-    return {
-        "approval": spec["approval"], "acquisition_role": spec["role"], "scene": scene,
+    value = {
+        "approval": spec["approval"], "scene": scene,
         "scenario_id": scene, "run_id": owner.name, "job_id": candidate_job_id(),
         "scoring": False, "argv": argv,
         "owner_pid": os.getpid(), "interpreter": interpreter,
@@ -204,13 +204,18 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
                          "initial_state_seed": 62210,
                          "registered_table": {"path": trajectory,
                                               "sha256": facts["files"][trajectory]}},
-        "batch_id": f"otter089-model-approach-{wave}-v1",
+        "batch_id": ("otter089-model-approach-acquisition-v1" if wave == 64210
+                     else f"otter089-model-approach-{wave}-v1"),
         "registration_id": f"{scene}-approach-v1",
         "batch_ledger": str(owner / "batch_ledger.jsonl"),
         "candidate_sha": facts["candidate_sha"], "controller_sha256": digest(Path(__file__)),
         "input_manifest_sha256": INPUT_SHA256, "max_wall_seconds": 540,
         "ab_branches": 0, "training_updates": 0,
     }
+    # The already sealed 64210 registration has a legacy schema; role is a new-wave field.
+    if wave != 64210:
+        value["acquisition_role"] = spec["role"]
+    return value
 
 
 def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
