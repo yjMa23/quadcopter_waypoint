@@ -25,6 +25,11 @@ DESCRIPTION = {"scene": SCENE, "budget": BUDGET, "max_wall_seconds": 540,
                "ab_branches": 0, "training_updates": 0, "scoring": False,
                "mode": "APPROACH_ACQUISITION_V1"}
 MODE = "APPROACH_ACQUISITION_V1"
+TERMINAL_MODE = "TERMINAL_CONTROLLER_DIAGNOSTIC_V1"
+TERMINAL_APPROVAL = "APPROVE_TERMINAL_CONTROLLER_DIAGNOSTIC_64210"
+TERMINAL_BUDGET = {"native_solves": 1002, "command_steps": 1000, "solver_calls": 200,
+                   "batch_native_solves": 1002, "batch_command_steps": 1000,
+                   "batch_solver_calls": 200, "batch_starts": 1}
 RUN_SPECS = {
     64211: {"role": "CALIBRATION", "scene": "w64211-i62210-d090",
             "relative_trajectory": "calibration/trajectory_64211_dir090.npz",
@@ -218,40 +223,97 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
     return value
 
 
+def terminal_registration(facts: dict, owner: Path, interpreter: str) -> dict:
+    """Build the distinct prospective 64210-only non-scoring diagnostic authority."""
+    if facts.get("wave") != 64210:
+        raise ValueError("terminal diagnostic is restricted to calibration wave 64210")
+    value = registration(facts, owner, interpreter)
+    value["files"] = dict(value["files"])
+    identities = {
+        "diagnostic_file": "scripts/landing/mpc_wait_value_terminal_diagnostic.py",
+        "supervisor_file": "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/supervisor.py",
+        "evaluator_file": "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/evaluator.py",
+    }
+    for field, relative in identities.items():
+        artifact = canonical_existing(ROOT / relative, directory=False)
+        value["files"][str(artifact)] = digest(artifact)
+        value[field] = str(artifact)
+    value.update(
+        approval=TERMINAL_APPROVAL, mode=TERMINAL_MODE,
+        run_id="native_terminal_diagnostic_64210_01",
+        registration_id=f"{SCENE}-terminal-diagnostic-v1",
+        batch_id="otter089-terminal-controller-diagnostic-64210-v1",
+        budget=dict(TERMINAL_BUDGET), native_admission=False,
+        output_dir=str(owner / "terminal_diagnostic"),
+        batch_ledger=str(owner / "terminal_diagnostic_batch_ledger.jsonl"))
+    value["argv"][value["argv"].index(str(owner / "registration.json"))] = str(
+        owner / "terminal_diagnostic_registration.json")
+    value["argv"][value["argv"].index(str(owner / "run"))] = value["output_dir"]
+    return value
+
+
+def terminal_owner_command(facts: dict, owner: Path, interpreter: str) -> dict:
+    """Return the authorized supervisor command without writing or launching anything."""
+    value = terminal_registration(facts, owner, interpreter)
+    registration_path = owner / "terminal_diagnostic_registration.json"
+    command = [interpreter, "-B", str(Path(__file__).resolve()),
+               "--campaign", str(facts["campaign"]), "--isaac-python", interpreter,
+               "--wave", "64210", "--terminal-diagnostic-run", "--owner-authorized",
+               "--run-approval", TERMINAL_APPROVAL]
+    return {"registration_path": str(registration_path), "registration": value,
+            "command": command, "read_only": True, "native_started": False}
+
+
 def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
     """Require consistent exit, exact raw counts, and validated video evidence."""
-    completion_path, video_path = owner / "run/completion.json", owner / "run/video_manifest.json"
+    run = Path(registration_value["output_dir"])
+    completion_path, video_path = run / "completion.json", run / "video_manifest.json"
     if returncode != 0 or not completion_path.is_file() or not video_path.is_file():
         return False
     completion = json.loads(completion_path.read_bytes())
     video = json.loads(video_path.read_bytes())
-    exact = (completion.get("status") == "ACQUISITION_COMPLETE"
-             and completion.get("native_completed") == BUDGET["native_solves"]
-             and completion.get("command_completed") == BUDGET["command_steps"]
-             and completion.get("solver_completed") == 0
-             and completion.get("solver_reserved") == 0
-             and completion.get("approach_calls") == BUDGET["solver_calls"])
+    if registration_value.get("mode") == TERMINAL_MODE:
+        exact = (completion.get("status") in {"DEADLINE", "PROXY_EVALUATOR_SUCCESS"}
+                 and completion.get("native_completed", 0) <= TERMINAL_BUDGET["native_solves"]
+                 and completion.get("command_completed", 0) <= TERMINAL_BUDGET["command_steps"]
+                 and completion.get("solver_completed", 0) <= TERMINAL_BUDGET["solver_calls"]
+                 and completion.get("handoff_tick") is not None
+                 and completion.get("qualification") is False
+                 and completion.get("scoring") is False)
+    else:
+        exact = (completion.get("status") == "ACQUISITION_COMPLETE"
+                 and completion.get("native_completed") == BUDGET["native_solves"]
+                 and completion.get("command_completed") == BUDGET["command_steps"]
+                 and completion.get("solver_completed") == 0
+                 and completion.get("solver_reserved") == 0
+                 and completion.get("approach_calls") == BUDGET["solver_calls"])
     media = (video.get("scenario_id") == registration_value["scene"]
              and video.get("transfer_status") == "LOCAL_MP4_PENDING_TRANSFER"
              and video.get("codec") == "H.264" and video.get("fps") == 20
              and video.get("resolution") == "1280x720"
              and isinstance(video.get("sha256"), str) and video.get("byte_size", 0) > 0)
+    if registration_value.get("mode") == TERMINAL_MODE:
+        media &= video.get("recording_or_replay_type") == "native_terminal_controller_diagnostic"
     mp4 = Path(video.get("original_mp4_path", ""))
     return bool(exact and media and mp4.is_file() and digest(mp4) == video["sha256"])
 
 
-def supervise(facts: dict, interpreter: str) -> int:
+def supervise(facts: dict, interpreter: str, *, terminal: bool = False) -> int:
     """Create one exclusive run root, launch once, and durably settle its outcome."""
     wave = facts.get("wave", 64210)
-    owner_name = ("observed_model_approach_acquisition_01" if wave == 64210
-                  else f"observed_approach_hold_{wave}_01")
+    owner_name = ("native_terminal_diagnostic_64210_01" if terminal else
+                  "observed_model_approach_acquisition_01" if wave == 64210 else
+                  f"observed_approach_hold_{wave}_01")
     owner = facts["campaign"] / owner_name
     owner.mkdir(mode=0o700)
-    value = registration(facts, owner, interpreter)
-    registration_path = owner / "registration.json"
+    value = (terminal_registration(facts, owner, interpreter) if terminal
+             else registration(facts, owner, interpreter))
+    registration_path = owner / ("terminal_diagnostic_registration.json" if terminal
+                                 else "registration.json")
     write_exclusive(registration_path, value)
     # Reserve the only start before Popen so a crash cannot make a second launch admissible.
-    write_exclusive(owner / "launch_ledger.json", {"batch_starts": 1, "scene": value["scene"]})
+    write_exclusive(owner / "launch_ledger.json",
+                    {"batch_starts": 1, "scene": value.get("scene", SCENE)})
     environment = dict(os.environ, LANDING_V2_WORKER="1", PYTHONDONTWRITEBYTECODE="1",
                        PYTHONUNBUFFERED="1",
                        MPC089_ACQUISITION_REGISTRATION_SHA256=digest(registration_path))
@@ -282,6 +344,8 @@ def supervise(facts: dict, interpreter: str) -> int:
                "returncode": returncode, "timed_out": timed_out,
                "registration_sha256": digest(registration_path),
                "acquisition_success": ok}
+    if terminal:
+        outcome["terminal_diagnostic_success"] = ok
     if settlement_error is not None:
         outcome["settlement_error"] = settlement_error
     write_exclusive(owner / "owner_exit.json",
@@ -303,6 +367,8 @@ def main() -> int:
     parser.add_argument("--owner-authorized", action="store_true")
     parser.add_argument("--run-approval")
     parser.add_argument("--run", action="store_true")
+    parser.add_argument("--terminal-diagnostic-preflight", action="store_true")
+    parser.add_argument("--terminal-diagnostic-run", action="store_true")
     args = parser.parse_args()
     if args.describe_run is not None:
         spec = RUN_SPECS[args.describe_run]
@@ -311,7 +377,20 @@ def main() -> int:
         return 0
     if args.campaign is None or args.isaac_python is None:
         raise SystemExit("--campaign and --isaac-python are required")
+    if args.terminal_diagnostic_run:
+        if (not args.owner_authorized or args.run_approval != TERMINAL_APPROVAL):
+            raise SystemExit("the distinct terminal diagnostic approval is required")
+    elif (not args.preflight and not args.terminal_diagnostic_preflight
+          and (not args.owner_authorized or not args.run)):
+        raise SystemExit("both --owner-authorized and --run are required")
     facts = preflight(args.campaign, args.isaac_python, args.wave)
+    if args.terminal_diagnostic_preflight:
+        if args.wave != 64210:
+            raise SystemExit("terminal diagnostic refuses scored or held-out waves")
+        owner = facts["campaign"] / "native_terminal_diagnostic_64210_01"
+        print(json.dumps(terminal_owner_command(facts, owner, args.isaac_python),
+                         sort_keys=True))
+        return 0
     if args.preflight:
         scene = SCENE if args.wave == 64210 else RUN_SPECS[args.wave]["scene"]
         run_id = ("observed_model_approach_acquisition_01" if args.wave == 64210
@@ -322,8 +401,10 @@ def main() -> int:
                           "trajectory_sha256": facts["files"][str(facts["trajectory"])],
                           "read_only": True}, sort_keys=True))
         return 0
-    if not args.owner_authorized or not args.run:
-        raise SystemExit("both --owner-authorized and --run are required")
+    if args.terminal_diagnostic_run:
+        if args.wave != 64210:
+            raise SystemExit("terminal diagnostic refuses scored or held-out waves")
+        return supervise(facts, args.isaac_python, terminal=True)
     if args.wave != 64210 and args.run_approval != RUN_SPECS[args.wave]["approval"]:
         raise SystemExit("the separately preregistered run approval is required")
     return supervise(facts, args.isaac_python)

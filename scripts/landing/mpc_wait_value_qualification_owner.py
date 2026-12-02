@@ -22,6 +22,11 @@ DESCRIPTION = {"schema": "MPC_WAIT_OBSERVED_ACQUISITION_V1", "scenes": list(SCEN
 REQUIRED_FILE_FIELDS = ("trajectory", "initial_template", "model", "executable",
                         "source_manifest", "input_manifest")
 APPROACH_MODE = "APPROACH_ACQUISITION_V1"
+TERMINAL_MODE = "TERMINAL_CONTROLLER_DIAGNOSTIC_V1"
+TERMINAL_APPROVAL = "APPROVE_TERMINAL_CONTROLLER_DIAGNOSTIC_64210"
+TERMINAL_BUDGET = {"native_solves": 1002, "command_steps": 1000, "solver_calls": 200,
+                   "batch_native_solves": 1002, "batch_command_steps": 1000,
+                   "batch_solver_calls": 200, "batch_starts": 1}
 
 
 def _approach_module(registration: dict):
@@ -150,13 +155,15 @@ def approve(path: Path, argv: list[str]) -> dict:
     registration = json.loads(path.read_bytes())
     output = Path(registration["output_dir"])
     approvals = {"APPROVE_OBSERVED_ACQUISITION", "APPROVE_APPROACH_HOLD_CALIBRATION",
-                 "APPROVE_APPROACH_HOLD_VALIDATION"}
+                 "APPROVE_APPROACH_HOLD_VALIDATION", TERMINAL_APPROVAL}
     expected_approval = {
         SCENES[0]: "APPROVE_OBSERVED_ACQUISITION",
         SCENES[1]: "APPROVE_APPROACH_HOLD_CALIBRATION",
         SCENES[2]: "APPROVE_APPROACH_HOLD_VALIDATION",
         SCENES[3]: "APPROVE_APPROACH_HOLD_VALIDATION",
     }
+    if registration.get("mode") == TERMINAL_MODE:
+        expected_approval = {SCENES[0]: TERMINAL_APPROVAL}
     if (registration.get("approval") not in approvals
             or registration.get("approval") != expected_approval.get(registration.get("scene"))
             or registration.get("argv") != argv or registration.get("owner_pid") != os.getppid()
@@ -192,14 +199,33 @@ def approve(path: Path, argv: list[str]) -> dict:
         if not candidate.is_file() or _digest(candidate) != expected:
             raise ValueError(f"registered file identity differs: {name}")
     mode = registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC")
-    if mode not in ("LEGACY_NUMERICAL_DIAGNOSTIC", APPROACH_MODE):
+    if mode not in ("LEGACY_NUMERICAL_DIAGNOSTIC", APPROACH_MODE, TERMINAL_MODE):
         raise ValueError("unknown acquisition mode")
-    if mode == APPROACH_MODE:
+    if mode in (APPROACH_MODE, TERMINAL_MODE):
         module = _approach_module(registration)
         approach_file = registration.get("approach_file")
         if (not isinstance(approach_file, str) or approach_file not in files
                 or registration.get("approach_settings") != module.SETTINGS):
             raise ValueError("unbound approach controller or immutable settings")
+    if mode == TERMINAL_MODE:
+        expected_identities = {
+            "diagnostic_file": ROOT / "scripts/landing/mpc_wait_value_terminal_diagnostic.py",
+            "supervisor_file": ROOT / "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/supervisor.py",
+            "evaluator_file": ROOT / "source/quadcopter_waypoint/quadcopter_waypoint/landing_v2/evaluator.py",
+        }
+        if (registration.get("scene") != SCENES[0]
+                or registration.get("scoring") is not False
+                or registration.get("native_admission", False) is not False
+                or registration.get("training_updates") != 0
+                or registration.get("ab_branches") != 0
+                or registration.get("budget") != TERMINAL_BUDGET
+                or registration.get("registration_id") in {
+                    f"{scene}-approach-v1" for scene in SCENES}
+                or "terminal_diagnostic" not in str(output)
+                or any(registration.get(field) != str(expected.resolve())
+                       or registration.get(field) not in files
+                       for field, expected in expected_identities.items())):
+            raise ValueError("invalid exclusive terminal diagnostic registration")
     table_config = registration.get("table_config")
     expected_table = {"path": registration["trajectory"],
                       "sha256": files[registration["trajectory"]]}
@@ -288,9 +314,9 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             raise TimeoutError("registered wall deadline")
 
     check_wall_deadline()
+    mode = registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC")
     approach_module = (_approach_module(registration)
-                       if registration.get("mode", "LEGACY_NUMERICAL_DIAGNOSTIC")
-                       == APPROACH_MODE else None)
+                       if mode in (APPROACH_MODE, TERMINAL_MODE) else None)
     output = Path(registration["output_dir"])
     output.mkdir(mode=0o700)
     _json_file(output / "started.json", {"registration": registration,
@@ -328,9 +354,9 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         check_wall_deadline()
         env.reset(seed=62210)
         profile = json.loads(Path(registration["model"]).read_bytes())
-        plant = step_type(task, profile)
+        plant = step_type(task, profile, diagnostic_terminal=True) if mode == TERMINAL_MODE else step_type(task, profile)
         approach = None
-        if approach_module is not None:
+        if mode == APPROACH_MODE:
             approach = approach_module.ObservedApproach(
                 profile, registration["approach_settings"])
             plant.prefix(approach, output / "replay")
@@ -339,6 +365,9 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             session = session_type(registration["executable"], stderr)
             session.__enter__()
             plant.prefix(session, output / "replay")
+            if mode == TERMINAL_MODE:
+                approach = approach_module.ObservedApproach(
+                    profile, registration["approach_settings"])
 
         def capture_frame(tick: int) -> None:
             """Persist one actual RGB frame and its scene timestamp without advancing physics."""
@@ -375,7 +404,7 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             result["physics_ticks"] = plant.tick
             result["command_completed"] = plant.tick
             result["native_completed"] = guard.completed
-            plant.prefix(session if approach is None else approach, output / "replay")
+            plant.prefix(approach if mode == APPROACH_MODE else session, output / "replay")
             if plant.tick % 5 == 0:
                 capture_frame(plant.tick)
         def on_solve(observation, prior, response):
@@ -387,13 +416,30 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
             else:
                 result["solver_calls"] += 1
         prior = [float(task.mass) * 9.81, 0.0, 0.0, 0.0]
-        completed = run_observed_periods(
-            plant, session, prior, budget["solver_calls"], commands.reserve,
-            solvers.reserve, on_tick, on_solve, deadline, approach=approach)
-        result["status"] = ("ACQUISITION_COMPLETE" if completed
-                            else "STOPPED_NO_VALIDATED_CONTROL")
-        if not completed:
-            result["error"] = "solver returned no validated control"
+        if mode == TERMINAL_MODE:
+            from mpc_wait_value_terminal_diagnostic import run_terminal_diagnostic
+            limits = {"max_thrust_n": float(task.mass) * 9.81 * profile["max_thrust_weight_ratio"],
+                      "max_body_rate_radps": profile["max_body_rate_radps"]}
+            def diagnostic_solve(observation, previous, response, control, ownership):
+                """Persist one real diagnostic solve without inventing a candidate identity."""
+                solves.write(json.dumps({"observation": observation, "prior_control": previous,
+                                         "response": response, "validated_u0": control,
+                                         "ownership_before": ownership},
+                                        allow_nan=False, sort_keys=True) + "\n")
+                result["solver_calls"] += 1
+            result.update(run_terminal_diagnostic(
+                plant, session, approach, prior, limits,
+                {"reserve_command": commands.reserve, "reserve_solver": solvers.reserve,
+                 "on_tick": on_tick, "on_solve": diagnostic_solve},
+                check_deadline=deadline))
+        else:
+            completed = run_observed_periods(
+                plant, session, prior, budget["solver_calls"], commands.reserve,
+                solvers.reserve, on_tick, on_solve, deadline, approach=approach)
+            result["status"] = ("ACQUISITION_COMPLETE" if completed
+                                else "STOPPED_NO_VALIDATED_CONTROL")
+            if not completed:
+                result["error"] = "solver returned no validated control"
     except BaseException as exc:
         result.update(status="ERROR", error=f"{type(exc).__name__}: {exc}")
         pending_error = exc
@@ -428,7 +474,8 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
         settle(commands.close)
         settle(solvers.close)
 
-        video_path = output / "observed_acquisition.mp4"
+        video_path = output / ("terminal_diagnostic.mp4" if mode == TERMINAL_MODE
+                               else "observed_acquisition.mp4")
         video_valid = False
         if frame_times:
             encoded = settle(lambda: subprocess.run(
@@ -464,7 +511,9 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                  "scenario_id": registration["scene"], "branch_A_or_B": None,
                  "controller_and_source_sha": registration.get("files", {}),
                  "wave_and_initial_seed": [registration["scene"].split("-")[0], 62210],
-                 "recording_or_replay_type": "native_observed_acquisition",
+                 "recording_or_replay_type": ("native_terminal_controller_diagnostic"
+                                               if mode == TERMINAL_MODE
+                                               else "native_observed_acquisition"),
                  "sim_start_s": 0.0, "sim_end_s": result["physics_ticks"] * .01,
                  "frames": frame_times,
                  "original_mp4_path": str(video_path) if video_exists else None,
@@ -473,7 +522,8 @@ def run_native(registration: dict, bootstrap, create_worker_guard, session_type,
                  "codec": "H.264" if video_valid else None,
                  "fps": 20 if video_valid else None,
                  "resolution": "1280x720" if video_valid else None,
-                 "evaluator_outcome": "NOT_SCORED_ACQUISITION",
+                 "evaluator_outcome": (result.get("status") if mode == TERMINAL_MODE
+                                       else "NOT_SCORED_ACQUISITION"),
                  "transfer_status": ("LOCAL_MP4_PENDING_TRANSFER" if video_valid
                                      else "INVALID_OR_MISSING_MP4"),
                  "chat_preview_path_or_library_file_id": None}
@@ -561,7 +611,10 @@ def main() -> int:
         result = run_native(
             registration, bootstrap_with_installed_profile,
             create_worker_guard, NumericalSession, np)
-        return 0 if result.get("status") == "ACQUISITION_COMPLETE" else 1
+        accepted = ({"DEADLINE", "PROXY_EVALUATOR_SUCCESS"}
+                    if registration.get("mode") == TERMINAL_MODE
+                    else {"ACQUISITION_COMPLETE"})
+        return 0 if result.get("status") in accepted else 1
     except BaseException as exc:
         print(json.dumps({"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"}, sort_keys=True))
         return 1

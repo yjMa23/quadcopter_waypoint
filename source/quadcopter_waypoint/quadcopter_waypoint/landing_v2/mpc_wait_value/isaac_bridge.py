@@ -86,14 +86,18 @@ class PrefixHistory:
 class IsaacMpcStep:
     """Own the single simulated robot wrench, one deck target and one PhysX solve per tick."""
 
-    def __init__(self, env, profile):
-        """Bind one reset CPU environment and require the frozen inertia and control limits."""
+    def __init__(self, env, profile, diagnostic_terminal=False):
+        """Bind one reset CPU environment and optionally enable diagnostic terminal consumption."""
         from omni.physx import get_physx_simulation_interface
 
         self.env = env
         self.tick = 0
         self.points = []
         self.first_touch_seen = False
+        self.diagnostic_terminal = bool(diagnostic_terminal)
+        self._diagnostic_sample = 0
+        self._frozen_force = None
+        self._frozen_torque = None
         self.history = PrefixHistory()
         self.profile_sha256 = sha256(packed(profile)).hexdigest()
         self.report = get_physx_simulation_interface().subscribe_contact_report_events(self._contacts)
@@ -226,8 +230,18 @@ class IsaacMpcStep:
             measured, (inertia @ measured[..., None]).squeeze(-1), dim=-1)
         limit = measured.new_tensor(cfg.max_moment)
         env.force.zero_()
-        env.force[:, 0, 2] = thrust * scale
-        env.torque[:, 0] = moment.clamp(-limit, limit) * scale
+        env.torque.zero_()
+        terminal = (self.diagnostic_terminal
+                    and int(env.supervisor.state[0]) >= env.supervisor.UNLOADING)
+        if terminal:
+            # Match ContactWindowTask._consume: unload the wrench captured on the
+            # entered edge; recomputing torque would change the physical command.
+            scale = float(env.supervisor.scale[0])
+            env.force.copy_(self._frozen_force * scale)
+            env.torque.copy_(self._frozen_torque * scale)
+        else:
+            env.force[:, 0, 2] = thrust * scale
+            env.torque[:, 0] = moment.clamp(-limit, limit) * scale
         env.robot.permanent_wrench_composer.set_forces_and_torques(
             body_ids=env.body_ids, forces=env.force, torques=env.torque)
         sdk, clock = env.sim.current_time_step_index, float(env.driver.clock[0])
@@ -244,6 +258,21 @@ class IsaacMpcStep:
         diag = {}
         truth = read_truth(env.robot, env.driver, env.deck_sensor, env.ground_sensor, env.vehicle,
                            env.terrain.env_origins, env.eval_cfg, .01, diagnostics=diag)
+        evaluator_result = None
+        if self.diagnostic_terminal:
+            entered = env.supervisor.step(env.estimate, .01)
+            if bool(entered[0]):
+                self._frozen_force = env.force.clone()
+                self._frozen_torque = env.torque.clone()
+            self._diagnostic_sample += 1
+            # Evaluation consumes what was physically applied during this solved
+            # interval; an entered edge affects only the following interval.
+            applied_terminal = terminal
+            applied_scale = scale
+            evaluator_result = env.evaluator.consume(
+                self._diagnostic_sample, .01, truth,
+                entered.new_tensor([applied_terminal]),
+                env.supervisor.scale.new_tensor([applied_scale]))
         normal = quat_apply(deck.q_w, deck.p_w.new_tensor([[0., 0., 1.]]))[0].tolist()
         first = bool(truth.contact[0]) and not self.first_touch_seen
         self.first_touch_seen |= bool(truth.contact[0])
@@ -265,8 +294,27 @@ class IsaacMpcStep:
                     body_deck_angle_rad=float(truth.angle_rad[0]),
                     body_angular_speed_radps=float(truth.angular_speed_rps[0]),
                     force_flu_n=env.force[0, 0].tolist(), torque_flu_nm=env.torque[0, 0].tolist(),
-                    applied_control=[float(value) for value in command["control"]],
-                    applied_terminal=command["applied_terminal"], applied_scale=scale,
+                    # Once capture owns the wrench, the transport command is only
+                    # a schema placeholder and must not be represented as applied
+                    # thrust/rates.  The force/torque fields above are authoritative.
+                    applied_control=(None if terminal else
+                                     [float(value) for value in command["control"]]),
+                    transport_placeholder_control=([float(value) for value in command["control"]]
+                                                   if terminal else None),
+                    capture_owned=(terminal if self.diagnostic_terminal else False),
+                    applied_terminal=(applied_terminal if self.diagnostic_terminal
+                                      else command["applied_terminal"]),
+                    applied_scale=(applied_scale if self.diagnostic_terminal else scale),
+                    supervisor_state=(int(env.supervisor.state[0])
+                                      if self.diagnostic_terminal else None),
+                    supervisor_aborted=(bool(env.supervisor.aborted[0])
+                                        if self.diagnostic_terminal else False),
+                    evaluator_failure=(bool(evaluator_result["failure"][0])
+                                       if evaluator_result is not None else False),
+                    evaluator_success=(bool(evaluator_result["success"][0])
+                                       if evaluator_result is not None else False),
+                    control_abort=(bool(env.supervisor.aborted[0])
+                                   if self.diagnostic_terminal else False),
                     control_phase=command["control_phase"], pre_body=before_body, pre_deck=before_deck,
                     post_body=state_record(packet.body), post_deck=state_record(packet.deck),
                     contact_points=points, first_touch=first, qualified_first_contact=None,
