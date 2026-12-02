@@ -292,10 +292,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign", type=Path)
     parser.add_argument("--isaac-python")
-    parser.add_argument("--wave", type=int, choices=RUN_SPECS)
+    parser.add_argument("--wave", type=int, choices=(64210, *RUN_SPECS), default=64210)
     parser.add_argument("--describe-run", type=int, choices=RUN_SPECS)
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--owner-authorized", action="store_true")
+    parser.add_argument("--run-approval")
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
     if args.describe_run is not None:
@@ -303,11 +304,14 @@ def main() -> int:
         print(json.dumps({"wave": args.describe_run, "seed": 62210, "scoring": False,
                           "native_admission": False, "one_start": True, **spec}, sort_keys=True))
         return 0
-    if args.campaign is None or args.isaac_python is None or args.wave is None:
-        raise SystemExit("--campaign, --isaac-python, and --wave are required")
+    if args.campaign is None or args.isaac_python is None:
+        raise SystemExit("--campaign and --isaac-python are required")
     facts = preflight(args.campaign, args.isaac_python, args.wave)
     if args.preflight:
-        print(json.dumps({"wave": args.wave, "scene": RUN_SPECS[args.wave]["scene"],
+        scene = SCENE if args.wave == 64210 else RUN_SPECS[args.wave]["scene"]
+        run_id = ("observed_model_approach_acquisition_01" if args.wave == 64210
+                  else f"observed_approach_hold_{args.wave}_01")
+        print(json.dumps({"wave": args.wave, "scene": scene, "run_id": run_id,
                           "candidate_sha": facts["candidate_sha"],
                           "input_manifest_sha256": INPUT_SHA256,
                           "trajectory_sha256": facts["files"][str(facts["trajectory"])],
@@ -315,6 +319,8 @@ def main() -> int:
         return 0
     if not args.owner_authorized or not args.run:
         raise SystemExit("both --owner-authorized and --run are required")
+    if args.wave != 64210 and args.run_approval != RUN_SPECS[args.wave]["approval"]:
+        raise SystemExit("the separately preregistered run approval is required")
     return supervise(facts, args.isaac_python)
 
 

@@ -51,6 +51,33 @@ int main()
     auto deadline = value; deadline.earliest_terminal_after_wait_s = 9.01;
     require(mpc::qualify_wait_evidence(deadline).status == mpc::WaitQualificationStatus::kNegative,
       "deadline");
+    mpc::SyntheticPostActionIdentity identity{1, 3, 101, 201, 1.01,
+      "owner", "arrived", "mapping", "candidate", "wait-command"};
+    std::array<mpc::SyntheticPostActionObservation, 5> rows{};
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+      rows[i].epoch = 1; rows[i].receipt_sequence = 3; rows[i].tick = 101 + i;
+      rows[i].source_sequence = 201 + i; rows[i].source_time_s = 1.01 + .01 * i;
+      rows[i].controller_id = "owner"; rows[i].source_id = "arrived";
+      rows[i].mapping_id = "mapping"; rows[i].candidate_id = "candidate";
+      rows[i].command_id = "wait-command";
+    }
+    require(mpc::validate_synthetic_post_action_transition(identity, rows).status ==
+      mpc::WaitQualificationStatus::kSoftwareSyntheticPositive, "five-tick synthetic transition");
+    auto forged = rows; forged[2].applied_control[1] = NAN;
+    require(mpc::validate_synthetic_post_action_transition(identity, forged).status ==
+      mpc::WaitQualificationStatus::kUnknown, "missing or forged control");
+    auto tick_gap = rows; ++tick_gap[3].tick;
+    require(mpc::validate_synthetic_post_action_transition(identity, tick_gap).status ==
+      mpc::WaitQualificationStatus::kUnknown, "tick gap");
+    auto source_gap = rows; ++source_gap[3].source_sequence;
+    require(mpc::validate_synthetic_post_action_transition(identity, source_gap).status ==
+      mpc::WaitQualificationStatus::kUnknown, "source gap");
+    auto clock_gap = rows; clock_gap[3].source_time_s += .01;
+    require(mpc::validate_synthetic_post_action_transition(identity, clock_gap).status ==
+      mpc::WaitQualificationStatus::kUnknown, "clock gap");
+    auto forged_command = rows; forged_command[3].command_id = "other";
+    require(mpc::validate_synthetic_post_action_transition(identity, forged_command).status ==
+      mpc::WaitQualificationStatus::kUnknown, "command identity");
     std::cout << "PASS native_wait_qualification_regression; controlled positive is non-admission\n";
     return 0;
   } catch (const std::exception & error) {std::cerr << error.what() << '\n'; return 1;}

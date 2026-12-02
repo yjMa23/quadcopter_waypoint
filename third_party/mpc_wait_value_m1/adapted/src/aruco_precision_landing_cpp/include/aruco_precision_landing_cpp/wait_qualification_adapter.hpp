@@ -5,6 +5,7 @@
 #include "aruco_precision_landing_cpp/contact_approach_coverage.hpp"
 #include "aruco_precision_landing_cpp/contact_delay_prefix.hpp"
 #include <array>
+#include <cstdint>
 #include <string>
 
 namespace aruco_precision_landing_cpp
@@ -54,6 +55,29 @@ struct WaitQualificationResult
   WaitQualificationStatus status{WaitQualificationStatus::kUnknown};
   std::string reason;
 };
+
+/** @brief Frozen synthetic receipt and command identity for post-action regression only. */
+struct SyntheticPostActionIdentity
+{
+  std::uint64_t epoch{0}, receipt_sequence{0}, first_tick{0}, first_source_sequence{0};
+  double first_source_time_s{NAN};
+  std::string controller_id, source_id, mapping_id, candidate_id, command_id;
+};
+
+/** @brief One measured synthetic transition; public fields carry no native authority. */
+struct SyntheticPostActionObservation
+{
+  std::uint64_t epoch{0}, receipt_sequence{0}, tick{0}, source_sequence{0};
+  double source_time_s{NAN};
+  std::array<double, 6> measurement{};
+  std::array<double, 4> applied_control{};
+  std::string controller_id, source_id, mapping_id, candidate_id, command_id;
+};
+
+/** @brief Validate five exact synthetic transitions without authorizing native WAIT or mutating an owner. */
+WaitQualificationResult validate_synthetic_post_action_transition(
+  const SyntheticPostActionIdentity & identity,
+  const std::array<SyntheticPostActionObservation, 5> & observations);
 
 /**
  * @brief Validate causal cells, frozen configuration, and post-WAIT deadline feasibility.

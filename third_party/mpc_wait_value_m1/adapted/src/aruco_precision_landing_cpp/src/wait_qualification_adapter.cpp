@@ -8,6 +8,36 @@ namespace aruco_precision_landing_cpp
 namespace
 {
 bool finite_nonnegative(double value) {return std::isfinite(value) && value >= 0.0;}
+template<std::size_t Size>
+bool finite_array(const std::array<double, Size> & values)
+{for (double value : values) {if (!std::isfinite(value)) {return false;}} return true;}
+}
+
+WaitQualificationResult validate_synthetic_post_action_transition(
+  const SyntheticPostActionIdentity & identity,
+  const std::array<SyntheticPostActionObservation, 5> & observations)
+{
+  if (identity.epoch == 0 || identity.receipt_sequence == 0 || identity.first_tick == 0 ||
+    identity.first_source_sequence == 0 || !std::isfinite(identity.first_source_time_s) ||
+    identity.controller_id.empty() || identity.source_id.empty() || identity.mapping_id.empty() ||
+    identity.candidate_id.empty() || identity.command_id.empty())
+  {return {WaitQualificationStatus::kUnknown, "synthetic transition identity is incomplete"};}
+  for (std::size_t index = 0; index < observations.size(); ++index) {
+    const auto & row = observations[index];
+    const double expected_time = identity.first_source_time_s + .01 * static_cast<double>(index);
+    if (row.epoch != identity.epoch || row.receipt_sequence != identity.receipt_sequence ||
+      row.tick != identity.first_tick + index ||
+      row.source_sequence != identity.first_source_sequence + index ||
+      std::abs(row.source_time_s - expected_time) > 1e-9 ||
+      row.controller_id != identity.controller_id || row.source_id != identity.source_id ||
+      row.mapping_id != identity.mapping_id || row.candidate_id != identity.candidate_id ||
+      row.command_id != identity.command_id || !finite_array(row.measurement) ||
+      !finite_array(row.applied_control))
+    {return {WaitQualificationStatus::kUnknown,
+        "synthetic transition receipt, command, source clock, measurement, or control mismatch"};}
+  }
+  return {WaitQualificationStatus::kSoftwareSyntheticPositive,
+    "synthetic transition structurally complete; no native qualification or owner mutation"};
 }
 
 WaitQualificationResult qualify_wait_evidence(const NativeWaitEvidence & evidence)

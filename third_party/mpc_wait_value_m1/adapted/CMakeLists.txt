@@ -50,3 +50,9 @@ target_link_libraries(native_wait_qualification_regression PRIVATE mpc_089)
 set_target_properties(native_wait_qualification_regression PROPERTIES
   BUILD_RPATH "${TERMINAL_LANDING_DIR};${ACADOS_PREFIX}/lib")
 target_link_options(native_wait_qualification_regression PRIVATE "-Wl,--disable-new-dtags")
+add_executable(synthetic_post_action_transition_regression
+  ${pkg}/test/contact_window_interface_offline/native_wait_qualification_regression.cpp)
+target_link_libraries(synthetic_post_action_transition_regression PRIVATE mpc_089)
+set_target_properties(synthetic_post_action_transition_regression PROPERTIES
+  BUILD_RPATH "${TERMINAL_LANDING_DIR};${ACADOS_PREFIX}/lib")
+target_link_options(synthetic_post_action_transition_regression PRIVATE "-Wl,--disable-new-dtags")

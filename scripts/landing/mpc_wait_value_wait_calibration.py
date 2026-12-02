@@ -9,6 +9,9 @@ import math
 from pathlib import Path
 
 
+MODEL_SHA256 = "5382b6acfd291212b8e075e86caf9f07c9b5f513bc8960ef17805771ee2e82bc"
+
+
 def _rows(path: Path) -> list[dict]:
     """Load a JSONL evidence file and require object-valued rows."""
     rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -26,7 +29,45 @@ def _vector(value, size: int) -> list[float]:
     return [float(item) for item in value]
 
 
-def evaluate_run(arrived_packets: Path, responses: Path, wave: int) -> dict:
+def _screen(path: Path) -> dict:
+    """Validate the sealed eight-field numerical screen without synthesizing rows."""
+    document = json.loads(path.read_text())
+    records = document.get("records") if isinstance(document, dict) else None
+    if not isinstance(records, list) or any(not isinstance(row, list) or len(row) != 8
+                                            for row in records):
+        raise ValueError("screen must contain eight-field numerical records")
+    successes = [row for row in records if row[1] == "VALIDATED_CANDIDATE"]
+    failures = [row for row in records if row[1] != "VALIDATED_CANDIDATE"]
+    summary = {"records": len(records), "successes": len(successes),
+               "failures": len(failures),
+               "late_successes": sum(row[0] >= 800 for row in successes),
+               "legality_null": sum(row[6] is None for row in records)}
+    if summary != {"records": 199, "successes": 171, "failures": 28,
+                   "late_successes": 33, "legality_null": 199}:
+        raise ValueError("screen numerical counts differ from the sealed archive")
+    return summary
+
+
+def _model(path: Path) -> dict:
+    """Require the exact logged mass, COM, and inertia profile used by evaluation."""
+    value = json.loads(path.read_text())
+    mass = value.get("mass_kg")
+    com = _vector(value.get("root_link_to_com_m"), 3)
+    matrix = value.get("inertia_kg_m2")
+    if not isinstance(matrix, list) or len(matrix) != 3:
+        raise ValueError("model inertia must be a three-by-three matrix")
+    rows = [_vector(row, 3) for row in matrix]
+    inertia = [rows[index][index] for index in range(3)]
+    if (hashlib.sha256(path.read_bytes()).hexdigest() != MODEL_SHA256 or
+            isinstance(mass, bool) or not isinstance(mass, (int, float)) or
+            not math.isfinite(mass) or mass <= 0 or any(item <= 0 for item in inertia)):
+        raise ValueError("model identity or physical values differ")
+    return {"sha256": MODEL_SHA256, "mass_kg": float(mass),
+            "com_m": com, "inertia_kgm2": inertia}
+
+
+def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Path,
+                 wave: int) -> dict:
     """Compute conditional empirical residuals solely from true logged fields.
 
     Policy responses are checked separately and may contain only arrived observations;
@@ -35,6 +76,7 @@ def evaluate_run(arrived_packets: Path, responses: Path, wave: int) -> dict:
     if wave in (64200, 64201):
         raise ValueError("scored waves are excluded")
     packets, response_rows = _rows(arrived_packets), _rows(responses)
+    screen_summary, model_identity = _screen(screen), _model(model)
     if not packets:
         raise ValueError("no arrived packets")
     for row in response_rows:
@@ -44,6 +86,7 @@ def evaluate_run(arrived_packets: Path, responses: Path, wave: int) -> dict:
     position, rotation, motion, force = [], [], [], []
     controls = []
     previous_tick = None
+    previous_source_time = None
     five_tick_groups = 0
     consecutive = 0
     for row in packets:
@@ -58,6 +101,15 @@ def evaluate_run(arrived_packets: Path, responses: Path, wave: int) -> dict:
             five_tick_groups += 1
             consecutive = 0
         previous_tick = tick
+        source_time = row.get("source_time_s")
+        arrival_time = row.get("arrival_time_s")
+        if (isinstance(source_time, bool) or not isinstance(source_time, (int, float)) or
+                isinstance(arrival_time, bool) or not isinstance(arrival_time, (int, float)) or
+                not math.isfinite(source_time) or not math.isfinite(arrival_time) or
+                source_time > arrival_time or
+                (previous_source_time is not None and source_time < previous_source_time)):
+            raise ValueError("actual source timestamps must be finite, causal, and nondecreasing")
+        previous_source_time = source_time
         error = _vector(record.get("proxy_error_deck_m"), 3)
         pre = _vector(record.get("pre_body", {}).get("p"), 3)
         post = _vector(record.get("post_body", {}).get("p"), 3)
@@ -79,6 +131,7 @@ def evaluate_run(arrived_packets: Path, responses: Path, wave: int) -> dict:
         "observed_command_domain": {"minimum": [min(row[i] for row in controls) for i in range(4)],
                                     "maximum": [max(row[i] for row in controls) for i in range(4)]},
         "five_consecutive_tick_groups": five_tick_groups,
+        "numerical_screen": screen_summary, "model_identity": model_identity,
         "missing_bounds": ["continuous_time_motion", "swept_collision_geometry",
                            "unobserved_command_domain"],
         "native_admission": False,
@@ -91,11 +144,26 @@ def freeze_calibration(result: dict) -> dict:
     if result.get("wave") != 64211 or result.get("native_admission") is not False:
         raise ValueError("only non-native wave 64211 may freeze calibration")
     payload = {"schema": "MPC_WAIT_APPROACH_HOLD_CALIBRATION_V1", "wave": 64211,
-               "bounds": result["conditional_empirical"],
+               "conditional_empirical_estimates": result["conditional_empirical"],
                "command_domain": result["observed_command_domain"],
-               "guarantee": False, "native_admission": False}
+               "model_bounds": "UNKNOWN", "guarantee": False, "native_admission": False}
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return {**payload, "sha256": hashlib.sha256(encoded).hexdigest()}
+
+
+def validate_heldout(result: dict, frozen: dict) -> dict:
+    """Compare one held-out wave with immutable calibration estimates, not guarantees."""
+    if result.get("wave") not in (64212, 64213) or frozen.get("wave") != 64211:
+        raise ValueError("held-out validation requires frozen 64211 then wave 64212 or 64213")
+    if frozen.get("model_bounds") != "UNKNOWN" or frozen.get("guarantee") is not False:
+        raise ValueError("calibration artifact must not claim model bounds")
+    estimates = frozen.get("conditional_empirical_estimates", {})
+    observed = result["conditional_empirical"]
+    return {**result, "calibration_sha256": frozen.get("sha256"),
+            "within_calibration_estimates": {
+                key: observed[key] <= value for key, value in estimates.items()},
+            "model_bounds": "UNKNOWN", "native_admission": False,
+            "scope": "independent empirical comparison in the observed domain; not a bound or guarantee"}
 
 
 def main() -> int:
@@ -103,11 +171,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--arrived-packets", required=True, type=Path)
     parser.add_argument("--responses", required=True, type=Path)
+    parser.add_argument("--screen", required=True, type=Path)
+    parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--wave", required=True, type=int, choices=(64210, 64211, 64212, 64213))
     parser.add_argument("--freeze", action="store_true")
+    parser.add_argument("--frozen-calibration", type=Path)
     args = parser.parse_args()
-    result = evaluate_run(args.arrived_packets, args.responses, args.wave)
-    print(json.dumps(freeze_calibration(result) if args.freeze else result, sort_keys=True,
+    result = evaluate_run(args.arrived_packets, args.responses, args.screen, args.model, args.wave)
+    if args.freeze and args.frozen_calibration:
+        raise SystemExit("--freeze and --frozen-calibration are mutually exclusive")
+    output = freeze_calibration(result) if args.freeze else result
+    if args.frozen_calibration:
+        output = validate_heldout(result, json.loads(args.frozen_calibration.read_text()))
+    print(json.dumps(output, sort_keys=True,
                      allow_nan=False))
     return 0
 
