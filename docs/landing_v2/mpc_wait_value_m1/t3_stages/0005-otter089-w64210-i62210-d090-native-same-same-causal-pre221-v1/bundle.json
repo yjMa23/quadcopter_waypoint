@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "dir": "/home/wlsea1/.local/state/t3-rl-deployment/campaign/stages/0005/attempt-3",
+  "tree": "8c1f96eef3c35fbab8f701bc81d48716e9e326a3",
+  "candidateCommit": "beb02809b50f0ecef2737eebedaa858b34590b15",
+  "changed": [
+    "scripts/landing/_runtime.py"
+  ],
+  "script": "9b93cba2936767f4db83ce41d383c83b5c7e7cf57f3c75969945b6b5bfe07475",
+  "patch": "ed98feece7275f117aed44073a2f7540df520b278afca19dffcf71340109b66e",
+  "assetManifest": "da2f2269929ee4366d9e70aeaa1e9eb5de8087b906fddcb6e8eb99820dba73a3"
+}

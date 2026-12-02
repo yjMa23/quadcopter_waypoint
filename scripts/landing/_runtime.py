@@ -976,7 +976,8 @@ def common_parser(extra=None):
     return parser
 
 
-def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None, initial_profile=None):
+def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None, initial_profile=None,
+              before_make=None):
     """Start Kit and construct the task, optionally with a safe initial profile."""
     from isaaclab.app import AppLauncher
     from _isaaclab_launcher import install_namespace_guard
@@ -1029,6 +1030,8 @@ def bootstrap(extra=None, *, after_launch=None, pre_solve_guard=None, initial_pr
             protocol = candidate
             if cfg.episode_length_s != 10.0 or cfg.sim.dt * cfg.decimation != .04:
                 raise ValueError("Recovery task deadline/policy_dt mismatch")
+    if before_make is not None:
+        before_make(cfg)
     env = gym.make(TASK_ID, cfg=cfg, render_mode="rgb_array" if args.video else None)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     if protocol:

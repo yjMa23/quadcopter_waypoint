@@ -1,0 +1,9 @@
+{
+  "started": true,
+  "ok": true,
+  "exit": 0,
+  "attempt": 3,
+  "ended": "2026-12-02T21:47:47.675534+00:00",
+  "output": "/home/wlsea1/.local/state/t3-rl-deployment/campaign/stages/0005/output",
+  "outcome": "SAME_SAME_PREFIX_VERIFIED"
+}
