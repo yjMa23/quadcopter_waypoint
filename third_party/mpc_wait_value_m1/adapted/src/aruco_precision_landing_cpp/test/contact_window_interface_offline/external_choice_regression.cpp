@@ -145,15 +145,14 @@ void external_paths()
   require(!f.task.step_external_choice(*first.receipt,mpc::ExternalContactChoice::COMMIT,f.owner,f.decision).command,
     "duplicate_step");
 }
-
-/** @brief Verify genuine deadline arithmetic yields a non-consuming negative WAIT. */
+/** @brief Verify a COMMIT-invalid endpoint does not become a false WAIT negative. */
 void negative_wait()
 {
   Fixture f(1, 1001.4);
   const auto prepared=f.task.prepare_external_choice(f.input({1000.5}),f.owner,f.decision);
   require(prepared.pending_evidence.has_value(), "negative_wait bound witness");
   const auto observed=f.task.observe_candidate();
-  require(observed.receipt && observed.wait_qualification==mpc::ExternalWaitQualification::NEGATIVE,
+  require(observed.receipt && observed.wait_qualification==mpc::ExternalWaitQualification::UNKNOWN,
     "negative_wait");
   require(!f.task.step_external_choice(*observed.receipt,mpc::ExternalContactChoice::WAIT,
     f.owner,f.decision).command && f.task.observe_candidate().receipt, "negative_wait non-consuming");

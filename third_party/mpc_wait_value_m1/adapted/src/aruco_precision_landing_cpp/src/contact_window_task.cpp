@@ -38,6 +38,14 @@ bool same_external_receipt(const ExternalChoiceReceipt & a, const ExternalChoice
     a.endpoint_s == b.endpoint_s && a.deadline_s == b.deadline_s && a.state == b.state &&
     a.guard_provenance == b.guard_provenance;
 }
+bool same_wait_identity(const WaitEvidenceIdentity & a, const ExternalChoiceReceipt & b)
+{
+  return a.epoch == b.epoch && a.clock_sequence == b.clock_sequence &&
+    a.request_sequence == b.request_sequence && a.owner_generation == b.owner_generation &&
+    a.binder_generation == b.binder_generation && a.prediction_generation == b.prediction_generation &&
+    a.source_sequence == b.source_sequence && a.point_index == b.point_index &&
+    a.prepared_time_s == b.now_s;
+}
 Eigen::Quaterniond reference_q(const AttitudeSnapshot & r)
 {return {r.quaternion_wxyz[0], r.quaternion_wxyz[1], r.quaternion_wxyz[2], r.quaternion_wxyz[3]};}
 bool valid_reference(const AttitudeSnapshot & r, const RuntimeClock & c)
@@ -409,6 +417,10 @@ ContactWindowEvaluation ContactWindowTask::evaluate(const ContactWindowInput & i
 ContactWindowEvaluation ContactWindowTask::prepare_external_choice(const ContactWindowInput & input,
   RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock)
 {
+  if (wait_rollout_start_s_) {
+    ContactWindowEvaluation result; result.state = state_; result.intent = owner.intent();
+    result.reason = "WAIT owner rollout requires exactly five actual observations"; return result;
+  }
   preparing_external_ = true;
   auto result = evaluate(input, owner, clock);
   preparing_external_ = false;
@@ -431,7 +443,8 @@ ExternalChoiceObservation ContactWindowTask::observe_candidate() const
 }
 
 ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalChoiceReceipt & receipt,
-  ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock)
+  ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock,
+  const NativeWaitEvidence * wait_evidence)
 {
   ContactWindowEvaluation out; out.state = state_; out.intent = owner.intent();
   if (!external_choice_ || owner_ != &owner || !same_external_receipt(receipt, external_choice_->receipt) ||
@@ -440,8 +453,16 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
     binder_.generation() != receipt.binder_generation)
   {out.reason = "external receipt stale, duplicate, or identity mismatch"; return out;}
   if (choice == ExternalContactChoice::WAIT) {
-    const auto qualification = qualify_wait_evidence(receipt.now_s, receipt.endpoint_s, receipt.deadline_s);
+    if (wait_evidence == nullptr || !same_wait_identity(wait_evidence->identity, receipt)) {
+      out.reason = "WAIT evidence missing or prepared-receipt identity mismatch"; return out;
+    }
+    const auto qualification = qualify_wait_evidence(*wait_evidence);
     out.reason = qualification.reason;
+    if (qualification.status != WaitQualificationStatus::kNativePositive) {return out;}
+    external_choice_.reset();
+    wait_rollout_observations_ = 0; wait_rollout_start_s_ = receipt.now_s;
+    reason_ = "WAIT accepted; approach owner retained pending five actual observations";
+    out.reason = reason_;
     return out;
   }
   if (state_ != State::WAIT || locked_time_ || receipt.endpoint_s <= clock.now_s ||
@@ -461,5 +482,20 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
     prepared.retained_prefix, owner, clock, out);
   out.terminal_time_s = locked_time_; out.state = state_; out.intent = owner.intent(); out.reason = reason_;
   return out;
+}
+
+bool ContactWindowTask::observe_external_wait_rollout(RuntimeControlOwnershipStateMachine & owner,
+  const RuntimeClock & clock)
+{
+  if (!wait_rollout_start_s_ || owner_ != &owner || owner.state() != Owner::TERMINAL_READY ||
+    clock.epoch != epoch_ || clock.event_sequence <= last_clock_.event_sequence) {return false;}
+  const double expected = *wait_rollout_start_s_ + 0.01 * (wait_rollout_observations_ + 1);
+  if (std::abs(clock.now_s - expected) > 1e-9) {return false;}
+  last_clock_ = clock; has_clock_ = true; ++wait_rollout_observations_;
+  if (wait_rollout_observations_ == 5) {
+    wait_rollout_start_s_.reset(); wait_rollout_observations_ = 0;
+    pending_time_.reset(); confirmations_ = 0;
+  }
+  return true;
 }
 }  // namespace aruco_precision_landing_cpp

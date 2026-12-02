@@ -4,6 +4,7 @@
 #define ARUCO_PRECISION_LANDING_CPP__CONTACT_WINDOW_TASK_HPP_
 #include "aruco_precision_landing_cpp/contact_delay_prefix.hpp"
 #include "aruco_precision_landing_cpp/runtime_control_ownership_state_machine.hpp"
+#include "aruco_precision_landing_cpp/wait_qualification_adapter.hpp"
 
 namespace aruco_precision_landing_cpp
 {
@@ -120,7 +121,15 @@ public:
   ExternalChoiceObservation observe_candidate() const;
   /** @brief Consume the exact prepared receipt once, without another solve or clock advance. */
   ContactWindowEvaluation step_external_choice(const ExternalChoiceReceipt & receipt,
-    ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock);
+    ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock,
+    const NativeWaitEvidence * wait_evidence = nullptr);
+  /**
+   * @brief Record one actual subsequent owner-rollout observation after an accepted WAIT.
+   * @return True only for each of exactly five consecutive 10 ms observations; the fifth
+   * re-enables a new planning tick without emitting a command or advancing a plant.
+   */
+  bool observe_external_wait_rollout(RuntimeControlOwnershipStateMachine & owner,
+    const RuntimeClock & clock);
   /**
    * @brief exact Ta接收独立估计/cache/reference，验证私有pending后返回一次原u0。
    * @return 不匹配清history/RECOVER或clock ABORT，无command且不推进plant。
@@ -179,6 +188,8 @@ private:
   };
   std::optional<PreparedExternalChoice> external_choice_;
   bool preparing_external_{false};
+  unsigned wait_rollout_observations_{0};
+  std::optional<double> wait_rollout_start_s_;
 };
 }  // namespace aruco_precision_landing_cpp
 #endif

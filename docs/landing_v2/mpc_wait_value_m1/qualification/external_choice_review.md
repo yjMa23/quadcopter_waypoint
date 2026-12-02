@@ -43,9 +43,9 @@ bound witness before testing the receipt. It checks the original ascending
 opportunity order beginning at `1000.5` (the solver stops on the first bound),
 legacy automatic handover, external `WAIT`/`TERMINAL_READY` no-auto-commit,
 repeated observation, unknown WAIT, a non-consuming stale receipt, same-tick
-COMMIT, and duplicate consumption. The independent `negative_wait` case uses
-fixed-deadline arithmetic and verifies that rejection does not consume the
-receipt.
+COMMIT, and duplicate consumption. The independent `negative_wait` case verifies
+that an endpoint lacking dwell invalidates COMMIT without falsely proving WAIT
+unsafe, and that the UNKNOWN rejection does not consume the receipt.
 
 The exact intended pinned build/run command is:
 
@@ -69,6 +69,18 @@ PASS external_choice_regression; positive WAIT gate not validated
 The bound-witness assertion remains strict; no mock FSM, fake witness, or
 weakened transition test replaced it. Native positive WAIT remains outside this
 PASS because the separately qualified five-native-cell owner is still missing.
+The completed 64210 approach acquisition is now passed through the typed WAIT adapter. Its arrived
+packets and applied controls remain causal, but the archive contains no certified continuous native
+motion, actuation/execution, or collision/support bounds. The adapter therefore reports `UNKNOWN`
+with that exact missing input; it does not relabel archived numerical records or physics truth.
+
+The consumer binds all five 10 ms cells to the prepared epoch/tick/source/controller/owner receipt.
+Missing, negative, stale, changed, or synthetic evidence is non-consuming. A genuine native receipt
+is consumed once, retains approach ownership, emits no command, and gates replanning until exactly
+five subsequent owner-rollout observations. Deadline qualification uses the earliest feasible
+terminal/support time after the 50 ms WAIT plus the unchanged 1 s dwell; the old endpoint alone can
+only invalidate COMMIT.
+
 The changed translation units also passed these actual local syntax checks:
 
 ```sh
@@ -77,7 +89,7 @@ g++ -std=c++17 -fsyntax-only -Ithird_party/mpc_wait_value_m1/adapted/src/aruco_p
 g++ -std=c++17 -fsyntax-only -Ithird_party/mpc_wait_value_m1/adapted/src/aruco_precision_landing_cpp/include -I/usr/include/eigen3 third_party/mpc_wait_value_m1/adapted/src/aruco_precision_landing_cpp/test/contact_window_interface_offline/external_choice_regression.cpp
 ```
 
-Both returned exit status 0. All ten frozen Python checkers also returned exit
+All returned exit status 0. All ten frozen Python checkers also returned exit
 status 0; the external checker reported
 `PASS_EXTERNAL_CHOICE_STATIC_INTERFACE_ONLY`, explicitly leaving the linked
 regression for independent pinned-toolchain execution.

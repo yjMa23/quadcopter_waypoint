@@ -17,7 +17,6 @@ Json window_scope(mpc::ContactPredictionPurpose purpose, const mpc::ContactWindo
     return {{"constructed", false}, {"reason", error.what()}};
   }
 }
-
 /** @brief Run the frozen guard and ownership checks on an arrived engineering packet. */
 Json inspect(const Json &input)
 {
@@ -70,6 +69,21 @@ Json inspect(const Json &input)
   mpc::RuntimeControlOwnershipStateMachine owner(thresholds);
   const bool local_approach = owner.start_approach({now, 1, 1, false});
   const bool handover = owner.request_handover({now, 1, 2, false});
+  mpc::NativeWaitEvidence wait;
+  wait.identity = {1, static_cast<std::uint64_t>(tick + 1), 1, 1, 1,
+    static_cast<std::uint64_t>(tick + 1), static_cast<std::uint64_t>(tick + 1), 0, now,
+    "089 approach owner", digest, "ISAAC089_NED_FRD_THRUST_RATE_V1"};
+  wait.deadline_s = 11.; wait.earliest_terminal_after_wait_s = NAN;
+  wait.contact_proxy_id = "089 single contact proxy";
+  wait.actuator_configuration_id = "089 normalized thrust/body-rate actuator";
+  for (std::size_t index = 0; index < wait.cells.size(); ++index) {
+    wait.cells[index].tick = tick + index + 1;
+    wait.cells[index].begin_s = now + .01 * index;
+    wait.cells[index].end_s = wait.cells[index].begin_s + .01;
+    wait.cells[index].missing_input =
+      "actual 64210 packet lacks certified native motion, actuation, and collision bounds";
+  }
+  const auto wait_result = mpc::qualify_wait_evidence(wait);
   return {{"tick",tick},{"receipt_sha256",digest},{"source_time_s",now-age-1.},
           {"runtime_window",window_scope(runtime, policy)},
           {"observed_bounded_window",window_scope(bounded, policy)},
@@ -77,7 +91,10 @@ Json inspect(const Json &input)
                          {"status",static_cast<int>(status)},{"reason",reason}}},
           {"ownership",{{"approach_session_started",local_approach},{"handover_requested",handover},
                         {"terminal_output_eligible",owner.terminal_output_eligible()},
-                        {"reason",owner.last_rejection_reason()},{"latched_failure",owner.latched_failure_reason()}}}};
+                        {"reason",owner.last_rejection_reason()},{"latched_failure",owner.latched_failure_reason()}}},
+          {"typed_wait_evidence",{{"status",static_cast<int>(wait_result.status)},
+                                  {"reason",wait_result.reason},{"cell_count",wait.cells.size()},
+                                  {"native_qualification",false}}}};
 }
 
 /** @brief Read one actual solver receipt, evaluate its eligibility, and emit evidence on stdout. */
