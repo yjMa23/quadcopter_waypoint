@@ -149,7 +149,16 @@ def approve(path: Path, argv: list[str]) -> dict:
         raise ValueError("unbound registration")
     registration = json.loads(path.read_bytes())
     output = Path(registration["output_dir"])
-    if (registration.get("approval") != "APPROVE_OBSERVED_ACQUISITION"
+    approvals = {"APPROVE_OBSERVED_ACQUISITION", "APPROVE_APPROACH_HOLD_CALIBRATION",
+                 "APPROVE_APPROACH_HOLD_VALIDATION"}
+    expected_approval = {
+        SCENES[0]: "APPROVE_OBSERVED_ACQUISITION",
+        SCENES[1]: "APPROVE_APPROACH_HOLD_CALIBRATION",
+        SCENES[2]: "APPROVE_APPROACH_HOLD_VALIDATION",
+        SCENES[3]: "APPROVE_APPROACH_HOLD_VALIDATION",
+    }
+    if (registration.get("approval") not in approvals
+            or registration.get("approval") != expected_approval.get(registration.get("scene"))
             or registration.get("argv") != argv or registration.get("owner_pid") != os.getppid()
             or registration.get("interpreter") != sys.executable
             or registration.get("scene") not in SCENES

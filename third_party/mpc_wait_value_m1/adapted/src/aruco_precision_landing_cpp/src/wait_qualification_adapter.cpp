@@ -22,11 +22,15 @@ WaitQualificationResult qualify_wait_evidence(const NativeWaitEvidence & evidenc
     evidence.contact_proxy_id.empty() ||
     evidence.actuator_configuration_id.empty() ||
     !std::isfinite(evidence.frozen_com_m[0]) || !std::isfinite(evidence.frozen_com_m[1]) ||
-    !std::isfinite(evidence.frozen_com_m[2]) || evidence.frozen_inertia_kgm2[0] <= 0.0 ||
-    evidence.frozen_inertia_kgm2[1] <= 0.0 || evidence.frozen_inertia_kgm2[2] <= 0.0)
+    !std::isfinite(evidence.frozen_com_m[2]) ||
+    !std::isfinite(evidence.frozen_inertia_kgm2[0]) ||
+    !std::isfinite(evidence.frozen_inertia_kgm2[1]) ||
+    !std::isfinite(evidence.frozen_inertia_kgm2[2]) ||
+    evidence.frozen_inertia_kgm2[0] <= 0.0 || evidence.frozen_inertia_kgm2[1] <= 0.0 ||
+    evidence.frozen_inertia_kgm2[2] <= 0.0)
   {return {WaitQualificationStatus::kUnknown, "WAIT unknown: frozen Isaac model/actuator proof missing"};}
-  if (!std::isfinite(evidence.deadline_s) || !std::isfinite(evidence.earliest_terminal_after_wait_s) ||
-    evidence.required_dwell_s != 1.0)
+  if (!std::isfinite(id.prepared_time_s) || evidence.deadline_s != 10.0 ||
+    !std::isfinite(evidence.earliest_terminal_after_wait_s) || evidence.required_dwell_s != 1.0)
   {return {WaitQualificationStatus::kUnknown, "WAIT unknown: earliest terminal/support/dwell duration missing"};}
   if (evidence.earliest_terminal_after_wait_s < id.prepared_time_s + 0.05) {
     return {WaitQualificationStatus::kUnknown, "WAIT unknown: terminal completion precedes WAIT end"};
@@ -39,7 +43,7 @@ WaitQualificationResult qualify_wait_evidence(const NativeWaitEvidence & evidenc
     const auto & cell = evidence.cells[index];
     const double expected_begin = id.prepared_time_s + 0.01 * static_cast<double>(index);
     if (cell.tick == 0 || !std::isfinite(cell.begin_s) || !std::isfinite(cell.end_s) ||
-      (index > 0 && cell.tick <= evidence.cells[index - 1].tick) ||
+      (index > 0 && cell.tick != evidence.cells[index - 1].tick + 1) ||
       std::abs(cell.begin_s - expected_begin) > 1e-9 ||
       std::abs(cell.end_s - expected_begin - 0.01) > 1e-9)
     {return {WaitQualificationStatus::kUnknown, "WAIT unknown: missing or non-consecutive 10 ms cell"};}

@@ -16,6 +16,8 @@ def _finite_vector(value, size):
     """Return a finite float vector of the requested size, or ``None``."""
     if not isinstance(value, (list, tuple)) or len(value) != size:
         return None
+    if any(isinstance(item, bool) or not isinstance(item, (int, float)) for item in value):
+        return None
     result = [float(item) for item in value]
     return result if all(math.isfinite(item) for item in result) else None
 
@@ -38,8 +40,11 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
         return {"status": "UNKNOWN", "reason": f"missing identity: {missing}"}
     if len(packets) != CELL_COUNT:
         return {"status": "UNKNOWN", "reason": "exactly five arrived packets required"}
-    if (model.get("mass_kg") != FROZEN_MASS_KG or not model.get("com_m")
-            or not model.get("inertia_kgm2") or not model.get("contact_proxy_id")
+    com = _finite_vector(model.get("com_m"), 3)
+    inertia = _finite_vector(model.get("inertia_kgm2"), 3)
+    if (model.get("mass_kg") != FROZEN_MASS_KG or com is None
+            or inertia is None or any(value <= 0.0 for value in inertia)
+            or not model.get("contact_proxy_id")
             or not model.get("actuator_configuration_id")):
         return {"status": "UNKNOWN", "reason": "missing frozen 28.2g COM/inertia/contact/actuator proof"}
     for key in ("controller_id", "source_id", "mapping_id"):
@@ -66,8 +71,9 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
         if (not isinstance(arrival, (int, float)) or not math.isfinite(arrival)
                 or arrival > start):
             return {"status": "UNKNOWN", "reason": f"cell {index}: future or invalid arrival"}
-        if not isinstance(tick, int) or (ticks and tick <= ticks[-1]):
-            return {"status": "UNKNOWN", "reason": f"cell {index}: duplicate or reordered tick"}
+        if (not isinstance(tick, int) or isinstance(tick, bool)
+                or (ticks and tick != ticks[-1] + 1)):
+            return {"status": "UNKNOWN", "reason": f"cell {index}: non-consecutive tick"}
         ticks.append(tick)
         if any(key in packet for key in ("future_state", "post_state", "contact_truth", "physics")):
             return {"status": "UNKNOWN", "reason": f"cell {index}: forbidden future/truth decision input"}
@@ -107,6 +113,8 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
     deadline = receipt.get("deadline_s")
     if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (earliest, deadline)):
         return {"status": "UNKNOWN", "reason": "missing earliest post-WAIT terminal/support duration"}
+    if deadline != 10.0:
+        return {"status": "UNKNOWN", "reason": "deadline differs from frozen 10 s horizon"}
     wait_end = start + CELL_COUNT * CELL_S
     if earliest < wait_end:
         return {"status": "UNKNOWN", "reason": "terminal completion precedes WAIT end"}
@@ -139,8 +147,8 @@ def verify_post_wait_observations(receipt, observations):
         source_time = observation.get("source_time_s")
         measurement = _finite_vector(observation.get("measurement"), 6)
         applied = _finite_vector(observation.get("applied_control"), 4)
-        if identity != expected or not observation.get("owner_validated_provenance"):
-            return {"status": "UNKNOWN", "reason": f"observation {index}: provenance or receipt mismatch"}
+        if identity != expected:
+            return {"status": "UNKNOWN", "reason": f"observation {index}: receipt mismatch"}
         if (not isinstance(tick, int) or (previous is not None and tick != previous + 1) or
                 not isinstance(source_time, (int, float)) or not math.isfinite(source_time) or
                 abs(source_time - expected_time) > 1e-9 or measurement is None or applied is None):
@@ -148,8 +156,8 @@ def verify_post_wait_observations(receipt, observations):
         previous = tick
     if observations[-1]["source_time_s"] < wait_end:
         return {"status": "UNKNOWN", "reason": "post-WAIT completion precedes WAIT end"}
-    return {"status": "UNKNOWN", "observations_verified": True,
-            "reason": "post-WAIT observations verified; certified motion, actuation, and collision bounds still missing"}
+    return {"status": "UNKNOWN", "structural_observations_consistent": True,
+            "reason": "post-WAIT observations are structurally consistent but not owner-authenticated"}
 
 
 def screen_archive(path):
@@ -158,11 +166,15 @@ def screen_archive(path):
     The campaign totals are retained independently of record-shape counts so a schema
     variation cannot silently change the published 199/171/28/33 acquisition result.
     """
-    records = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
-    solves = [row for row in records if row.get("archive_id") == 64210 and row.get("kind", "solve") == "solve"]
-    successes = [row for row in solves if row.get("numerical_success") is True]
-    failures = [row for row in solves if row.get("numerical_success") is False]
-    late = [row for row in successes if row.get("late_success") is True]
+    document = json.loads(Path(path).read_text())
+    records = document.get("records") if isinstance(document, dict) else None
+    if not isinstance(records, list) or any(not isinstance(row, list) or len(row) != 8 for row in records):
+        raise ValueError("archive must contain the exact eight-field numerical records list")
+    solves = records
+    successes = [row for row in solves if row[1] == "VALIDATED_CANDIDATE"]
+    failures = [row for row in solves if row[1] in ("NOT_CONVERGED", "SOLVER_FAILURE")]
+    # Ticks are 10 ms source ticks; >=800 is the observed late (>=8 s) region.
+    late = [row for row in successes if row[0] >= 800]
     counts = (len(solves), len(successes), len(failures), len(late))
     expected = (199, 171, 28, 33)
     return {"status": "UNKNOWN", "provenance": str(Path(path).resolve()),
@@ -170,9 +182,7 @@ def screen_archive(path):
             "numerical_failure_count": counts[2], "late_success_count": counts[3],
             "campaign_counts_verified": counts == expected,
             "raw_record_count": len(records),
-            "raw_observation_count": sum("observation" in row for row in records),
-            "raw_solve_count": sum("solve" in row for row in records),
-            "raw_status_count": sum("status" in row for row in records),
+            "legality_null_count": sum(row[6] is None for row in records),
             "reason": ("archive counts verified; archive cannot supply native motion/actuation/collision proof"
                        if counts == expected else f"archive counts {counts} do not match expected {expected}"),
             "missing_calibration": {

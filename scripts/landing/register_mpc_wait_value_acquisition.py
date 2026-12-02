@@ -25,6 +25,17 @@ DESCRIPTION = {"scene": SCENE, "budget": BUDGET, "max_wall_seconds": 540,
                "ab_branches": 0, "training_updates": 0, "scoring": False,
                "mode": "APPROACH_ACQUISITION_V1"}
 MODE = "APPROACH_ACQUISITION_V1"
+RUN_SPECS = {
+    64211: {"role": "CALIBRATION", "scene": "w64211-i62210-d090",
+            "relative_trajectory": "calibration/trajectory_64211_dir090.npz",
+            "approval": "APPROVE_APPROACH_HOLD_CALIBRATION"},
+    64212: {"role": "INDEPENDENT_VALIDATION", "scene": "w64212-i62210-d090",
+            "relative_trajectory": "independent_validation/trajectory_64212_dir090.npz",
+            "approval": "APPROVE_APPROACH_HOLD_VALIDATION"},
+    64213: {"role": "INDEPENDENT_VALIDATION", "scene": "w64213-i62210-d090",
+            "relative_trajectory": "independent_validation/trajectory_64213_dir090.npz",
+            "approval": "APPROVE_APPROACH_HOLD_VALIDATION"},
+}
 RUNTIME_FILES = (
     "scripts/landing/_runtime.py",
     "scripts/landing/mpc_wait_value_qualification_owner.py",
@@ -95,7 +106,7 @@ def candidate_job_id() -> str:
     return ROOT.parent.name
 
 
-def preflight(campaign: Path, interpreter: str) -> dict:
+def preflight(campaign: Path, interpreter: str, wave: int = 64210) -> dict:
     """Validate all immutable inputs and return facts without creating run data."""
     campaign = canonical_existing(campaign, directory=True)
     python = Path(interpreter)
@@ -148,13 +159,15 @@ def preflight(campaign: Path, interpreter: str) -> dict:
                                directory=False)
     if digest(model) != MODEL_SHA256:
         raise ValueError("frozen model identity differs")
-    trajectory = canonical_existing(inputs / "calibration/trajectory_64210_dir090.npz",
+    relative_trajectory = ("calibration/trajectory_64210_dir090.npz" if wave == 64210
+                           else RUN_SPECS[wave]["relative_trajectory"])
+    trajectory = canonical_existing(inputs / relative_trajectory,
                                     directory=False)
     template = canonical_existing(inputs / "initial_template_62210.json", directory=False)
     return {"campaign": campaign, "candidate_sha": head, "files": files,
             "input_manifest": manifest_path, "source_manifest": source_manifest,
             "model": model, "solver": solver, "libraries": libraries,
-            "trajectory": trajectory, "template": template}
+            "trajectory": trajectory, "template": template, "wave": wave}
 
 
 def registration(facts: dict, owner: Path, interpreter: str) -> dict:
@@ -168,9 +181,13 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
     trajectory = str(facts["trajectory"])
     from mpc_wait_value_approach import SETTINGS
     approach_file = str((ROOT / "scripts/landing/mpc_wait_value_approach.py").resolve())
+    wave = facts.get("wave", 64210)
+    spec = ({"role": "FIRST_ACQUISITION", "scene": SCENE,
+             "approval": "APPROVE_OBSERVED_ACQUISITION"} if wave == 64210 else RUN_SPECS[wave])
+    scene = spec["scene"]
     return {
-        "approval": "APPROVE_OBSERVED_ACQUISITION", "scene": SCENE,
-        "scenario_id": SCENE, "run_id": owner.name, "job_id": candidate_job_id(),
+        "approval": spec["approval"], "acquisition_role": spec["role"], "scene": scene,
+        "scenario_id": scene, "run_id": owner.name, "job_id": candidate_job_id(),
         "scoring": False, "argv": argv,
         "owner_pid": os.getpid(), "interpreter": interpreter,
         "deadline_unix": time.time() + 540, "output_dir": str(output),
@@ -182,13 +199,13 @@ def registration(facts: dict, owner: Path, interpreter: str) -> dict:
         "mode": MODE, "approach_file": approach_file,
         "approach_settings": dict(SETTINGS),
         "files": facts["files"], "budget": dict(BUDGET),
-        "table_config": {"easy": False, "scenario_id": SCENE,
+        "table_config": {"easy": False, "scenario_id": scene,
                          "target_xy_m": [0.04, -0.03],
                          "initial_state_seed": 62210,
                          "registered_table": {"path": trajectory,
                                               "sha256": facts["files"][trajectory]}},
-        "batch_id": "otter089-model-approach-acquisition-v1",
-        "registration_id": f"{SCENE}-approach-v1",
+        "batch_id": f"otter089-model-approach-{wave}-v1",
+        "registration_id": f"{scene}-approach-v1",
         "batch_ledger": str(owner / "batch_ledger.jsonl"),
         "candidate_sha": facts["candidate_sha"], "controller_sha256": digest(Path(__file__)),
         "input_manifest_sha256": INPUT_SHA256, "max_wall_seconds": 540,
@@ -209,7 +226,7 @@ def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
              and completion.get("solver_completed") == 0
              and completion.get("solver_reserved") == 0
              and completion.get("approach_calls") == BUDGET["solver_calls"])
-    media = (video.get("scenario_id") == SCENE
+    media = (video.get("scenario_id") == registration_value["scene"]
              and video.get("transfer_status") == "LOCAL_MP4_PENDING_TRANSFER"
              and video.get("codec") == "H.264" and video.get("fps") == 20
              and video.get("resolution") == "1280x720"
@@ -220,13 +237,16 @@ def successful(owner: Path, returncode: int, registration_value: dict) -> bool:
 
 def supervise(facts: dict, interpreter: str) -> int:
     """Create one exclusive run root, launch once, and durably settle its outcome."""
-    owner = facts["campaign"] / "observed_model_approach_acquisition_01"
+    wave = facts.get("wave", 64210)
+    owner_name = ("observed_model_approach_acquisition_01" if wave == 64210
+                  else f"observed_approach_hold_{wave}_01")
+    owner = facts["campaign"] / owner_name
     owner.mkdir(mode=0o700)
     value = registration(facts, owner, interpreter)
     registration_path = owner / "registration.json"
     write_exclusive(registration_path, value)
     # Reserve the only start before Popen so a crash cannot make a second launch admissible.
-    write_exclusive(owner / "launch_ledger.json", {"batch_starts": 1, "scene": SCENE})
+    write_exclusive(owner / "launch_ledger.json", {"batch_starts": 1, "scene": value["scene"]})
     environment = dict(os.environ, LANDING_V2_WORKER="1", PYTHONDONTWRITEBYTECODE="1",
                        PYTHONUNBUFFERED="1",
                        MPC089_ACQUISITION_REGISTRATION_SHA256=digest(registration_path))
@@ -270,14 +290,31 @@ def main() -> int:
         print(json.dumps(DESCRIPTION, sort_keys=True))
         return 0
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--campaign", required=True, type=Path)
-    parser.add_argument("--isaac-python", required=True)
+    parser.add_argument("--campaign", type=Path)
+    parser.add_argument("--isaac-python")
+    parser.add_argument("--wave", type=int, choices=RUN_SPECS)
+    parser.add_argument("--describe-run", type=int, choices=RUN_SPECS)
+    parser.add_argument("--preflight", action="store_true")
     parser.add_argument("--owner-authorized", action="store_true")
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
+    if args.describe_run is not None:
+        spec = RUN_SPECS[args.describe_run]
+        print(json.dumps({"wave": args.describe_run, "seed": 62210, "scoring": False,
+                          "native_admission": False, "one_start": True, **spec}, sort_keys=True))
+        return 0
+    if args.campaign is None or args.isaac_python is None or args.wave is None:
+        raise SystemExit("--campaign, --isaac-python, and --wave are required")
+    facts = preflight(args.campaign, args.isaac_python, args.wave)
+    if args.preflight:
+        print(json.dumps({"wave": args.wave, "scene": RUN_SPECS[args.wave]["scene"],
+                          "candidate_sha": facts["candidate_sha"],
+                          "input_manifest_sha256": INPUT_SHA256,
+                          "trajectory_sha256": facts["files"][str(facts["trajectory"])],
+                          "read_only": True}, sort_keys=True))
+        return 0
     if not args.owner_authorized or not args.run:
         raise SystemExit("both --owner-authorized and --run are required")
-    facts = preflight(args.campaign, args.isaac_python)
     return supervise(facts, args.isaac_python)
 
 

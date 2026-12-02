@@ -80,7 +80,9 @@ def test_post_wait_requires_measurements_controls_and_exact_sequence():
                      "measurement": [0.0] * 6, "applied_control": [0.0] * 4,
                      "owner_validated_provenance": True} for index in range(5)]
     result = native_wait.verify_post_wait_observations(receipt, observations)
-    assert result["status"] == "UNKNOWN" and result["observations_verified"] is True
+    assert result["status"] == "UNKNOWN"
+    assert result["structural_observations_consistent"] is True
+    assert "observations_verified" not in result
     missing = copy.deepcopy(observations); missing[2].pop("measurement")
     assert "measurement" in native_wait.verify_post_wait_observations(receipt, missing)["reason"]
     duplicate = copy.deepcopy(observations); duplicate[3]["tick"] = duplicate[2]["tick"]

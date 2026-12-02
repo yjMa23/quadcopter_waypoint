@@ -500,7 +500,9 @@ bool ContactWindowTask::observe_external_wait_rollout(RuntimeControlOwnershipSta
   if (std::abs(clock.now_s - expected) > 1e-9 || std::abs(observation.source_time_s - expected) > 1e-9 ||
     observation.epoch != receipt.epoch || observation.receipt_sequence != receipt.request_sequence ||
     observation.tick == 0 || (wait_rollout_last_tick_ && observation.tick != wait_rollout_last_tick_ + 1) ||
-    observation.source_sequence <= wait_rollout_last_source_sequence_ || !finite_measurement || !finite_control ||
+    (wait_rollout_last_source_sequence_ &&
+    observation.source_sequence != wait_rollout_last_source_sequence_ + 1) ||
+    observation.source_sequence == 0 || !finite_measurement || !finite_control ||
     observation.controller_id.empty() || observation.source_id.empty() || observation.mapping_id.empty() ||
     observation.owner_provenance.empty()) {return false;}
   // Provenance is intentionally not interpreted as a native proof here: only the linked

@@ -12,15 +12,15 @@ void require(bool condition, const char * reason) {if (!condition) {throw std::r
 mpc::NativeWaitEvidence evidence()
 {
   mpc::NativeWaitEvidence value;
-  value.identity = {1, 2, 3, 4, 5, 6, 7, 8, 10., "owner", "arrived", "mapping"};
-  value.deadline_s = 20.; value.earliest_terminal_after_wait_s = 18.;
+  value.identity = {1, 2, 3, 4, 5, 6, 7, 8, 1., "owner", "arrived", "mapping"};
+  value.deadline_s = 10.; value.earliest_terminal_after_wait_s = 8.;
   value.frozen_inertia_kgm2 = {1e-5, 1e-5, 2e-5};
   value.contact_radius_m = .02;
   value.contact_proxy_id = "single_proxy"; value.actuator_configuration_id = "frozen_089";
   value.software_synthetic = true;
   for (std::size_t i = 0; i < value.cells.size(); ++i) {
     auto & cell = value.cells[i]; cell.tick = 100 + i;
-    cell.begin_s = 10. + .01 * i; cell.end_s = cell.begin_s + .01;
+    cell.begin_s = 1. + .01 * i; cell.end_s = cell.begin_s + .01;
     cell.sensor_age_s = .001; cell.translation_bound_m = .001;
     cell.rotation_bound_rad = .001; cell.execution_error_m = .001; cell.footprint_margin_m = .01;
     cell.motion = cell.actuation = cell.collision = mpc::WaitBoundQualification::kPhysicallySupported;
@@ -48,7 +48,7 @@ int main()
     auto stale = value; stale.cells[4].begin_s -= .01;
     require(mpc::qualify_wait_evidence(stale).status == mpc::WaitQualificationStatus::kUnknown,
       "stale cell");
-    auto deadline = value; deadline.earliest_terminal_after_wait_s = 19.01;
+    auto deadline = value; deadline.earliest_terminal_after_wait_s = 9.01;
     require(mpc::qualify_wait_evidence(deadline).status == mpc::WaitQualificationStatus::kNegative,
       "deadline");
     std::cout << "PASS native_wait_qualification_regression; controlled positive is non-admission\n";
