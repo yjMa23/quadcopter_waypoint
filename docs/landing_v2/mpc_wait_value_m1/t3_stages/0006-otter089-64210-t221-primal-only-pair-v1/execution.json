@@ -1,0 +1,9 @@
+{
+  "started": true,
+  "ok": true,
+  "exit": 0,
+  "attempt": 2,
+  "ended": "2026-12-02T22:32:12.179299+00:00",
+  "output": "/home/wlsea1/.local/state/t3-rl-deployment/campaign/stages/0006/output",
+  "outcome": "SHIFT_VALIDATED_AT_221"
+}

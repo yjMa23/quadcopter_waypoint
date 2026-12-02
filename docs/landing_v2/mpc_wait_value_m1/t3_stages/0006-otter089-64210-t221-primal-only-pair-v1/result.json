@@ -1,0 +1,1230 @@
+{
+  "arms": {
+    "0006-A-cold": {
+      "attempt": {
+        "cache": {
+          "res_comp": 0.0,
+          "res_eq": 3.3306690738754696e-16,
+          "res_ineq": 132.2929320128761,
+          "res_stat": 1844.413774887848
+        },
+        "cache_iterate": null,
+        "elapsed_s": 0.023947424,
+        "iterate_provenance": "UNAVAILABLE: early-failure update timing is not inferred from SQP counter",
+        "output_iterate": null,
+        "qp_iter": 25,
+        "qp_status": 2,
+        "raw": 4,
+        "sqp_iterations": 1
+      },
+      "first_observable_failure": "generated_backend_non_success",
+      "maxima": {
+        "final": {
+          "control_bounds": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.5256198444943875,
+              "value": 0.16955182752285594,
+              "violation": 0.0
+            }
+          },
+          "control_memory_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "path39": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 19,
+              "upper": 1000000000000.0,
+              "value": -7.222297845142469,
+              "violation": 7.222297845142469
+            }
+          },
+          "quaternion_norm": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 9,
+              "upper": 0.0,
+              "value": 2.220446049250313e-16,
+              "violation": 2.220446049250313e-16
+            }
+          },
+          "raw_support_gap": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": null,
+              "value": -1.6285393488223017,
+              "violation": 1.6285393488223017
+            }
+          },
+          "rk4_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "terminal42": {
+            "first_missing": null,
+            "maximum": {
+              "index": 32,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": 1000000000000.0,
+              "value": -132.2929320128761,
+              "violation": 132.2929320128761
+            }
+          },
+          "z0": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": -0.01924507014453411,
+              "node_or_interval": 0,
+              "upper": -0.01924507014453411,
+              "value": -0.01924507014453411,
+              "violation": 0.0
+            }
+          }
+        },
+        "initial": {
+          "control_bounds": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.5256198444943875,
+              "value": 0.16955182752285594,
+              "violation": 0.0
+            }
+          },
+          "control_memory_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "path39": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 19,
+              "upper": 1000000000000.0,
+              "value": -7.222297845142469,
+              "violation": 7.222297845142469
+            }
+          },
+          "quaternion_norm": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 9,
+              "upper": 0.0,
+              "value": 2.220446049250313e-16,
+              "violation": 2.220446049250313e-16
+            }
+          },
+          "raw_support_gap": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": null,
+              "value": -1.6285393488223017,
+              "violation": 1.6285393488223017
+            }
+          },
+          "rk4_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "terminal42": {
+            "first_missing": null,
+            "maximum": {
+              "index": 32,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": 1000000000000.0,
+              "value": -132.2929320128761,
+              "violation": 132.2929320128761
+            }
+          },
+          "z0": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": -0.01924507014453411,
+              "node_or_interval": 0,
+              "upper": -0.01924507014453411,
+              "value": -0.01924507014453411,
+              "violation": 0.0
+            }
+          }
+        }
+      },
+      "response": {
+        "commit_legal": null,
+        "control": null,
+        "kkt_max": 1844.413774887848,
+        "protocol": "ISAAC089_NUMERICAL_V1",
+        "raw_status": 4,
+        "reason": "acados returned non-success status; no infeasibility claim is inferred from raw status",
+        "solver_called": true,
+        "status": "SOLVER_FAILURE",
+        "tick": 221,
+        "wait_legal": null
+      },
+      "validation": {
+        "kkt": 1844.413774887848,
+        "max_dynamics_defect": 0.0,
+        "minimum_path_margin": 0.0,
+        "minimum_raw_gap_m": 0.0,
+        "minimum_terminal_margin": 0.0,
+        "negative_raw_gap_count": 0,
+        "quaternion_norm_error": 0.0,
+        "reason": "acados returned non-success status; no infeasibility claim is inferred from raw status",
+        "status": "SOLVER_FAILURE"
+      }
+    },
+    "0006-B-shift": {
+      "attempt": {
+        "cache": {
+          "res_comp": 6.080221052826757e-09,
+          "res_eq": 2.220446049250313e-16,
+          "res_ineq": 0.0,
+          "res_stat": 3.4764773282347505e-09
+        },
+        "cache_iterate": 17,
+        "elapsed_s": 0.046949374,
+        "iterate_provenance": "SUCCESS: cache and output are the same iterate",
+        "output_iterate": 17,
+        "qp_iter": 5,
+        "qp_status": 0,
+        "raw": 0,
+        "sqp_iterations": 17
+      },
+      "first_observable_failure": null,
+      "maxima": {
+        "final": {
+          "control_bounds": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.5256198444943875,
+              "value": 0.14882210693551082,
+              "violation": 0.0
+            }
+          },
+          "control_memory_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "path39": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 1000000000000.0,
+              "value": 1.9384708482518849,
+              "violation": 0.0
+            }
+          },
+          "quaternion_norm": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 14,
+              "upper": 0.0,
+              "value": 2.220446049250313e-16,
+              "violation": 2.220446049250313e-16
+            }
+          },
+          "raw_support_gap": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": null,
+              "value": 0.009999999999546308,
+              "violation": 0.0
+            }
+          },
+          "rk4_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 9,
+              "lower": 0.0,
+              "node_or_interval": 5,
+              "upper": 0.0,
+              "value": -2.220446049250313e-16,
+              "violation": 2.220446049250313e-16
+            }
+          },
+          "terminal42": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": 1000000000000.0,
+              "value": 0.04999999999773153,
+              "violation": 0.0
+            }
+          },
+          "z0": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": -0.01924507014453411,
+              "node_or_interval": 0,
+              "upper": -0.01924507014453411,
+              "value": -0.01924507014453411,
+              "violation": 0.0
+            }
+          }
+        },
+        "initial": {
+          "control_bounds": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.5256198444943875,
+              "value": 0.1572507227193351,
+              "violation": 0.0
+            }
+          },
+          "control_memory_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "path39": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 1000000000000.0,
+              "value": 1.9384708482518849,
+              "violation": 0.0
+            }
+          },
+          "quaternion_norm": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "raw_support_gap": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 18,
+              "upper": null,
+              "value": 0.08449837353325146,
+              "violation": 0.0
+            }
+          },
+          "rk4_defect": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": 0.0,
+              "node_or_interval": 0,
+              "upper": 0.0,
+              "value": 0.0,
+              "violation": 0.0
+            }
+          },
+          "terminal42": {
+            "first_missing": null,
+            "maximum": {
+              "index": 20,
+              "lower": 0.0,
+              "node_or_interval": 20,
+              "upper": 1000000000000.0,
+              "value": -8.174055490348781,
+              "violation": 8.174055490348781
+            }
+          },
+          "z0": {
+            "first_missing": null,
+            "maximum": {
+              "index": 0,
+              "lower": -0.01924507014453411,
+              "node_or_interval": 0,
+              "upper": -0.01924507014453411,
+              "value": -0.01924507014453411,
+              "violation": 0.0
+            }
+          }
+        }
+      },
+      "response": {
+        "commit_legal": null,
+        "control": [
+          0.14882210693551082,
+          -0.43676218576428105,
+          -0.17644030001992642,
+          0.03489350939561559
+        ],
+        "kkt_max": 6.080221052826757e-09,
+        "protocol": "ISAAC089_NUMERICAL_V1",
+        "raw_status": 0,
+        "reason": "",
+        "solver_called": true,
+        "status": "VALIDATED_CANDIDATE",
+        "tick": 221,
+        "wait_legal": null
+      },
+      "validation": {
+        "kkt": 6.080221052826757e-09,
+        "max_dynamics_defect": 2.220446049250313e-16,
+        "minimum_path_margin": 6.638878335962772e-11,
+        "minimum_raw_gap_m": 0.009999999999546308,
+        "minimum_terminal_margin": 4.536926390130702e-11,
+        "negative_raw_gap_count": 0,
+        "quaternion_norm_error": 2.220446049250313e-16,
+        "reason": "",
+        "status": "VALIDATED_CANDIDATE"
+      }
+    }
+  },
+  "commands_applied": 0,
+  "denominators": {
+    "0006-A-cold": {
+      "exit_bounds": [
+        1,
+        1
+      ],
+      "exits": 1,
+      "forward_granted": 45,
+      "incomplete_evidence": [],
+      "launch_intents": 1,
+      "real_attempts": [
+        45,
+        45
+      ],
+      "real_returns": 45,
+      "reserved": 1,
+      "response_bounds": [
+        45,
+        45
+      ],
+      "response_receipts": [
+        {
+          "sequence": 1,
+          "sources": [
+            "responses-wire.jsonl",
+            "01/read.bin"
+          ]
+        },
+        {
+          "sequence": 2,
+          "sources": [
+            "responses-wire.jsonl",
+            "02/read.bin"
+          ]
+        },
+        {
+          "sequence": 3,
+          "sources": [
+            "responses-wire.jsonl",
+            "03/read.bin"
+          ]
+        },
+        {
+          "sequence": 4,
+          "sources": [
+            "responses-wire.jsonl",
+            "04/read.bin"
+          ]
+        },
+        {
+          "sequence": 5,
+          "sources": [
+            "responses-wire.jsonl",
+            "05/read.bin"
+          ]
+        },
+        {
+          "sequence": 6,
+          "sources": [
+            "responses-wire.jsonl",
+            "06/read.bin"
+          ]
+        },
+        {
+          "sequence": 7,
+          "sources": [
+            "responses-wire.jsonl",
+            "07/read.bin"
+          ]
+        },
+        {
+          "sequence": 8,
+          "sources": [
+            "responses-wire.jsonl",
+            "08/read.bin"
+          ]
+        },
+        {
+          "sequence": 9,
+          "sources": [
+            "responses-wire.jsonl",
+            "09/read.bin"
+          ]
+        },
+        {
+          "sequence": 10,
+          "sources": [
+            "responses-wire.jsonl",
+            "10/read.bin"
+          ]
+        },
+        {
+          "sequence": 11,
+          "sources": [
+            "responses-wire.jsonl",
+            "11/read.bin"
+          ]
+        },
+        {
+          "sequence": 12,
+          "sources": [
+            "responses-wire.jsonl",
+            "12/read.bin"
+          ]
+        },
+        {
+          "sequence": 13,
+          "sources": [
+            "responses-wire.jsonl",
+            "13/read.bin"
+          ]
+        },
+        {
+          "sequence": 14,
+          "sources": [
+            "responses-wire.jsonl",
+            "14/read.bin"
+          ]
+        },
+        {
+          "sequence": 15,
+          "sources": [
+            "responses-wire.jsonl",
+            "15/read.bin"
+          ]
+        },
+        {
+          "sequence": 16,
+          "sources": [
+            "responses-wire.jsonl",
+            "16/read.bin"
+          ]
+        },
+        {
+          "sequence": 17,
+          "sources": [
+            "responses-wire.jsonl",
+            "17/read.bin"
+          ]
+        },
+        {
+          "sequence": 18,
+          "sources": [
+            "responses-wire.jsonl",
+            "18/read.bin"
+          ]
+        },
+        {
+          "sequence": 19,
+          "sources": [
+            "responses-wire.jsonl",
+            "19/read.bin"
+          ]
+        },
+        {
+          "sequence": 20,
+          "sources": [
+            "responses-wire.jsonl",
+            "20/read.bin"
+          ]
+        },
+        {
+          "sequence": 21,
+          "sources": [
+            "responses-wire.jsonl",
+            "21/read.bin"
+          ]
+        },
+        {
+          "sequence": 22,
+          "sources": [
+            "responses-wire.jsonl",
+            "22/read.bin"
+          ]
+        },
+        {
+          "sequence": 23,
+          "sources": [
+            "responses-wire.jsonl",
+            "23/read.bin"
+          ]
+        },
+        {
+          "sequence": 24,
+          "sources": [
+            "responses-wire.jsonl",
+            "24/read.bin"
+          ]
+        },
+        {
+          "sequence": 25,
+          "sources": [
+            "responses-wire.jsonl",
+            "25/read.bin"
+          ]
+        },
+        {
+          "sequence": 26,
+          "sources": [
+            "responses-wire.jsonl",
+            "26/read.bin"
+          ]
+        },
+        {
+          "sequence": 27,
+          "sources": [
+            "responses-wire.jsonl",
+            "27/read.bin"
+          ]
+        },
+        {
+          "sequence": 28,
+          "sources": [
+            "responses-wire.jsonl",
+            "28/read.bin"
+          ]
+        },
+        {
+          "sequence": 29,
+          "sources": [
+            "responses-wire.jsonl",
+            "29/read.bin"
+          ]
+        },
+        {
+          "sequence": 30,
+          "sources": [
+            "responses-wire.jsonl",
+            "30/read.bin"
+          ]
+        },
+        {
+          "sequence": 31,
+          "sources": [
+            "responses-wire.jsonl",
+            "31/read.bin"
+          ]
+        },
+        {
+          "sequence": 32,
+          "sources": [
+            "responses-wire.jsonl",
+            "32/read.bin"
+          ]
+        },
+        {
+          "sequence": 33,
+          "sources": [
+            "responses-wire.jsonl",
+            "33/read.bin"
+          ]
+        },
+        {
+          "sequence": 34,
+          "sources": [
+            "responses-wire.jsonl",
+            "34/read.bin"
+          ]
+        },
+        {
+          "sequence": 35,
+          "sources": [
+            "responses-wire.jsonl",
+            "35/read.bin"
+          ]
+        },
+        {
+          "sequence": 36,
+          "sources": [
+            "responses-wire.jsonl",
+            "36/read.bin"
+          ]
+        },
+        {
+          "sequence": 37,
+          "sources": [
+            "responses-wire.jsonl",
+            "37/read.bin"
+          ]
+        },
+        {
+          "sequence": 38,
+          "sources": [
+            "responses-wire.jsonl",
+            "38/read.bin"
+          ]
+        },
+        {
+          "sequence": 39,
+          "sources": [
+            "responses-wire.jsonl",
+            "39/read.bin"
+          ]
+        },
+        {
+          "sequence": 40,
+          "sources": [
+            "responses-wire.jsonl",
+            "40/read.bin"
+          ]
+        },
+        {
+          "sequence": 41,
+          "sources": [
+            "responses-wire.jsonl",
+            "41/read.bin"
+          ]
+        },
+        {
+          "sequence": 42,
+          "sources": [
+            "responses-wire.jsonl",
+            "42/read.bin"
+          ]
+        },
+        {
+          "sequence": 43,
+          "sources": [
+            "responses-wire.jsonl",
+            "43/read.bin"
+          ]
+        },
+        {
+          "sequence": 44,
+          "sources": [
+            "responses-wire.jsonl",
+            "44/read.bin"
+          ]
+        },
+        {
+          "sequence": 45,
+          "sources": [
+            "responses-wire.jsonl",
+            "45/read.bin"
+          ]
+        }
+      ],
+      "responses": 45,
+      "send_intents": 45,
+      "sent": [
+        45,
+        45
+      ],
+      "started": [
+        1,
+        1
+      ],
+      "tick_221_real": [
+        1,
+        1
+      ],
+      "tick_221_receipts": {
+        "221_before": 1,
+        "221_deadline_pass": 1,
+        "221_deadline_start": 1,
+        "221_offline": 1,
+        "221_output_aux": 1,
+        "221_plan": 1,
+        "221_submitted": 1,
+        "capsule_free": 1,
+        "capsule_free_pointer": 1,
+        "forward_granted": 1,
+        "real_call_intent": 1,
+        "real_return": 1,
+        "request_accepted": 1,
+        "request_result": 1,
+        "reset_call": 1,
+        "reset_return": 1,
+        "wrapper_arrival": 1
+      },
+      "wrapper_arrivals": 45
+    },
+    "0006-B-shift": {
+      "exit_bounds": [
+        1,
+        1
+      ],
+      "exits": 1,
+      "forward_granted": 45,
+      "incomplete_evidence": [],
+      "launch_intents": 1,
+      "real_attempts": [
+        45,
+        45
+      ],
+      "real_returns": 45,
+      "reserved": 1,
+      "response_bounds": [
+        45,
+        45
+      ],
+      "response_receipts": [
+        {
+          "sequence": 1,
+          "sources": [
+            "responses-wire.jsonl",
+            "01/read.bin"
+          ]
+        },
+        {
+          "sequence": 2,
+          "sources": [
+            "responses-wire.jsonl",
+            "02/read.bin"
+          ]
+        },
+        {
+          "sequence": 3,
+          "sources": [
+            "responses-wire.jsonl",
+            "03/read.bin"
+          ]
+        },
+        {
+          "sequence": 4,
+          "sources": [
+            "responses-wire.jsonl",
+            "04/read.bin"
+          ]
+        },
+        {
+          "sequence": 5,
+          "sources": [
+            "responses-wire.jsonl",
+            "05/read.bin"
+          ]
+        },
+        {
+          "sequence": 6,
+          "sources": [
+            "responses-wire.jsonl",
+            "06/read.bin"
+          ]
+        },
+        {
+          "sequence": 7,
+          "sources": [
+            "responses-wire.jsonl",
+            "07/read.bin"
+          ]
+        },
+        {
+          "sequence": 8,
+          "sources": [
+            "responses-wire.jsonl",
+            "08/read.bin"
+          ]
+        },
+        {
+          "sequence": 9,
+          "sources": [
+            "responses-wire.jsonl",
+            "09/read.bin"
+          ]
+        },
+        {
+          "sequence": 10,
+          "sources": [
+            "responses-wire.jsonl",
+            "10/read.bin"
+          ]
+        },
+        {
+          "sequence": 11,
+          "sources": [
+            "responses-wire.jsonl",
+            "11/read.bin"
+          ]
+        },
+        {
+          "sequence": 12,
+          "sources": [
+            "responses-wire.jsonl",
+            "12/read.bin"
+          ]
+        },
+        {
+          "sequence": 13,
+          "sources": [
+            "responses-wire.jsonl",
+            "13/read.bin"
+          ]
+        },
+        {
+          "sequence": 14,
+          "sources": [
+            "responses-wire.jsonl",
+            "14/read.bin"
+          ]
+        },
+        {
+          "sequence": 15,
+          "sources": [
+            "responses-wire.jsonl",
+            "15/read.bin"
+          ]
+        },
+        {
+          "sequence": 16,
+          "sources": [
+            "responses-wire.jsonl",
+            "16/read.bin"
+          ]
+        },
+        {
+          "sequence": 17,
+          "sources": [
+            "responses-wire.jsonl",
+            "17/read.bin"
+          ]
+        },
+        {
+          "sequence": 18,
+          "sources": [
+            "responses-wire.jsonl",
+            "18/read.bin"
+          ]
+        },
+        {
+          "sequence": 19,
+          "sources": [
+            "responses-wire.jsonl",
+            "19/read.bin"
+          ]
+        },
+        {
+          "sequence": 20,
+          "sources": [
+            "responses-wire.jsonl",
+            "20/read.bin"
+          ]
+        },
+        {
+          "sequence": 21,
+          "sources": [
+            "responses-wire.jsonl",
+            "21/read.bin"
+          ]
+        },
+        {
+          "sequence": 22,
+          "sources": [
+            "responses-wire.jsonl",
+            "22/read.bin"
+          ]
+        },
+        {
+          "sequence": 23,
+          "sources": [
+            "responses-wire.jsonl",
+            "23/read.bin"
+          ]
+        },
+        {
+          "sequence": 24,
+          "sources": [
+            "responses-wire.jsonl",
+            "24/read.bin"
+          ]
+        },
+        {
+          "sequence": 25,
+          "sources": [
+            "responses-wire.jsonl",
+            "25/read.bin"
+          ]
+        },
+        {
+          "sequence": 26,
+          "sources": [
+            "responses-wire.jsonl",
+            "26/read.bin"
+          ]
+        },
+        {
+          "sequence": 27,
+          "sources": [
+            "responses-wire.jsonl",
+            "27/read.bin"
+          ]
+        },
+        {
+          "sequence": 28,
+          "sources": [
+            "responses-wire.jsonl",
+            "28/read.bin"
+          ]
+        },
+        {
+          "sequence": 29,
+          "sources": [
+            "responses-wire.jsonl",
+            "29/read.bin"
+          ]
+        },
+        {
+          "sequence": 30,
+          "sources": [
+            "responses-wire.jsonl",
+            "30/read.bin"
+          ]
+        },
+        {
+          "sequence": 31,
+          "sources": [
+            "responses-wire.jsonl",
+            "31/read.bin"
+          ]
+        },
+        {
+          "sequence": 32,
+          "sources": [
+            "responses-wire.jsonl",
+            "32/read.bin"
+          ]
+        },
+        {
+          "sequence": 33,
+          "sources": [
+            "responses-wire.jsonl",
+            "33/read.bin"
+          ]
+        },
+        {
+          "sequence": 34,
+          "sources": [
+            "responses-wire.jsonl",
+            "34/read.bin"
+          ]
+        },
+        {
+          "sequence": 35,
+          "sources": [
+            "responses-wire.jsonl",
+            "35/read.bin"
+          ]
+        },
+        {
+          "sequence": 36,
+          "sources": [
+            "responses-wire.jsonl",
+            "36/read.bin"
+          ]
+        },
+        {
+          "sequence": 37,
+          "sources": [
+            "responses-wire.jsonl",
+            "37/read.bin"
+          ]
+        },
+        {
+          "sequence": 38,
+          "sources": [
+            "responses-wire.jsonl",
+            "38/read.bin"
+          ]
+        },
+        {
+          "sequence": 39,
+          "sources": [
+            "responses-wire.jsonl",
+            "39/read.bin"
+          ]
+        },
+        {
+          "sequence": 40,
+          "sources": [
+            "responses-wire.jsonl",
+            "40/read.bin"
+          ]
+        },
+        {
+          "sequence": 41,
+          "sources": [
+            "responses-wire.jsonl",
+            "41/read.bin"
+          ]
+        },
+        {
+          "sequence": 42,
+          "sources": [
+            "responses-wire.jsonl",
+            "42/read.bin"
+          ]
+        },
+        {
+          "sequence": 43,
+          "sources": [
+            "responses-wire.jsonl",
+            "43/read.bin"
+          ]
+        },
+        {
+          "sequence": 44,
+          "sources": [
+            "responses-wire.jsonl",
+            "44/read.bin"
+          ]
+        },
+        {
+          "sequence": 45,
+          "sources": [
+            "responses-wire.jsonl",
+            "45/read.bin"
+          ]
+        }
+      ],
+      "responses": 45,
+      "send_intents": 45,
+      "sent": [
+        45,
+        45
+      ],
+      "started": [
+        1,
+        1
+      ],
+      "tick_221_real": [
+        1,
+        1
+      ],
+      "tick_221_receipts": {
+        "221_before": 1,
+        "221_deadline_pass": 1,
+        "221_deadline_start": 1,
+        "221_offline": 1,
+        "221_output_aux": 1,
+        "221_plan": 1,
+        "221_submitted": 1,
+        "candidate_revalidated": 1,
+        "capsule_free": 1,
+        "capsule_free_pointer": 1,
+        "forward_granted": 1,
+        "real_call_intent": 1,
+        "real_return": 1,
+        "request_accepted": 1,
+        "request_result": 1,
+        "reset_call": 1,
+        "reset_return": 1,
+        "wrapper_arrival": 1
+      },
+      "wrapper_arrivals": 45
+    }
+  },
+  "elf_sha256": "bcfb0d830d7452054c609692558767e251fa614f697c7ec34abd76cb9eeb8a53",
+  "episodes": 0,
+  "experiment_key": "otter089-64210-t221-primal-only-pair-v1",
+  "kkt_shift_minus_cold": -1844.4137748817677,
+  "legal_pairs": 0,
+  "outcome": "SHIFT_VALIDATED_AT_221",
+  "physical_steps": 0,
+  "prefix_raw_counts": {
+    "0006-A-cold": {
+      "0": 37,
+      "2": 3,
+      "4": 4
+    },
+    "0006-B-shift": {
+      "0": 37,
+      "2": 3,
+      "4": 4
+    }
+  },
+  "prefix_responses": 88,
+  "requests": 90,
+  "scored_episodes": 0,
+  "tick": 221,
+  "tick_221_real_calls": 2,
+  "training_gate": false,
+  "updates": 0,
+  "wait_value_samples": 0
+}
