@@ -37,3 +37,9 @@ add_executable(isaac_science_admission
 target_link_libraries(isaac_science_admission PRIVATE mpc_089 nlohmann_json::nlohmann_json)
 set_target_properties(isaac_science_admission PROPERTIES BUILD_RPATH "${TERMINAL_LANDING_DIR};${ACADOS_PREFIX}/lib")
 target_link_options(isaac_science_admission PRIVATE "-Wl,--disable-new-dtags")
+add_executable(external_choice_regression
+  ${pkg}/test/contact_window_interface_offline/external_choice_regression.cpp)
+target_link_libraries(external_choice_regression PRIVATE mpc_089)
+set_target_properties(external_choice_regression PROPERTIES
+  BUILD_RPATH "${TERMINAL_LANDING_DIR};${ACADOS_PREFIX}/lib")
+target_link_options(external_choice_regression PRIVATE "-Wl,--disable-new-dtags")

@@ -8,6 +8,24 @@
 namespace aruco_precision_landing_cpp
 {
 enum class ContactWindowState {WAIT, COMMIT, RECOVER, ABORT};
+enum class ExternalContactChoice {COMMIT, WAIT};
+enum class ExternalWaitQualification {UNKNOWN, NEGATIVE, POSITIVE};
+/** @brief Immutable identity for one same-tick external decision; it carries no caller safety claim. */
+struct ExternalChoiceReceipt
+{
+  std::uint64_t epoch{0}, clock_sequence{0}, request_sequence{0};
+  std::uint64_t owner_generation{0}, binder_generation{0};
+  double now_s{0.0}, endpoint_s{0.0}, deadline_s{0.0};
+  ContactWindowState state{ContactWindowState::WAIT};
+  std::string guard_provenance;
+};
+/** @brief Read-only snapshot of the currently prepared external decision. */
+struct ExternalChoiceObservation
+{
+  std::optional<ExternalChoiceReceipt> receipt;
+  ExternalWaitQualification wait_qualification{ExternalWaitQualification::UNKNOWN};
+  std::string reason;
+};
 /** @brief 显式offline策略；时间s、scale N/normalized，来源不代表实际推力标定。 */
 struct ContactWindowPolicy
 {
@@ -93,6 +111,14 @@ public:
    */
   ContactWindowEvaluation evaluate(const ContactWindowInput & input,
     RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock);
+  /** @brief Consume one normal causal tick and freeze a real bound witness before automatic commit. */
+  ContactWindowEvaluation prepare_external_choice(const ContactWindowInput & input,
+    RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock);
+  /** @brief Return the prepared status without changing task, solver, guard, owner, or clock state. */
+  ExternalChoiceObservation observe_candidate() const;
+  /** @brief Consume the exact prepared receipt once, without another solve or clock advance. */
+  ContactWindowEvaluation step_external_choice(const ExternalChoiceReceipt & receipt,
+    ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock);
   /**
    * @brief exact Ta接收独立估计/cache/reference，验证私有pending后返回一次原u0。
    * @return 不匹配清history/RECOVER或clock ABORT，无command且不推进plant。
@@ -135,6 +161,16 @@ private:
   std::optional<TerminalNominalControl> last_emitted_;
   std::string reason_;
   RuntimeControlOwnershipStateMachine * owner_{nullptr};
+  struct PreparedExternalChoice
+  {
+    ExternalChoiceReceipt receipt;
+    ContactTerminalWitness witness;
+    AttitudeSnapshot reference;
+    std::optional<ContactAdoptedControl> delayed_adopted_control;
+    std::optional<ContactCandidateRolloutResult> retained_prefix;
+  };
+  std::optional<PreparedExternalChoice> external_choice_;
+  bool preparing_external_{false};
 };
 }  // namespace aruco_precision_landing_cpp
 #endif

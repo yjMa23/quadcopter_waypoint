@@ -26,6 +26,14 @@ bool same_dispatch(const ContactWindowDispatch & a, const ContactWindowDispatch 
 {return a.epoch == b.epoch && a.binder_generation == b.binder_generation &&
   a.owner_generation == b.owner_generation && a.request_sequence == b.request_sequence &&
   a.creation_time_s == b.creation_time_s && a.adoption_time_s == b.adoption_time_s && a.hold_end_s == b.hold_end_s;}
+bool same_external_receipt(const ExternalChoiceReceipt & a, const ExternalChoiceReceipt & b)
+{
+  return a.epoch == b.epoch && a.clock_sequence == b.clock_sequence &&
+    a.request_sequence == b.request_sequence && a.owner_generation == b.owner_generation &&
+    a.binder_generation == b.binder_generation && a.now_s == b.now_s &&
+    a.endpoint_s == b.endpoint_s && a.deadline_s == b.deadline_s && a.state == b.state &&
+    a.guard_provenance == b.guard_provenance;
+}
 Eigen::Quaterniond reference_q(const AttitudeSnapshot & r)
 {return {r.quaternion_wxyz[0], r.quaternion_wxyz[1], r.quaternion_wxyz[2], r.quaternion_wxyz[3]};}
 bool valid_reference(const AttitudeSnapshot & r, const RuntimeClock & c)
@@ -65,7 +73,7 @@ void ContactWindowTask::abort(const std::string & reason,
   if (!owner_) {owner_ = &owner;}
   binder_.reset(epoch_); pending_time_.reset(); locked_time_.reset(); confirmations_ = 0;
   dispatch_.reset(); last_adopted_.reset(); last_hold_end_.reset(); allow_dispatch_tick_ = false;
-  last_emitted_.reset(); state_ = State::ABORT; reason_ = reason.empty() ? "manual abort" : reason;
+  last_emitted_.reset(); external_choice_.reset(); state_ = State::ABORT; reason_ = reason.empty() ? "manual abort" : reason;
   owner.abort(reason_, clock);
 }
 void ContactWindowTask::recover(const std::string & reason,
@@ -73,7 +81,7 @@ void ContactWindowTask::recover(const std::string & reason,
 {
   binder_.reset(epoch_); pending_time_.reset(); locked_time_.reset(); confirmations_ = 0;
   dispatch_.reset(); last_adopted_.reset(); last_hold_end_.reset(); allow_dispatch_tick_ = false;
-  last_emitted_.reset(); recovery_start_ = clock.now_s; state_ = State::RECOVER; reason_ = reason;
+  last_emitted_.reset(); external_choice_.reset(); recovery_start_ = clock.now_s; state_ = State::RECOVER; reason_ = reason;
   // owner自己失败时已清资格；不再用相同event重复advance制造假clock故障。
   if (owner.state() != Owner::ABORT && owner.state() != Owner::EXIT) {owner.abort(reason, clock);}
 }
@@ -192,6 +200,7 @@ ContactWindowEvaluation ContactWindowTask::evaluate(const ContactWindowInput & i
   if (state_ == State::ABORT) {owner.abort(reason_, clock); return finish();}
   if (!advance(clock, true)) {abort("task clock invalid/repeated tick", owner, clock); return finish();}
   if (dispatch_) {recover("pending dispatch not independently received", owner, clock); return finish();}
+  if (external_choice_) {recover("prepared external choice not consumed", owner, clock); return finish();}
   if (clock.now_s >= policy_.mission_deadline_s) {abort("mission deadline", owner, clock); return finish();}
   if (state_ == State::RECOVER) {
     if (clock.now_s - *recovery_start_ >= policy_.maximum_recovery_s) {abort("independent recovery timeout", owner, clock);}
@@ -325,6 +334,15 @@ ContactWindowEvaluation ContactWindowTask::evaluate(const ContactWindowInput & i
     }
     if (state_ == State::WAIT) {
       reason_ = "feasible opportunity awaiting distinct-tick confirmation"; owner.evaluate(clock);
+    } else if (preparing_external_) {
+      const ExternalChoiceReceipt receipt{epoch_, clock.event_sequence,
+        witness->request.request_sequence, owner.request_generation(), binder_.generation(),
+        clock.now_s, witness->terminal_time_s, policy_.mission_deadline_s, state_,
+        "ContactPredictionGuard bound witness; WAIT native envelope/owner adapter unqualified"};
+      external_choice_ = PreparedExternalChoice{receipt, *witness, input.reference,
+        input.delayed_adopted_control, prefix ? std::optional<ContactCandidateRolloutResult>(prefix->prefix) : std::nullopt};
+      reason_ = "external decision prepared; no automatic handover or terminal command";
+      out.pending_evidence = *witness;
     } else if (owner.state() == Owner::TERMINAL_READY) {
       if (owner.request_handover(clock)) {reason_ = "fixed contact time committed; body-rate intent only";}
       else {recover("handover request rejected", owner, clock);}
@@ -365,5 +383,87 @@ ContactWindowEvaluation ContactWindowTask::evaluate(const ContactWindowInput & i
     out.command.reset(); out.evidence.reset(); recover(std::string("offline task exception: ")+error.what(), owner, clock);
   }
   return finish();
+}
+
+ContactWindowEvaluation ContactWindowTask::prepare_external_choice(const ContactWindowInput & input,
+  RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock)
+{
+  preparing_external_ = true;
+  auto result = evaluate(input, owner, clock);
+  preparing_external_ = false;
+  return result;
+}
+
+ExternalChoiceObservation ContactWindowTask::observe_candidate() const
+{
+  ExternalChoiceObservation result;
+  if (!external_choice_) {result.reason = "no prepared external choice"; return result;}
+  result.receipt = external_choice_->receipt;
+  // The live 089 guard has no native five-cell envelope or qualified owner adapter.
+  result.reason = "WAIT safety is unknown: five native guarded cells are unavailable";
+  return result;
+}
+
+ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalChoiceReceipt & receipt,
+  ExternalContactChoice choice, RuntimeControlOwnershipStateMachine & owner, const RuntimeClock & clock)
+{
+  ContactWindowEvaluation out; out.state = state_; out.intent = owner.intent();
+  if (!external_choice_ || owner_ != &owner || !same_external_receipt(receipt, external_choice_->receipt) ||
+    clock.epoch != receipt.epoch || clock.event_sequence != receipt.clock_sequence ||
+    clock.now_s != receipt.now_s || owner.request_generation() != receipt.owner_generation ||
+    binder_.generation() != receipt.binder_generation)
+  {out.reason = "external receipt stale, duplicate, or identity mismatch"; return out;}
+  if (choice == ExternalContactChoice::WAIT) {
+    out.reason = "WAIT rejected: native five-cell safety proof unknown";
+    return out;
+  }
+  if (state_ != State::COMMIT || receipt.endpoint_s - clock.now_s < 1.0 ||
+    policy_.mission_deadline_s - receipt.endpoint_s < 1.0) {
+    out.reason = "COMMIT rejected: readiness or fixed one-second dwell unavailable";
+    return out;
+  }
+  const auto prepared = *external_choice_;
+  if (owner.state() == Owner::TERMINAL_READY) {
+    if (!owner.request_handover(clock)) {out.reason = "handover request rejected"; return out;}
+    external_choice_.reset(); out.state = state_; out.intent = owner.intent();
+    out.reason = "fixed contact time committed; body-rate intent only"; return out;
+  }
+  if (owner.state() != Owner::HANDOVER_CONFIRMED && owner.state() != Owner::TERMINAL_CONTROL) {
+    out.reason = "COMMIT rejected: owner is not ready"; return out;
+  }
+  if (prepared.delayed_adopted_control) {
+    if (!prepared.retained_prefix) {
+      out.reason = "COMMIT rejected: delayed prefix identity missing"; return out;
+    }
+    const auto & times = prepared.witness.request.trajectory.node_times_s;
+    const ContactWindowDispatch identity{epoch_, binder_.generation(), owner.request_generation(),
+      prepared.witness.request.request_sequence, clock.now_s, prepared.witness.initial.now_s,
+      prepared.witness.request.trajectory.epoch_origin_s + times.at(2)};
+    dispatch_ = PendingDispatch{identity, prepared.witness, *prepared.delayed_adopted_control,
+      prepared.reference};
+    external_choice_.reset(); out.dispatch = identity; out.pending_evidence = prepared.witness;
+    out.retained_prefix = *prepared.retained_prefix;
+    out.retained_control_until_s = identity.adoption_time_s; out.terminal_time_s = locked_time_;
+    out.state = state_; out.intent = owner.intent();
+    out.reason = "validated dispatch pending independent receipt"; return out;
+  }
+  const auto control = prepared.witness.solve.candidate->u[0];
+  RuntimeControlCommandSnapshot command;
+  command.normalized_thrust = control.collective_thrust_n / policy_.thrust_scale_n;
+  for (std::size_t k=0; k<3; ++k) {command.body_rate_frd_rad_s[k] = control.body_rate_sp_frd_radps(k);}
+  command.source_time_s = prepared.witness.packet.origin_time_s;
+  command.command_creation_time_s = clock.now_s; command.epoch = epoch_;
+  command.request_generation = owner.request_generation(); command.valid = true;
+  command.evidence_source = policy_.evidence_source;
+  const auto qualification = owner.state() == Owner::HANDOVER_CONFIRMED ?
+    owner.qualify_first_command(command, prepared.reference, clock) :
+    owner.qualify_next_command(command, prepared.reference, clock);
+  if (!qualification.valid || !owner.terminal_output_eligible()) {
+    out.reason = qualification.reason; return out;
+  }
+  external_choice_.reset(); last_emitted_ = control; out.command = control;
+  out.evidence = prepared.witness; out.terminal_time_s = locked_time_;
+  out.state = state_; out.intent = owner.intent(); out.reason = qualification.reason;
+  return out;
 }
 }  // namespace aruco_precision_landing_cpp
