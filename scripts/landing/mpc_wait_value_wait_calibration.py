@@ -10,6 +10,8 @@ from pathlib import Path
 
 
 MODEL_SHA256 = "5382b6acfd291212b8e075e86caf9f07c9b5f513bc8960ef17805771ee2e82bc"
+SCREEN_SHA256 = "3630f7583f6f7bea8c6acd7acaca23bb8f3e276f53fd399dce053d62dff76a2c"
+SCREEN_RESPONSES_SHA256 = "79c03efe9c97187b2e5f5d83fd05215ff7dc1c7edb641f8907aea6b4fe1e7aae"
 SCENES = {64210: "w64210-i62210-d090", 64211: "w64211-i62210-d090",
           64212: "w64212-i62210-d090", 64213: "w64213-i62210-d090"}
 
@@ -31,8 +33,16 @@ def _vector(value, size: int) -> list[float]:
     return [float(item) for item in value]
 
 
-def _screen(path: Path) -> dict:
-    """Validate the sealed eight-field numerical screen without synthesizing rows."""
+def _screen(path: Path, responses: Path) -> dict:
+    """Validate the frozen 64210 screen and its registered source responses."""
+    registration = path.parent / "otter089_approach_numerical_screen_registration_20261202.json"
+    if (_sha256(path) != SCREEN_SHA256 or not registration.is_file() or
+            _sha256(responses) != SCREEN_RESPONSES_SHA256):
+        raise ValueError("screen or source responses differ from the frozen 64210 evidence")
+    seal = json.loads(registration.read_text())
+    if (seal.get("source_run") != "observed_model_approach_acquisition_01" or
+            seal.get("source_responses_sha256") != _sha256(responses)):
+        raise ValueError("screen registration does not bind its source responses")
     document = json.loads(path.read_text())
     records = document.get("records") if isinstance(document, dict) else None
     if not isinstance(records, list) or any(not isinstance(row, list) or len(row) != 8
@@ -78,8 +88,13 @@ def _registration(arrived: Path, responses: Path, wave: int) -> dict:
     if arrived.parent != responses.parent:
         raise ValueError("arrived packets and responses must belong to one run")
     path = arrived.parent.parent / "registration.json"
-    if not path.is_file():
-        raise ValueError("adjacent sealed registration is missing")
+    owner_exit_path = path.parent / "owner_exit.json"
+    if not path.is_file() or not owner_exit_path.is_file():
+        raise ValueError("adjacent sealed registration or owner exit is missing")
+    owner_exit = json.loads(owner_exit_path.read_text())
+    if (owner_exit.get("returncode") != 0 or
+            owner_exit.get("registration_sha256") != _sha256(path)):
+        raise ValueError("owner exit does not seal the adjacent registration")
     value = json.loads(path.read_text())
     if value.get("scene") != SCENES[wave] or value.get("scenario_id") != SCENES[wave]:
         raise ValueError("caller wave does not match the sealed registration")
@@ -90,7 +105,9 @@ def _registration(arrived: Path, responses: Path, wave: int) -> dict:
         expected = value.get("files", {}).get(str(artifact))
         if not artifact.is_file() or expected != _sha256(artifact):
             raise ValueError(f"registered {key} identity differs")
-    return {"path": str(path), "sha256": _sha256(path), "scene": value["scene"],
+    return {"path": str(path), "sha256": _sha256(path),
+            "owner_exit": {"path": str(owner_exit_path), "sha256": _sha256(owner_exit_path)},
+            "scene": value["scene"],
             "run_id": value.get("run_id"), "input_manifest": value["input_manifest"],
             "source_manifest": value["source_manifest"], "trajectory": value["trajectory"]}
 
@@ -131,6 +148,27 @@ def _predict_quaternion(q: list[float], omega_world: list[float], dt: float) -> 
             aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw]
 
 
+def _prediction_pairs(packets: list[dict]) -> list[tuple[dict, dict]]:
+    """Pair observations with truth exactly 50 ms later across continuous ticks."""
+    pairs = []
+    for index, packet in enumerate(packets):
+        source_time = float(packet["source_time_s"])
+        start_tick = packet["record"]["tick"]
+        for target_index in range(index + 1, len(packets)):
+            target = packets[target_index]
+            delta = float(target["source_time_s"]) - source_time
+            if delta > 0.05 and not math.isclose(delta, 0.05, abs_tol=1e-12):
+                break
+            if math.isclose(delta, 0.05, abs_tol=1e-12):
+                ticks = [row["record"]["tick"] for row in packets[index:target_index + 1]]
+                if ticks == list(range(start_tick, start_tick + len(ticks))):
+                    pairs.append((packet, target))
+                break
+    if not pairs:
+        raise ValueError("archive has no continuous exactly-50ms truth pairs")
+    return pairs
+
+
 def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Path,
                  wave: int) -> dict:
     """Compute conditional empirical residuals solely from true logged fields.
@@ -142,7 +180,7 @@ def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Pa
         raise ValueError("scored waves are excluded")
     identity = _registration(arrived_packets, responses, wave)
     packets, response_rows = _rows(arrived_packets), _rows(responses)
-    screen_summary, model_identity = _screen(screen), _model(model)
+    screen_summary, model_identity = _screen(screen, responses), _model(model)
     if not packets:
         raise ValueError("no arrived packets")
     for row in response_rows:
@@ -194,9 +232,9 @@ def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Pa
             _vector(record.get("post_body", {}).get("w"), 3))
         rates.append(math.sqrt(sum((command_flu[i] - actual_rate_flu[i]) ** 2
                                    for i in range(3))))
-    for index in range(len(packets) - 4):
-        observation = packets[index].get("arrived", {}).get("body", {})
-        truth = packets[index + 4].get("record", {}).get("post_body", {})
+    for observation_packet, truth_packet in _prediction_pairs(packets):
+        observation = observation_packet.get("arrived", {}).get("body", {})
+        truth = truth_packet.get("record", {}).get("post_body", {})
         p = _vector(observation.get("p"), 3); v = _vector(observation.get("v"), 3)
         q = _vector(observation.get("q"), 4); w = _vector(observation.get("w"), 3)
         predicted_p = [p[i] + 0.05 * v[i] for i in range(3)]
