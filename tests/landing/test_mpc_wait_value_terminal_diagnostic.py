@@ -170,9 +170,10 @@ class Session:
                 "commit_legal": None, "wait_legal": None}
 
 
-def execute(session):
+def execute(session, plant=None):
     """Run one fixture and return driver objects plus reservation evidence."""
-    plant, approach = Plant(), Approach()
+    plant = Plant() if plant is None else plant
+    approach = Approach()
     evidence = {"commands": [], "solvers": [], "solves": [], "ticks": []}
     result = run_terminal_diagnostic(
         plant, session, approach, [9.0, 0.0, 0.0, 0.0],
@@ -204,13 +205,15 @@ class TerminalDiagnosticTests(unittest.TestCase):
         self.assertFalse(result["scoring"])
 
     def test_invalid_native_result_stops_without_stale_fallback(self):
-        """A failed second solve stops at the boundary before another command."""
-        session = Session(invalid_at=42)
-        result, plant, _, evidence = execute(session)
-        self.assertEqual(result["status"], "INVALID_NATIVE_RESULT")
-        self.assertEqual(plant.tick, 206)
-        self.assertEqual(len(evidence["solvers"]), 42)
-        self.assertEqual(len(plant.commands), 206)
+        """Stop at an invalid pre-capture solve before issuing another command."""
+        for call, tick in ((42, 206), (45, 221)):
+            with self.subTest(tick=tick):
+                result, plant, _, evidence = execute(Session(invalid_at=call))
+                self.assertEqual(result["status"], "INVALID_NATIVE_RESULT")
+                self.assertEqual(plant.tick, tick)
+                self.assertEqual(len(evidence["solvers"]), call)
+                self.assertEqual(len(evidence["commands"]), tick)
+                self.assertEqual(len(plant.commands), tick)
 
     def test_capture_stops_controllers_and_continues_evaluator(self):
         """Concrete capture removes controller calls but retains every physical tick."""
@@ -230,6 +233,29 @@ class TerminalDiagnosticTests(unittest.TestCase):
         self.assertEqual(len(approach.calls), 40)
         self.assertTrue(all(command["control_phase"] == "CAPTURE_TRANSPORT_PLACEHOLDER"
                             for command in plant.commands[203:]))
+
+    def test_independent_stop_priority_at_capture_edge(self):
+        """Capture must preserve simultaneous fatal, evaluator and control outcomes."""
+        for flags, expected in (
+            ({"fatal": True, "evaluator_failure": True, "control_abort": True}, "INDEPENDENT_FATAL"),
+            ({"evaluator_failure": True, "control_abort": True}, "INDEPENDENT_EVALUATOR_FAILURE"),
+            ({"control_abort": True}, "CONTROL_ABORT"),
+        ):
+            with self.subTest(flags=flags):
+                plant = Plant()
+                advance = plant.advance
+
+                def advance_with_edge(command):
+                    """Report competing terminal outcomes on the capture edge."""
+                    record = advance(command)
+                    if plant.tick == 206:
+                        record.update(flags, capture_owned_next=True, evaluator_success=True)
+                    return record
+
+                plant.advance = advance_with_edge
+                result, _, _, evidence = execute(Session(invalid_at=42), plant)
+                self.assertEqual((result["status"], plant.tick), (expected, 206))
+                self.assertEqual(evidence["solvers"][-1], 201)
 
     def test_registration_budget_has_no_training_or_pairs(self):
         """The diagnostic caps exactly one start and contains no experiment branches."""
@@ -342,10 +368,16 @@ class IsaacAdvanceTests(unittest.TestCase):
                                     "applied_scale": 1., "applied_terminal": False})
             captured = step.advance({"control": [19., 4., 4., 4.], "control_phase": "PLACEHOLDER",
                                      "applied_scale": 0., "applied_terminal": True})
+        self.assertTrue(entered["capture_owned_next"])
         self.assertFalse(entered["capture_owned"])
+        self.assertFalse(entered["applied_terminal"])
+        self.assertEqual(entered["applied_control"], [3., 1., 2., 3.])
+        self.assertIsNone(entered["transport_placeholder_control"])
         self.assertEqual(entered["force_flu_n"], [0., 0., 3.])
         self.assertEqual(entered["torque_flu_nm"], [1., -2., -3.])
+        self.assertTrue(captured["capture_owned_next"])
         self.assertTrue(captured["capture_owned"])
+        self.assertTrue(captured["applied_terminal"])
         self.assertEqual(captured["force_flu_n"], [0., 0., 1.5])
         self.assertEqual(captured["torque_flu_nm"], [.5, -1., -1.5])
         self.assertIsNone(captured["applied_control"])
@@ -353,6 +385,40 @@ class IsaacAdvanceTests(unittest.TestCase):
         self.assertEqual([(row[0], row[3], row[4]) for row in calls],
                          [(1, False, 1.), (2, True, .5)])
         self.assertIs(calls[0][2], calls[1][2])
+
+    def test_planning_boundary_entry_skips_invalid_solve(self):
+        """Feed actual bridge records into the scheduler at the tick-206 boundary."""
+        step, env, evaluator_calls, modules = self.make_step()
+        supervisor_step = env.supervisor.step
+
+        def enter_at_boundary(estimate, dt):
+            """Delay estimate-side capture until the solved tick reaches 206."""
+            if step.tick < 206:
+                return Tensor([False])
+            return supervisor_step(estimate, dt)
+
+        env.supervisor.step = enter_at_boundary
+        step.observe = lambda: {"tick": step.tick}
+        session = Session(invalid_at=42)
+        with mock.patch.dict(sys.modules, modules):
+            result, _, approach, evidence = execute(session, step)
+        self.assertEqual(result["status"], "DEADLINE")
+        self.assertEqual(result["handoff_tick"], 201)
+        self.assertEqual(evidence["solvers"], list(range(1, 202, 5)))
+        self.assertEqual([tick for tick, _ in session.calls], evidence["solvers"])
+        self.assertEqual([tick for tick, _ in approach.calls], list(range(1, 201, 5)))
+        self.assertEqual(evidence["commands"], list(range(1000)))
+        self.assertEqual(len(evaluator_calls), 1000)
+        edge = evidence["ticks"][205]
+        self.assertEqual((edge["tick"], edge["applied_terminal"], edge["capture_owned_next"]),
+                         (206, False, True))
+        self.assertEqual(edge["control_phase"], "DIAGNOSTIC_NATIVE_U0")
+        self.assertEqual(edge["applied_control"], [11., .2, 0., 0.])
+        self.assertEqual(evidence["ticks"][206]["force_flu_n"], [0., 0., 5.5])
+        self.assertEqual(evidence["ticks"][206]["torque_flu_nm"], [.1, 0., 0.])
+        self.assertTrue(all(row["control_phase"] == "CAPTURE_TRANSPORT_PLACEHOLDER"
+                            and row["applied_terminal"] and row["applied_control"] is None
+                            for row in evidence["ticks"][206:]))
 
     def test_legacy_mode_does_not_consume_supervisor_or_evaluator(self):
         """Keep the pre-existing non-diagnostic command path independent of capture state."""
@@ -362,6 +428,7 @@ class IsaacAdvanceTests(unittest.TestCase):
                                    "applied_scale": .25, "applied_terminal": True})
         self.assertEqual(record["force_flu_n"], [0., 0., 1.])
         self.assertTrue(record["applied_terminal"])
+        self.assertFalse(record["capture_owned_next"])
         self.assertFalse(record["capture_owned"])
         self.assertEqual(calls, [])
 

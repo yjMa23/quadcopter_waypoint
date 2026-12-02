@@ -202,7 +202,7 @@ class IsaacMpcStep:
         return receipt
 
     def advance(self, command):
-        """Apply one SI thrust/FRD-rate command and return an independent solved-interval record."""
+        """Apply one wrench and report the solved interval and next capture ownership."""
         import torch
         from ..backends.isaac import read_body_state, read_truth
         from quadcopter_waypoint.utils.physical_deck_attitude_math import quat_apply, quat_apply_inverse
@@ -302,6 +302,9 @@ class IsaacMpcStep:
                     transport_placeholder_control=([float(value) for value in command["control"]]
                                                    if terminal else None),
                     capture_owned=(terminal if self.diagnostic_terminal else False),
+                    # The estimate-side entry edge owns the next interval immediately.
+                    capture_owned_next=(self.diagnostic_terminal
+                                        and int(env.supervisor.state[0]) >= env.supervisor.UNLOADING),
                     applied_terminal=(applied_terminal if self.diagnostic_terminal
                                       else command["applied_terminal"]),
                     applied_scale=(applied_scale if self.diagnostic_terminal else scale),

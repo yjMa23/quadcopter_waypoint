@@ -43,11 +43,9 @@ def run_terminal_diagnostic(plant, session, approach, prior_control, limits, cal
                             *, check_deadline=lambda: None):
     """Run the causal 10 s diagnostic grid and return its non-scoring outcome.
 
-    The native protocol is queried only at ticks 201+5k.  Tick 1 through 200 use
-    the unchanged approach controller.  Every external command/solve is reserved
-    immediately before execution, and the actual previously applied command is
-    supplied to both controllers.  Invalid native output after handoff stops; it
-    is never replaced by a stale command or a future trajectory element.
+    Reserve each command and solve before execution. Plan at ticks 1+5k until
+    capture, with native handoff eligible at tick 201. Invalid native output
+    after handoff stops before another command.
     """
     prior = [float(x) for x in prior_control]
     ownership = "APPROACH"
@@ -55,7 +53,7 @@ def run_terminal_diagnostic(plant, session, approach, prior_control, limits, cal
     capture_owned = False
 
     def advance(control, phase):
-        """Reserve and apply one physical tick, then persist its actual evidence."""
+        """Apply and record one tick, then resolve stops or latch capture."""
         nonlocal capture_owned
         check_deadline()
         callbacks["reserve_command"](plant.tick)
@@ -71,7 +69,7 @@ def run_terminal_diagnostic(plant, session, approach, prior_control, limits, cal
             return "CONTROL_ABORT"
         if record.get("evaluator_success"):
             return "PROXY_EVALUATOR_SUCCESS"
-        if record.get("capture_owned"):
+        if record.get("capture_owned_next", record.get("capture_owned")):
             if ownership != "DIAGNOSTIC_NATIVE":
                 return "UNEXPECTED_PRE_HANDOFF_SUPPORT"
             capture_owned = True
