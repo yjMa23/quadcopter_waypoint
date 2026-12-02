@@ -453,7 +453,8 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
     binder_.generation() != receipt.binder_generation)
   {out.reason = "external receipt stale, duplicate, or identity mismatch"; return out;}
   if (choice == ExternalContactChoice::WAIT) {
-    if (wait_evidence == nullptr || !same_wait_identity(wait_evidence->identity, receipt)) {
+    if (wait_evidence == nullptr || !same_wait_identity(wait_evidence->identity, receipt) ||
+      wait_evidence->deadline_s != receipt.deadline_s) {
       out.reason = "WAIT evidence missing or prepared-receipt identity mismatch"; return out;
     }
     const auto qualification = qualify_wait_evidence(*wait_evidence);
@@ -461,6 +462,7 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
     if (qualification.status != WaitQualificationStatus::kNativePositive) {return out;}
     external_choice_.reset();
     wait_rollout_observations_ = 0; wait_rollout_start_s_ = receipt.now_s;
+    wait_rollout_receipt_ = receipt; wait_rollout_last_tick_ = 0; wait_rollout_last_source_sequence_ = 0;
     reason_ = "WAIT accepted; approach owner retained pending five actual observations";
     out.reason = reason_;
     return out;
@@ -485,15 +487,30 @@ ContactWindowEvaluation ContactWindowTask::step_external_choice(const ExternalCh
 }
 
 bool ContactWindowTask::observe_external_wait_rollout(RuntimeControlOwnershipStateMachine & owner,
-  const RuntimeClock & clock)
+  const RuntimeClock & clock, const ExternalWaitRolloutObservation & observation)
 {
-  if (!wait_rollout_start_s_ || owner_ != &owner || owner.state() != Owner::TERMINAL_READY ||
+  if (!wait_rollout_start_s_ || !wait_rollout_receipt_ || owner_ != &owner || owner.state() != Owner::TERMINAL_READY ||
     clock.epoch != epoch_ || clock.event_sequence <= last_clock_.event_sequence) {return false;}
   const double expected = *wait_rollout_start_s_ + 0.01 * (wait_rollout_observations_ + 1);
-  if (std::abs(clock.now_s - expected) > 1e-9) {return false;}
+  const auto & receipt = *wait_rollout_receipt_;
+  const bool finite_measurement = std::all_of(observation.measured_state.begin(), observation.measured_state.end(),
+    [](double value) {return std::isfinite(value);});
+  const bool finite_control = std::all_of(observation.applied_control.begin(), observation.applied_control.end(),
+    [](double value) {return std::isfinite(value);});
+  if (std::abs(clock.now_s - expected) > 1e-9 || std::abs(observation.source_time_s - expected) > 1e-9 ||
+    observation.epoch != receipt.epoch || observation.receipt_sequence != receipt.request_sequence ||
+    observation.tick == 0 || (wait_rollout_last_tick_ && observation.tick != wait_rollout_last_tick_ + 1) ||
+    observation.source_sequence <= wait_rollout_last_source_sequence_ || !finite_measurement || !finite_control ||
+    observation.controller_id.empty() || observation.source_id.empty() || observation.mapping_id.empty() ||
+    observation.owner_provenance.empty()) {return false;}
+  // Provenance is intentionally not interpreted as a native proof here: only the linked
+  // owner can create the future private capability that admits certified bounds.
   last_clock_ = clock; has_clock_ = true; ++wait_rollout_observations_;
+  wait_rollout_last_tick_ = observation.tick;
+  wait_rollout_last_source_sequence_ = observation.source_sequence;
   if (wait_rollout_observations_ == 5) {
     wait_rollout_start_s_.reset(); wait_rollout_observations_ = 0;
+    wait_rollout_receipt_.reset(); wait_rollout_last_tick_ = 0; wait_rollout_last_source_sequence_ = 0;
     pending_time_.reset(); confirmations_ = 0;
   }
   return true;

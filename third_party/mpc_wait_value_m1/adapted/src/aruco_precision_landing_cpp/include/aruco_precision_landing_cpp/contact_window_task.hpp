@@ -29,6 +29,15 @@ struct ExternalChoiceObservation
   ExternalWaitQualification wait_qualification{ExternalWaitQualification::UNKNOWN};
   std::string reason;
 };
+/** @brief One measured post-WAIT sample bound to its receipt, source clock, and applied control. */
+struct ExternalWaitRolloutObservation
+{
+  std::uint64_t epoch{0}, receipt_sequence{0}, tick{0}, source_sequence{0};
+  double source_time_s{NAN};
+  std::array<double, 6> measured_state{};
+  std::array<double, 4> applied_control{};
+  std::string controller_id, source_id, mapping_id, owner_provenance;
+};
 /** @brief 显式offline策略；时间s、scale N/normalized，来源不代表实际推力标定。 */
 struct ContactWindowPolicy
 {
@@ -129,7 +138,7 @@ public:
    * re-enables a new planning tick without emitting a command or advancing a plant.
    */
   bool observe_external_wait_rollout(RuntimeControlOwnershipStateMachine & owner,
-    const RuntimeClock & clock);
+    const RuntimeClock & clock, const ExternalWaitRolloutObservation & observation);
   /**
    * @brief exact Ta接收独立估计/cache/reference，验证私有pending后返回一次原u0。
    * @return 不匹配清history/RECOVER或clock ABORT，无command且不推进plant。
@@ -190,6 +199,8 @@ private:
   bool preparing_external_{false};
   unsigned wait_rollout_observations_{0};
   std::optional<double> wait_rollout_start_s_;
+  std::optional<ExternalChoiceReceipt> wait_rollout_receipt_;
+  std::uint64_t wait_rollout_last_tick_{0}, wait_rollout_last_source_sequence_{0};
 };
 }  // namespace aruco_precision_landing_cpp
 #endif

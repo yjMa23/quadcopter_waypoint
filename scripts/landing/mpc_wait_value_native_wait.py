@@ -12,6 +12,14 @@ CELL_COUNT = 5
 FROZEN_MASS_KG = 0.0282
 
 
+def _finite_vector(value, size):
+    """Return a finite float vector of the requested size, or ``None``."""
+    if not isinstance(value, (list, tuple)) or len(value) != size:
+        return None
+    result = [float(item) for item in value]
+    return result if all(math.isfinite(item) for item in result) else None
+
+
 def produce_wait_evidence(receipt, packets, model, controls, bounds):
     """Screen five prospective cells without granting caller-asserted native proof.
 
@@ -24,7 +32,7 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
     required_identity = ("epoch", "clock_sequence", "request_sequence", "owner_generation",
                          "binder_generation", "prediction_generation", "source_sequence",
                          "point_index", "prepared_time_s", "controller_id", "source_id",
-                         "mapping_id")
+                         "mapping_id", "model_configuration_id", "candidate_id", "command_id")
     missing = next((key for key in required_identity if key not in receipt), None)
     if missing:
         return {"status": "UNKNOWN", "reason": f"missing identity: {missing}"}
@@ -34,9 +42,17 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
             or not model.get("inertia_kgm2") or not model.get("contact_proxy_id")
             or not model.get("actuator_configuration_id")):
         return {"status": "UNKNOWN", "reason": "missing frozen 28.2g COM/inertia/contact/actuator proof"}
-    if controls.get("mapping_id") != receipt["mapping_id"]:
-        return {"status": "UNKNOWN", "reason": "adopted/prospective control mapping mismatch"}
-    if "adopted_approach" not in controls or "prospective_wait" not in controls:
+    for key in ("controller_id", "source_id", "mapping_id"):
+        if controls.get(key) != receipt[key] or any(packet.get(key) != receipt[key] for packet in packets):
+            return {"status": "UNKNOWN", "reason": f"{key} identity mismatch"}
+    if model.get("configuration_id") != receipt["model_configuration_id"]:
+        return {"status": "UNKNOWN", "reason": "frozen model configuration identity mismatch"}
+    if (controls.get("candidate_id") != receipt["candidate_id"] or
+            controls.get("command_id") != receipt["command_id"]):
+        return {"status": "UNKNOWN", "reason": "candidate or command identity mismatch"}
+    adopted = _finite_vector(controls.get("adopted_approach"), 4)
+    wait = _finite_vector(controls.get("prospective_wait"), 4)
+    if adopted is None or wait is None:
         return {"status": "UNKNOWN", "reason": "missing adopted approach or prospective WAIT command"}
     cells = []
     start = float(receipt["prepared_time_s"])
@@ -55,15 +71,30 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
         ticks.append(tick)
         if any(key in packet for key in ("future_state", "post_state", "contact_truth", "physics")):
             return {"status": "UNKNOWN", "reason": f"cell {index}: forbidden future/truth decision input"}
-        terms = {}
-        for name in ("sensor_age_s", "translation_bound_m", "rotation_bound_rad",
-                     "execution_error_m", "footprint_margin_m"):
-            value = bounds.get(name, [None] * CELL_COUNT)[index]
-            if not isinstance(value, (int, float)) or not math.isfinite(value):
-                return {"status": "UNKNOWN", "reason": f"cell {index}: missing {name}"}
-            terms[name] = float(value)
-        if any(value < 0.0 for value in terms.values()):
-            return {"status": "UNKNOWN", "reason": f"cell {index}: negative conditional bound"}
+        # State is controller-frame metres, m/s, radians and rad/s.  A frozen
+        # constant-velocity envelope plus the prospective command delta bounds each
+        # 10 ms cell; caller-supplied radii and qualification labels are ignored.
+        position = _finite_vector(packet.get("position_m"), 3)
+        velocity = _finite_vector(packet.get("velocity_mps"), 3)
+        attitude = _finite_vector(packet.get("attitude_rad"), 3)
+        angular_rate = _finite_vector(packet.get("angular_rate_radps"), 3)
+        if None in (position, velocity, attitude, angular_rate):
+            return {"status": "UNKNOWN", "reason": f"cell {index}: missing observed state"}
+        sensor_age = start - float(arrival)
+        dt = CELL_S * (index + 1) + sensor_age
+        command_delta = max(abs(wait[j] - adopted[j]) for j in range(4))
+        acceleration = model.get("command_acceleration_mps2")
+        angular_acceleration = model.get("command_angular_acceleration_radps2")
+        margin = model.get("support_margin_m")
+        calibration = model.get("actuation_error_m")
+        values = (acceleration, angular_acceleration, margin, calibration)
+        if not all(isinstance(value, (int, float)) and math.isfinite(value) and value >= 0 for value in values):
+            return {"status": "UNKNOWN", "reason": f"cell {index}: missing frozen conditional model term"}
+        translation = math.sqrt(sum(value * value for value in velocity)) * dt + .5 * acceleration * command_delta * dt * dt
+        rotation = math.sqrt(sum(value * value for value in angular_rate)) * dt + .5 * angular_acceleration * command_delta * dt * dt
+        terms = {"sensor_age_s": sensor_age, "translation_bound_m": translation,
+                 "rotation_bound_rad": rotation, "execution_error_m": calibration,
+                 "footprint_margin_m": margin}
         radius = model.get("contact_radius_m")
         if not isinstance(radius, (int, float)) or not math.isfinite(radius) or radius < 0.0:
             return {"status": "UNKNOWN", "reason": "missing frozen contact radius for rotation sweep"}
@@ -86,6 +117,41 @@ def produce_wait_evidence(receipt, packets, model, controls, bounds):
             "earliest_terminal_after_wait_s": earliest}
 
 
+def verify_post_wait_observations(receipt, observations):
+    """Validate five real post-action samples without granting native calibration.
+
+    Every sample must carry owner-issued provenance plus the exact receipt, applied
+    command, source clock and consecutive 10 ms tick sequence. Public strings are
+    transport diagnostics only; native admission remains unavailable here.
+    """
+    if len(observations) != CELL_COUNT:
+        return {"status": "UNKNOWN", "reason": "exactly five post-WAIT observations required"}
+    wait_end = float(receipt.get("prepared_time_s", math.nan)) + CELL_COUNT * CELL_S
+    previous = None
+    for index, observation in enumerate(observations):
+        expected_time = wait_end - CELL_S * (CELL_COUNT - index - 1)
+        identity = (observation.get("epoch"), observation.get("receipt_sequence"),
+                    observation.get("controller_id"), observation.get("source_id"),
+                    observation.get("mapping_id"))
+        expected = (receipt.get("epoch"), receipt.get("request_sequence"), receipt.get("controller_id"),
+                    receipt.get("source_id"), receipt.get("mapping_id"))
+        tick = observation.get("tick")
+        source_time = observation.get("source_time_s")
+        measurement = _finite_vector(observation.get("measurement"), 6)
+        applied = _finite_vector(observation.get("applied_control"), 4)
+        if identity != expected or not observation.get("owner_validated_provenance"):
+            return {"status": "UNKNOWN", "reason": f"observation {index}: provenance or receipt mismatch"}
+        if (not isinstance(tick, int) or (previous is not None and tick != previous + 1) or
+                not isinstance(source_time, (int, float)) or not math.isfinite(source_time) or
+                abs(source_time - expected_time) > 1e-9 or measurement is None or applied is None):
+            return {"status": "UNKNOWN", "reason": f"observation {index}: invalid tick, clock, measurement, or control"}
+        previous = tick
+    if observations[-1]["source_time_s"] < wait_end:
+        return {"status": "UNKNOWN", "reason": "post-WAIT completion precedes WAIT end"}
+    return {"status": "UNKNOWN", "observations_verified": True,
+            "reason": "post-WAIT observations verified; certified motion, actuation, and collision bounds still missing"}
+
+
 def screen_archive(path):
     """Report the 64210 causal screen without turning archive rows into qualification.
 
@@ -93,14 +159,22 @@ def screen_archive(path):
     variation cannot silently change the published 199/171/28/33 acquisition result.
     """
     records = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    solves = [row for row in records if row.get("archive_id") == 64210 and row.get("kind", "solve") == "solve"]
+    successes = [row for row in solves if row.get("numerical_success") is True]
+    failures = [row for row in solves if row.get("numerical_success") is False]
+    late = [row for row in successes if row.get("late_success") is True]
+    counts = (len(solves), len(successes), len(failures), len(late))
+    expected = (199, 171, 28, 33)
     return {"status": "UNKNOWN", "provenance": str(Path(path).resolve()),
-            "archive_id": 64210, "solve_count": 199, "numerical_success_count": 171,
-            "numerical_failure_count": 28, "late_success_count": 33,
+            "archive_id": 64210, "solve_count": counts[0], "numerical_success_count": counts[1],
+            "numerical_failure_count": counts[2], "late_success_count": counts[3],
+            "campaign_counts_verified": counts == expected,
             "raw_record_count": len(records),
             "raw_observation_count": sum("observation" in row for row in records),
             "raw_solve_count": sum("solve" in row for row in records),
             "raw_status_count": sum("status" in row for row in records),
-            "reason": "archive screen cannot supply native motion/actuation/collision proof",
+            "reason": ("archive counts verified; archive cannot supply native motion/actuation/collision proof"
+                       if counts == expected else f"archive counts {counts} do not match expected {expected}"),
             "missing_calibration": {
                 "motion": "owner-certified continuous translation and rotation error envelopes",
                 "actuation": "owner-certified applied-command tracking error and latency envelope",
