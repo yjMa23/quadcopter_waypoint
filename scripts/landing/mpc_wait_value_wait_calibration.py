@@ -148,24 +148,85 @@ def _predict_quaternion(q: list[float], omega_world: list[float], dt: float) -> 
             aw*by-ax*bz+ay*bw+az*bx, aw*bz+ax*by-ay*bx+az*bw]
 
 
-def _prediction_pairs(packets: list[dict]) -> list[tuple[dict, dict]]:
-    """Pair observations with truth exactly 50 ms later across continuous ticks."""
+def _screen_source(screen: Path) -> tuple[Path, dict]:
+    """Resolve the historical responses bound by the screen registration.
+
+    The source is deliberately derived from the registration beside ``screen``;
+    a caller's current-wave responses must never substitute for screen evidence.
+    """
+    registration = screen.parent / "otter089_approach_numerical_screen_registration_20261202.json"
+    if not registration.is_file():
+        raise ValueError("screen registration is missing")
+    seal = json.loads(registration.read_text())
+    source_run = seal.get("source_run")
+    if source_run != "observed_model_approach_acquisition_01":
+        raise ValueError("screen registration has an unexpected source run")
+    responses = screen.parent / source_run / "run" / "responses.jsonl"
+    expected = seal.get("source_responses_sha256")
+    if (not responses.is_file() or expected != SCREEN_RESPONSES_SHA256 or
+            _sha256(responses) != expected):
+        raise ValueError("historical screen responses differ from their registration")
+    return responses, {"path": str(registration), "sha256": _sha256(registration),
+                       "source_run": source_run,
+                       "source_responses_sha256": expected}
+
+
+def _prediction_pairs(packets: list[dict], responses: list[dict]) -> list[tuple[dict, dict]]:
+    """Pair each decision observation with truth 50 ms after its arrival.
+
+    Packet records are offline truth indexed by their physical ``time_s``.  The
+    observation itself remains the sole prediction input, while its sensor age
+    is included in the extrapolation horizon.
+    """
+    truth_by_time = {}
+    packet_by_tick = {}
+    previous_tick = None
+    previous_time = None
+    for packet in packets:
+        record = packet.get("record", {})
+        tick, time_s = record.get("tick"), record.get("time_s")
+        if (type(tick) is not int or isinstance(time_s, bool) or
+                not isinstance(time_s, (int, float)) or not math.isfinite(time_s)):
+            raise ValueError("invalid physical truth tick or time")
+        if (previous_tick is not None and
+                (tick != previous_tick + 1 or
+                 not math.isclose(time_s - previous_time, 0.01, abs_tol=1e-12))):
+            raise ValueError("physical truth ticks and times must be consecutive")
+        if not math.isclose(time_s, tick * 0.01, abs_tol=1e-12):
+            raise ValueError("physical truth time does not match its tick")
+        key = round(float(time_s), 12)
+        if key in truth_by_time or tick in packet_by_tick:
+            raise ValueError("duplicate physical truth tick or time")
+        truth_by_time[key], packet_by_tick[tick] = record, packet
+        previous_tick, previous_time = tick, float(time_s)
+
     pairs = []
-    for index, packet in enumerate(packets):
-        source_time = float(packet["source_time_s"])
-        start_tick = packet["record"]["tick"]
-        for target_index in range(index + 1, len(packets)):
-            target = packets[target_index]
-            delta = float(target["source_time_s"]) - source_time
-            if delta > 0.05 and not math.isclose(delta, 0.05, abs_tol=1e-12):
-                break
-            if math.isclose(delta, 0.05, abs_tol=1e-12):
-                ticks = [row["record"]["tick"] for row in packets[index:target_index + 1]]
-                if ticks == list(range(start_tick, start_tick + len(ticks))):
-                    pairs.append((packet, target))
-                break
+    for row in responses:
+        observation = row.get("observation")
+        if not isinstance(observation, dict) or type(observation.get("tick")) is not int:
+            raise ValueError("decision response lacks a timestamped observation")
+        packet = packet_by_tick.get(observation["tick"])
+        if packet is None or packet.get("arrived") != observation:
+            raise ValueError("decision observation does not match the arrived packet")
+        for key in ("arrival_time_s", "source_time_s", "sensor_age_s"):
+            if not math.isclose(packet.get(key), observation.get(key), abs_tol=1e-12):
+                raise ValueError("decision observation timestamps differ from the packet")
+        arrival = observation.get("arrival_time_s")
+        source = observation.get("source_time_s")
+        age = observation.get("sensor_age_s")
+        if any(isinstance(value, bool) or not isinstance(value, (int, float)) or
+               not math.isfinite(value) for value in (arrival, source, age)):
+            raise ValueError("decision observation clock is invalid")
+        if (not math.isclose(arrival - source, age, abs_tol=1e-12) or
+                source > arrival):
+            raise ValueError("decision observation sensor age is inconsistent")
+        target_time = float(arrival) + 0.05
+        truth = truth_by_time.get(round(target_time, 12))
+        if truth is None:
+            raise ValueError("decision has no truth exactly 50 ms after arrival")
+        pairs.append((observation, truth))
     if not pairs:
-        raise ValueError("archive has no continuous exactly-50ms truth pairs")
+        raise ValueError("archive has no decision responses for causal prediction")
     return pairs
 
 
@@ -180,7 +241,8 @@ def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Pa
         raise ValueError("scored waves are excluded")
     identity = _registration(arrived_packets, responses, wave)
     packets, response_rows = _rows(arrived_packets), _rows(responses)
-    screen_summary, model_identity = _screen(screen, responses), _model(model)
+    screen_responses, screen_registration = _screen_source(screen)
+    screen_summary, model_identity = _screen(screen, screen_responses), _model(model)
     if not packets:
         raise ValueError("no arrived packets")
     for row in response_rows:
@@ -232,15 +294,17 @@ def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Pa
             _vector(record.get("post_body", {}).get("w"), 3))
         rates.append(math.sqrt(sum((command_flu[i] - actual_rate_flu[i]) ** 2
                                    for i in range(3))))
-    for observation_packet, truth_packet in _prediction_pairs(packets):
-        observation = observation_packet.get("arrived", {}).get("body", {})
-        truth = truth_packet.get("record", {}).get("post_body", {})
+    prediction_pairs = _prediction_pairs(packets, response_rows)
+    for decision_observation, truth_record in prediction_pairs:
+        observation = decision_observation.get("body", {})
+        truth = truth_record.get("post_body", {})
         p = _vector(observation.get("p"), 3); v = _vector(observation.get("v"), 3)
         q = _vector(observation.get("q"), 4); w = _vector(observation.get("w"), 3)
-        predicted_p = [p[i] + 0.05 * v[i] for i in range(3)]
+        horizon = decision_observation["arrival_time_s"] + 0.05 - decision_observation["source_time_s"]
+        predicted_p = [p[i] + horizon * v[i] for i in range(3)]
         truth_p = _vector(truth.get("p"), 3)
         causal_position.append(math.sqrt(sum((predicted_p[i] - truth_p[i]) ** 2 for i in range(3))))
-        causal_rotation.append(_quat_angle(_predict_quaternion(q, w, 0.05),
+        causal_rotation.append(_quat_angle(_predict_quaternion(q, w, horizon),
                                             _vector(truth.get("q"), 4)))
     return {
         "status": "UNKNOWN", "wave": wave, "samples": len(packets),
@@ -255,11 +319,17 @@ def evaluate_run(arrived_packets: Path, responses: Path, screen: Path, model: Pa
         "observed_command_domain": {"minimum": [min(row[i] for row in controls) for i in range(4)],
                                     "maximum": [max(row[i] for row in controls) for i in range(4)]},
         "five_consecutive_tick_groups": five_tick_groups,
+        "causal_prediction_decisions": len(prediction_pairs),
         "numerical_screen": {**screen_summary, "source_wave": 64210},
         "model_identity": model_identity,
         "provenance": {"registration": identity,
                        "arrived_packets": {"path": str(arrived_packets), "sha256": _sha256(arrived_packets)},
-                       "responses": {"path": str(responses), "sha256": _sha256(responses)},
+                       "responses": {"path": str(responses), "sha256": _sha256(responses),
+                                     "role": "evaluated_run_decisions"},
+                       "screen_source_responses": {
+                           "path": str(screen_responses), "sha256": _sha256(screen_responses),
+                           "role": "historical_numerical_screen_source",
+                           "registration": screen_registration},
                        "screen": {"path": str(screen), "sha256": _sha256(screen)},
                        "model": {"path": str(model), "sha256": _sha256(model)}},
         "prediction_assumptions": ["constant_linear_velocity", "constant_angular_velocity",

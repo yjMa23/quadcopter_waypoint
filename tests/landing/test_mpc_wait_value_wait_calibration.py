@@ -81,15 +81,66 @@ def test_registration_descriptions_are_read_only_and_distinct():
     assert "INDEPENDENT_VALIDATION" in validation_run and "w64212-i62210-d090" in validation_run
 
 
-def test_prediction_pairs_require_continuous_ticks_and_exact_50ms():
-    """Reject index-based horizons when time is wrong or an intermediate tick is absent."""
-    def packet(tick, source_time):
-        """Build the minimal timestamped packet used by pairing validation."""
-        return {"source_time_s": source_time, "record": {"tick": tick}}
-    continuous = [packet(index + 1, index * 0.01) for index in range(7)]
-    assert calibration._prediction_pairs(continuous)[0] == (continuous[0], continuous[5])
-    with pytest.raises(ValueError, match="50ms"):
-        calibration._prediction_pairs([packet(1, 0.0), packet(3, 0.05)])
+def test_prediction_pairs_use_decision_arrival_and_require_truth():
+    """Include sensor age in the horizon and fail when decision-time truth is absent."""
+    def packet(tick):
+        """Build one consistent physical packet for decision-clock validation."""
+        arrival = tick * 0.01
+        observation = {"tick": tick, "arrival_time_s": arrival,
+                       "source_time_s": arrival - 0.02, "sensor_age_s": 0.02,
+                       "body": {"p": [0.0] * 3, "v": [1.0, 0.0, 0.0],
+                                "q": [1.0, 0.0, 0.0, 0.0], "w": [0.0] * 3}}
+        return {"arrival_time_s": arrival, "source_time_s": arrival - 0.02,
+                "sensor_age_s": 0.02, "arrived": observation,
+                "record": {"tick": tick, "time_s": arrival,
+                           "post_body": {"p": [0.0] * 3,
+                                         "q": [1.0, 0.0, 0.0, 0.0]}}}
+    continuous = [packet(index + 1) for index in range(6)]
+    response = {"observation": continuous[0]["arrived"]}
+    observation, truth = calibration._prediction_pairs(continuous, [response])[0]
+    assert observation is response["observation"] and truth is continuous[5]["record"]
+    horizon = truth["time_s"] - observation["source_time_s"]
+    assert horizon == pytest.approx(0.07)
+    with pytest.raises(ValueError, match="no truth"):
+        calibration._prediction_pairs(continuous[:-1], [response])
+
+
+def test_prediction_pairs_reject_observation_or_physical_clock_mismatch():
+    """Reject forged observations and nonconsecutive truth instead of dropping them."""
+    packets = []
+    for tick in range(1, 7):
+        observation = {"tick": tick, "arrival_time_s": tick * 0.01,
+                       "source_time_s": tick * 0.01, "sensor_age_s": 0.0}
+        packets.append({"arrival_time_s": tick * 0.01, "source_time_s": tick * 0.01,
+                        "sensor_age_s": 0.0, "arrived": observation,
+                        "record": {"tick": tick, "time_s": tick * 0.01}})
+    forged = dict(packets[0]["arrived"])
+    forged["sensor_age_s"] = 0.01
+    with pytest.raises(ValueError, match="does not match"):
+        calibration._prediction_pairs(packets, [{"observation": forged}])
+    packets[3]["record"]["time_s"] += 0.01
+    with pytest.raises(ValueError, match="consecutive"):
+        calibration._prediction_pairs(packets, [{"observation": packets[0]["arrived"]}])
+
+
+def test_screen_source_is_resolved_from_registration(tmp_path, monkeypatch):
+    """Resolve the historical run beside the screen and reject a changed source hash."""
+    screen = tmp_path / "screen.json"
+    screen.write_text("{}")
+    source = tmp_path / "observed_model_approach_acquisition_01" / "run" / "responses.jsonl"
+    source.parent.mkdir(parents=True)
+    source.write_text('{"historical":true}\n')
+    digest = calibration._sha256(source)
+    monkeypatch.setattr(calibration, "SCREEN_RESPONSES_SHA256", digest)
+    registration = tmp_path / "otter089_approach_numerical_screen_registration_20261202.json"
+    registration.write_text(json.dumps({
+        "source_run": "observed_model_approach_acquisition_01",
+        "source_responses_sha256": digest}))
+    resolved, provenance = calibration._screen_source(screen)
+    assert resolved == source and provenance["source_responses_sha256"] == digest
+    source.write_text('{"historical":false}\n')
+    with pytest.raises(ValueError, match="registration"):
+        calibration._screen_source(screen)
 
 
 def test_registration_requires_owner_exit_seal(tmp_path):
