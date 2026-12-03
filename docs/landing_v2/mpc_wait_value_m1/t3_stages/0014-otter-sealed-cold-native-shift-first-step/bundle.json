@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "dir": "/home/wlsea1/.local/state/t3-rl-deployment/campaign/stages/0014/attempt-2",
+  "tree": "76fae4a1c7f6ab92ddf9cfe50baa8c0ad94eb4a4",
+  "candidateCommit": "4b455699252674ec531e6e615679ec57c9b1b035",
+  "changed": [],
+  "script": "cfb964240eff22cec96c45d246c76c740c764ce15bff5aaf08de8314e746838d",
+  "patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "assetManifest": "da2f2269929ee4366d9e70aeaa1e9eb5de8087b906fddcb6e8eb99820dba73a3"
+}
