@@ -1,0 +1,9 @@
+{
+  "ok": true,
+  "dir": "/home/wlsea1/.local/state/t3-rl-deployment/campaign/stages/0009/attempt-1",
+  "tree": "09e337cd5f950dab26ff20d6968d1b09bed028ee",
+  "candidateCommit": "ccd9aceffe897ee87af8485b3566ed05c772a68a",
+  "changed": [],
+  "script": "9a5f2ae03ea73d05f0258a1c24a89c90d08a255d82d1a9e0a2d083a85f877acc",
+  "patch": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
